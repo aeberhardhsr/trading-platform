@@ -1,9 +1,19 @@
-{% set n = request.query_params.get('page',1)|int %}
-<div class="pager">
-    {% if n>1 %}
-        <a href="?{{ request.url.include_query_params(page=n-1).query }}">← Zurück</a>
-    {% endif %} Seite {{ n }}
-    {% if rows|length>=20 %}
-        <a href="?{{ request.url.include_query_params(page=n+1).query }}">Weiter →</a>
+<div class="pager" aria-label="Seitennavigation">
+    {% if not local|default(false) %}
+        <span aria-live="polite">{{ listing.first }}–{{ listing.last }} von {{ listing.total }}</span>
+        <button type="button"
+                data-page-no="{{ listing.page-1 }}"
+                aria-label="Zurück"
+                {% if listing.page==1 %}disabled{% endif %}>‹</button>
+        {% for n in [1,listing.page-1,listing.page,listing.page+1,listing.pages]|unique|sort if 1<=n<=listing.pages %}
+            {% if loop.previtem is defined and n>loop.previtem+1 %}…{% endif %}
+            <button type="button"
+                    data-page-no="{{ n }}"
+                    {% if listing.page==n %}aria-current="page"{% endif %}>{{ n }}</button>
+        {% endfor %}
+        <button type="button"
+                data-page-no="{{ listing.page+1 }}"
+                aria-label="Weiter"
+                {% if listing.page==listing.pages %}disabled{% endif %}>›</button>
     {% endif %}
 </div>

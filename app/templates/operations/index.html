@@ -2,8 +2,11 @@
 {% block content %}
     {% include "partials/markets.html" %}
     {% if readings %}
-        <section>
+        <section data-grid="local" data-column="0">
             <h2>Messwerte</h2>
+            {% with local=true,filter_label="Dienst" %}
+                {% include "partials/list_controls.html" %}
+            {% endwith %}
             <div class="scroll">
                 <table>
                     <thead>
@@ -26,6 +29,9 @@
                     </tbody>
                 </table>
             </div>
+            {% with local=true %}
+                {% include "partials/pagination.html" %}
+            {% endwith %}
         </section>
     {% endif %}
     {% include "partials/table.html" %}

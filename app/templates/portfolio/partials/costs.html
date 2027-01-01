@@ -1,10 +1,13 @@
 {% if costs %}
-    <section>
+    <section data-grid="local" data-column="1">
         <h2>Anschaffungskosten · USDT</h2>
         <div class="row">Externer Umsatz {{ costs.turnover|money }} · Gebühren {{ costs.fees|money }}</div>
         {% if costs.missing %}
             <p>Unvollständige Bewertung {{ costs.missing|join(", ") }}</p>
         {% endif %}
+        {% with local=true,filter_label="Asset" %}
+            {% include "partials/list_controls.html" %}
+        {% endwith %}
         <div class="scroll">
             <table>
                 <thead>
@@ -29,5 +32,8 @@
                 </tbody>
             </table>
         </div>
+        {% with local=true %}
+            {% include "partials/pagination.html" %}
+        {% endwith %}
     </section>
 {% endif %}
