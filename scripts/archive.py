@@ -10,6 +10,7 @@ import time
 import zipfile
 from pathlib import Path
 
+from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
@@ -115,6 +116,10 @@ def restore(source, key, probe=False):
                 )
                 assert query(project, db, "select sum(amount) from ledger where ref='restore-probe'") == "100"
     if probe:
+        # The decryption key is held separately from the database backup.
+        probe_key = key.parent / "gateway" / "connections"
+        blob = query(project, "paper", "select payload from connection_settings where name='restore-probe'")
+        assert Fernet(probe_key.read_bytes()).decrypt(blob.encode()) == b"isolated-connection-check"
         command(project, "run", "--no-deps", "--rm", "migrate", "python", "-m", "scripts.restore_probe")
     duration = time.monotonic() - start
     print(
@@ -142,6 +147,16 @@ def exercise(project, keys):
  insert into accounts(id,mode) values('paper-restore-probe','PAPER') on conflict(id) do update set current_run=true;
  insert into orders(id,aid,origin,side,symbol,qty,price,reserved,state,filled,plan) select 'restore-probe',id,'restore-probe','BUY','BTCUSDT',1,10,10,'SENDING',0,'{"parts":{"b":"1"},"reference":"10","reserved":"10"}' from accounts where current_run on conflict do nothing;
  insert into ledger(aid,ref,asset,owner,counterparty,amount,kind) select id,'restore-probe','USDT','cash','external',100,'flow' from accounts where current_run on conflict do nothing;""",
+    )
+    probe = (
+        Fernet((keys / "gateway" / "connections").read_bytes()).encrypt(b"isolated-connection-check").decode()
+    )
+    query(
+        project,
+        "paper",
+        f"""insert into connection_settings(name,worker,payload,version)
+        values('restore-probe','gateway','{probe}',1)
+        on conflict(name) do update set payload=excluded.payload""",
     )
     path = backup(project, Path(".runtime"), keys)
     restore(path, keys / "backup.key", True)

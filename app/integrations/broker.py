@@ -12,6 +12,7 @@ import httpx
 from websockets.sync.client import connect
 
 from app.core.db import account, dec, doc, event, now, one, require, secret, sql
+from app.integrations.connections import read_connection
 from app.modules.operations.release import checks
 from app.modules.trading.book import book, limits, pause, pending, prepare, snapshot, update_order
 
@@ -368,9 +369,10 @@ def execute(c, oid, epoch, broker=None):
 
 def credentials(a):
     require(os.getenv("DB_ROLE") == "execution" and os.getenv("ISOLATED") == "0", "Privater Zugang gesperrt")
-    key = secret(a["mode"].lower() + "-api")
+    saved = read_connection(a["mode"].lower())
+    key = saved["api"] if saved else secret(a["mode"].lower() + "-api")
     require(hashlib.sha256(key.encode()).hexdigest() == a["policy"]["fingerprint"], "Schlüssel nicht geprüft")
-    return Binance(a["mode"], key, secret(a["mode"].lower() + "-private"))
+    return Binance(a["mode"], key, saved["private"] if saved else secret(a["mode"].lower() + "-private"))
 
 
 def tick(c, epoch, broker=None):

@@ -57,7 +57,10 @@ def db():
     assert os.getenv("ISOLATED") == "1" and os.environ["DB_ROLE"] == "postgres"
     for m in MODES:
         with engine(m).begin() as c:
-            sql(c, "truncate accounts,users,control,markets,ticks,failures,commands,pulses cascade")
+            sql(
+                c,
+                "truncate accounts,users,control,markets,ticks,failures,commands,pulses,connection_settings cascade",
+            )
             sql(c, "insert into control(singleton) values(true)")
             sql(
                 c,

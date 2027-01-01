@@ -21,6 +21,7 @@ from app.core.db import (
     sql,
 )
 from app.integrations.broker import reconcile
+from app.integrations.connections import read_connection
 from app.modules.research.research import Profile, Source, article, budget, fetch, model
 from app.modules.trading.book import update_order
 from app.modules.trading.planner import cycle, net
@@ -77,8 +78,13 @@ def handle(c, a, j, broker):
         previous = prior["body"] if prior else {}
         status: dict[str, int] = {}
         with httpx.Client(timeout=8, trust_env=False) as client:
+            saved = read_connection("hosts")
             items, delay, cursor = fetch(
-                src, client, secret("hosts").splitlines(), previous.get("cursor", ""), status
+                src,
+                client,
+                (saved["hosts"] if saved else secret("hosts")).splitlines(),
+                previous.get("cursor", ""),
+                status,
             )
         # Delay the ETag checkpoint until each item was handled. Store hashes only.
         complete = set(previous.get("processed", []))
@@ -159,9 +165,14 @@ def handle(c, a, j, broker):
             cost = budget(reserve_conn, a, p, key)
         start = time.monotonic()
         with httpx.Client(trust_env=False) as client:
-            result, tokens = model(
-                p, item, client, secret("openai") if p.provider == "OpenAI" and p.cloud else None
-            )
+            if p.provider == "Ollama":
+                local = read_connection("ollama")
+                result, tokens = model(p, item, client, ollama=local["host"] if local else "ollama")
+            else:
+                cloud = read_connection("openai") if p.cloud else None
+                result, tokens = model(
+                    p, item, client, cloud["token"] if cloud else secret("openai") if p.cloud else None
+                )
         if breaker:
             put(c, a, "model-health", profile["id"], dict(failures=0), "CLOSED", breaker["version"])
         put(c, a, "costs", key, dict(cost["body"], actual=tokens * (p.price or 0)), "DONE", cost["version"])
@@ -208,7 +219,8 @@ def handle(c, a, j, broker):
         if not alert or alert["state"] != "OPEN":
             return "Quittiert"
         try:
-            token, channel = secret("telegram").splitlines()
+            saved = read_connection("telegram")
+            token, channel = (saved["token"], saved["channel"]) if saved else secret("telegram").splitlines()
         except FileNotFoundError:
             return "Telegram nicht konfiguriert"
         with httpx.Client(trust_env=False) as client:

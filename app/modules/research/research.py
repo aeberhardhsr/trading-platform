@@ -15,6 +15,7 @@ from pydantic import Field, ValidationError
 from app.core.db import Problem, dec, digest, doc, docs, enc, now, put, require, secret
 from app.core.domain import Strict, capacity, floor, performance, size, target
 from app.integrations.broker import virtual
+from app.integrations.connections import OLLAMA, read_connection
 
 CATEGORIES = [
     "Krypto",
@@ -123,7 +124,9 @@ def fetch(source, client, hosts, cursor="", status=None):
     require(source.cost == 0, "Kostenpflichtige Quelle gesperrt")
     headers = {"Host": host}
     if source.auth:
-        headers["Authorization"] = "Bearer " + secret("feed-" + source.auth)
+        saved = read_connection("feed-" + source.auth)
+        require(not saved or saved["host"] == host, "Zugang gehört zu einem anderen Host")
+        headers["Authorization"] = "Bearer " + (saved["token"] if saved else secret("feed-" + source.auth))
     if cursor:
         headers["If-None-Match"] = cursor
     p = urlsplit(source.url)
@@ -280,7 +283,7 @@ def quality(labels, cost):
     )
 
 
-def model(profile, item, client, key=None):
+def model(profile, item, client, key=None, ollama="ollama"):
     p = profile
     require(item["license"] in ("LOCAL", "CLOUD") and p.task in TASKS, "Datenklasse gesperrt")
     text = enc({"reference": item["id"], "text": item["text"]})
@@ -297,8 +300,9 @@ def model(profile, item, client, key=None):
     options = {} if p.temperature is None else {"temperature": p.temperature}
     try:
         if p.provider == "Ollama":
+            require(ollama in OLLAMA, "Unzulässiges Modellziel")
             r = client.post(
-                "http://ollama:11434/api/chat",
+                f"http://{ollama}:11434/api/chat",
                 json=dict(
                     model=p.model,
                     messages=messages,

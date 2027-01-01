@@ -35,6 +35,12 @@ def provision(root: Path, uid: int):
         if private(admin, value) != value:
             raise RuntimeError(f"Abweichende Zugangsdaten für {role}")
     private(root / "web" / "fernet", Fernet.generate_key())
+    for role in ("execution", "gateway", "watchdog", "news"):
+        role_path = root / role / "connections"
+        web_path = root / "web" / ("connections-" + role)
+        key = private(role_path, web_path.read_bytes() if web_path.exists() else Fernet.generate_key())
+        if private(web_path, key) != key:
+            raise RuntimeError(f"Abweichender Verbindungsschlüssel für {role}")
     # PostgreSQL sees only its own password. The parent outside this mount is private.
     pgdir = root / "pginit"
     pgdir.mkdir(exist_ok=True)
