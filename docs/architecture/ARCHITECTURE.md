@@ -8,6 +8,8 @@ Die Gliederung orientiert sich an [sap-cpq](https://github.com/Wild-Kupfer-AG/sa
 
 Nach dem Vorbild von [itops-platform](https://github.com/Wild-Kupfer-AG/itops-platform) erweitern die Fachseiten unter `app/templates/<bereich>/index.html` die Datei `base.html`. Das Layout enthält Blöcke für Titel, Styles, Aktionen, Inhalt und Skripte. Sidebar, Topbar, Bestätigungen, Listensteuerung und Pagination liegen unter `partials`. Seitenspezifische Dialoge und Aktionen bleiben beim jeweiligen Bereich. Das eigenständige Zugangstemplate und der Dialog für weitere Benutzer teilen die MFA-Komponente. Die Ersteinrichtung bindet das zufällige TOTP-Geheimnis für fünf Minuten an den Namen, im Benutzerdialog zusätzlich an die Sitzung.
 
+Die Sidebar verwendet native `details`-Elemente und dieselben Klassen für Abschnittstitel, Links und Symbolansicht wie die Vorlage. Die User-Pill zeigt Initialen, Benutzername und Rolle. Die lokalen SVG-Symbole stammen aus Heroicons 2.2.0 ([MIT-Lizenz](../../app/static/vendor/heroicons-LICENSE)). Die Modellverwaltung ist ein Tab in `settings/index.html`. Der bisherige Einstieg `/models` liefert eine permanente Weiterleitung mit den vorhandenen Listenparametern. Die Ressource `/api/v1/models` bleibt unverändert.
+
 ### Formulare und Listen
 
 Das Makro in `app/templates/partials/modal.html` stellt den einzigen Dialograhmen für Datenpflege, Detailansichten und Bestätigungen. `app/web/forms.py` bildet die Eingabemodelle auf Felder ab. `partials/fields.html` rendert verschachtelte Gruppen, wiederholbare Varianten und Zeiträume. Die serverseitigen Modelle prüfen jede Änderung. Die Not-Aus-Taste bleibt sofort wirksam.
@@ -17,6 +19,8 @@ Das Makro in `app/templates/partials/modal.html` stellt den einzigen Dialograhme
 ### Verbindungsdaten
 
 `POST /api/v1/settings/connections` erfordert Eigentümerrolle, aktuelle MFA, Sitzung, CSRF, Kontokontext und Idempotenzschlüssel. Die Werte werden mit separaten Fernet-Schlüsseln pro Worker verschlüsselt. Die Tabelle `connection_settings` verwendet PostgreSQL Row Level Security. Das Webformular erhält ausschliesslich Status, Version, Zeitpunkt und gegebenenfalls den Binance-Fingerprint. Die API antwortet mit Kennung, Speicherstatus und Version. Der Audit-Eintrag enthält diese Metadaten. Verbindungen werden unabhängig von den Handelskonten in PAPER verwaltet. Die Freigabeprüfung für Börsenzugänge und der bestehende PAPER/LIVE-Schalter gelten weiterhin.
+
+`POST /api/v1/settings/connections/test` prüft die gleichen Zugangsvoraussetzungen und erzeugt einen asynchronen Auftrag mit Kennung und gespeicherter Version. Die Datenbankfunktion `queue_guard` ordnet jede Prüfart genau einem Dienst zu. Bei der Ausführung liest der Dienst die aktuelle Version, verwirft veraltete Aufträge und führt die Abfrage getrennt von seiner regulären Verarbeitung aus. `GET /api/v1/jobs/{id}` liefert den Auftragsstatus und nach Abschluss ein Ergebnis mit `ok` und `message`. Antworten der Anbieter, URLs und Anmeldedaten werden nicht als Prüfergebnis gespeichert.
 
 ## Datenfluss
 

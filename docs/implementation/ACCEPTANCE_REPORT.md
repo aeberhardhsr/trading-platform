@@ -4,7 +4,7 @@
 
 ## Reproduzierbarer Stand
 
-Git-Ausgangsstand 138a8df644fda42adbff68084b431c10ece2c3bb, lokale Themencommits. Anwendungskennung aus app.modules.operations.release.build_identity einschliesslich Migrationen und Python-Abhängigkeiten `a4a4845b47e80c2869317e20ddcc56a6f5164d9fae4a2410a9a2d8a7829a7142`. Lokales Betriebsimage `sha256:79155ab9aa8d0b1497e85f7fe8d75a4cfa45294b07f64442fda186099f289245`. Alembic bis 009.
+Git-Ausgangsstand 6786cecdb93e25319264bad431f8d77b563a72a6, lokale Themencommits. Anwendungskennung aus app.modules.operations.release.build_identity einschliesslich Migrationen und Python-Abhängigkeiten `3c863b4e8bd6f4624cc974fcdbc6f8a602be00814727559b89bfddac36068362`. Lokales Betriebsimage `sha256:f040b667e748e39416b346c30e1c1bb26eb4e576e982fdb2d9f9b8202b44e867`. Alembic bis 010. Die folgenden Browser-, Integrations- und Buildprüfungen wurden für die Änderungen an den Einstellungen neu ausgeführt. Die Messungen zu Last und Wiederherstellung stammen aus früheren Läufen.
 
 Windows mit Docker Desktop, Engine 29.9.3, Compose 5.7.1. Gemeldet wurden 32 logische CPUs und 16’279’334’912 Byte RAM. Linux-Container mit Python 3.12.16, PostgreSQL 16.16, TimescaleDB 2.32.3, FastAPI 0.170.9, SQLAlchemy 2.1.10 und Pydantic 2.14.4. Lokale Hilfsprogramme mit Python 3.14.2 und Playwright 1.66.1. Node 22 im Build-Container. Die Versionen stehen in den Sperrdateien. Einen entfernten CI-Lauf, eine frische Ubuntu-Referenz-VM und separate LLM-Hardware gab es in dieser Abnahme nicht.
 
@@ -18,15 +18,19 @@ Umfang | Ergebnis | Nachweis
 ---|---|---
 160 Einzelanforderungen | 134 als implementiert eingestuft, davon 129 lokal bestanden. 26 teilweise umgesetzt | [Einzelkriterien](TRACEABILITY.md)
 24 Szenarien | 23 lokal abgenommen. AT-15 nur Teilprüfung | [Register mit Befehlen](traceability.json)
-Automatisierte Python-Suite | 121 bestanden, 0 Fehler, 0 übersprungen, 62,66 s. Eine Starlette-Warnung zur zukünftigen TestClient-Umstellung | [JUnit](junit.xml)
-Abdeckung | 85 % der ausführbaren Python-Anweisungen unter app, 491 von 3’192 nicht ausgeführt. Worker-Einstiegspunkt 20 %. Browser und externe Dienste sind hier nicht enthalten | [Coverage](coverage.xml)
+Automatisierte Python-Suite | 141 bestanden, 0 Fehler, 0 übersprungen, 124,30 s. Eine Starlette-Warnung zur zukünftigen TestClient-Umstellung | [JUnit](junit.xml)
+Abdeckung | 85 % der ausführbaren Python-Anweisungen unter app, 510 von 3’326 nicht ausgeführt. Worker-Einstiegspunkt 19 %. Browser und externe Dienste sind hier nicht enthalten | [Coverage](coverage.xml)
 Build und Start | Lokaler Asset-Build, Docker-Build, Migration, Neustart mit bestehendem Volume, HTTP 200 auf /login, ready true auf 127.0.0.1:8000 | Betriebsprojekt tpdesk27 und isolierte Testprojekte
-Statische Prüfung | Ruff Format und Check, mypy für 44 App-Module, Schemavergleich bestanden | Befehle unten
-Browser | 22 Navigationsziele bei 360 und 1440 Pixeln, zusätzlicher Widescreen-Test bei 2300 Pixeln, Wiederanmeldung, Demo, Modal, Abbruch, Anlage, Streamunterbrechung, Verkaufsvorschau, Not-Aus, Wiederanlauf und gesperrter LIVE-Versuch | [Protokoll](browser/results.json), [Desktop](browser/desk-1440.png), [Mobil](browser/desk-360.png), [Einstellungen](browser/settings-360.png), [Dunkelmodus](browser/bots-dark.png)
+Statische Prüfung | Ruff Format und Check, mypy für 45 App-Module, Schemavergleich bestanden | Befehle unten
+Browser | 21 Navigationsziele und fünf Einstellungstabs bei 360 und 1440 Pixeln, zusätzlicher Widescreen-Test bei 2300 Pixeln, Wiederanmeldung, Demo, Modal, Abbruch, Anlage, Streamunterbrechung, Verkaufsvorschau, Not-Aus, Wiederanlauf und gesperrter LIVE-Versuch | [Protokoll](browser/results.json), [Desktop](browser/desk-1440.png), [Mobil](browser/desk-360.png), [Verbindungen](browser/settings-1440.png), [Benutzermenü](browser/account-360.png), [Dialog](browser/modal-1440.png), [Dunkelmodus](browser/bots-dark.png)
 Wiederherstellung | Verschlüsseltes Archiv und Restore auf frischem Volume. Alter beim Start 8,234 s, gesperrte Wiederherstellung in 15,039 s. Verschlüsselten Verbindungseintrag mit dem separaten Dienstschlüssel gelesen. Simulierte Nachbuchung, Wiederholung ohne Doppelbuchung, kein neuer Versand | [Messung](restore.json), scripts/restore_probe.py und test_at14
 Register | 184 eindeutige Datensätze. 152 BESTANDEN einschliesslich der Szenarien, 22 NICHT_GEPRUEFT, 10 BLOCKIERT | python -m scripts.trace erfolgreich. Der Vollständigkeitscheck scheitert bei den 32 offenen IDs
 
 Die 24 AT-Testfunktionen haben ihre lokalen Assertions bestanden. AT-15 prüft Frist und deaktivierten Sender. Der zusätzliche Test test_alarm_delivery prüft einen ausgefallenen primären Kanal mit simulierter Uhr. Ein wirklich abgeschalteter VM-Host mit unabhängigem Alarmempfänger fehlt. Der gemessene Restore erfasst eine konkrete Kopie. Das Alter der Sicherung belegt keine lückenlose Fünf-Minuten-Garantie.
+
+### Einstellungen und Verbindungen
+
+Der Browser folgte dem alten Modell-Link, erstellte und bearbeitete ein Profil und prüfte die Suche im Modell-Tab. Bei beiden Fensterbreiten wurde die Mitte des Schliessen-Symbols mit der Mitte des Buttons verglichen. Der Test eines temporären OpenAI-Zugangs durchlief die Webrolle, die Warteschlange und den Gateway-Dienst bis zur angezeigten Netzwerksperre des isolierten Testprojekts. Die sieben Verbindungsarten wurden mit simulierten HTTP-Antworten geprüft. Es gibt keinen Nachweis über die Erreichbarkeit realer Anbieter oder die Gültigkeit privater Zugangsdaten.
 
 ### Moduswechsel
 

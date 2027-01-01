@@ -38,10 +38,10 @@ docker compose down
 
 ## Bedienung
 
-- In der Seitenleiste ist anfangs **Handel** geöffnet. Ein Klick auf den Abschnittstitel klappt den Bereich ein oder aus. Der Browser merkt sich die Auswahl je Benutzer.
+- Auf dem Cockpit ist **Handel** geöffnet. Auf Unterseiten öffnet sich zusätzlich die aktive Gruppe. Die Titel klappen die Gruppen ein und aus. Der Browser merkt sich die kompakte Symbolansicht der Seitenleiste.
 - Über die User-Pill oben rechts lassen sich Hell- und Dunkelmodus, Einstellungen, MFA-Erneuerung und Abmeldung aufrufen.
-- Die Tabellensuche reagiert nach 250 ms. Status, Kategorie, Sortierung und Seitengrösse wirken sofort. **Zurücksetzen** löscht die Filter. Das Menü ☰ der jeweiligen Zeile bündelt Details und verfügbare Aktionen.
-- **Einstellungen → Verbindungen** verwaltet die Zugänge für Binance Testnet und Live, OpenAI, Ollama, Telegram und Feeds. **Einstellungen → Modelle** verwaltet Modellprofile. Für Zugangsdaten ist eine aktuelle Eigentümer-MFA erforderlich. [Zugänge, Schlüssel und Sicherung](docs/operations/RUNBOOK.md#verbindungen)
+- Die Tabellensuche reagiert nach 250 ms. Status, Kategorie, Sortierung und Seitengrösse wirken sofort. Zum Aufheben einer Suche das Suchfeld leeren und den jeweiligen Filter auf «Alle» stellen. Das Menü ☰ der jeweiligen Zeile bündelt Details und verfügbare Aktionen.
+- **Einstellungen → Verbindungen** verwaltet die Zugänge für Binance Testnet und Live, OpenAI, Ollama, Telegram und Feeds. Nach dem Speichern prüft **Verbindung testen** den Zugang. Dafür ist eine aktuelle Eigentümer-MFA erforderlich. Modellprofile werden ausschliesslich unter **Einstellungen → Modelle** verwaltet. Alte Links auf `/models` führen zu `/settings?tab=models`. [Zugänge, Schlüssel und Sicherung](docs/operations/RUNBOOK.md#verbindungen)
 
 ## Projektaufbau
 

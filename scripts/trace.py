@@ -85,7 +85,13 @@ if __name__ == "__main__":
                     browser = json.loads(path.read_text("utf8"))
                     assert (
                         browser["widths"] == [360, 1440]
-                        and len(browser["pages"]) == 22
+                        and len(set(browser["pages"])) == 21
+                        and "/settings" in browser["pages"]
+                        and "/models" not in browser["pages"]
+                        and set(browser["settings_tabs"])
+                        == {"mode", "models", "security", "connections", "emergency"}
+                        and browser["isolated_connection_check"]
+                        and browser["modal_close_centered"]
                         and not browser["errors"]
                     )
                 if path.name == "restore.json":

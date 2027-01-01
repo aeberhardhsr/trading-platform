@@ -6,6 +6,15 @@
   "widescreen": 2300,
   "theme_switch": true,
   "connection_cycle": true,
+  "isolated_connection_check": true,
+  "settings_tabs": [
+    "mode",
+    "connections",
+    "models",
+    "security",
+    "emergency"
+  ],
+  "modal_close_centered": true,
   "structured_forms": true,
   "pages": [
     "/dashboard",
@@ -25,7 +34,6 @@
     "/ledger",
     "/reconciliation",
     "/performance",
-    "/models",
     "/alerts",
     "/audit",
     "/operations",

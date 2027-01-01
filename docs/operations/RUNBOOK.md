@@ -4,13 +4,13 @@
 
 Auf einem privaten Rechner mit Docker und Compose `docker compose up --build -d --wait` ausführen. Der Initialisierungsdienst legt fehlende Rollenkennwörter und den MFA-Schlüssel in `.secrets/<Projektname>/` an. Die Migration startet nach der Datenbank und vor Webapp und Workern. `docker compose ps -a` zeigt beide Einmaldienste mit Status 0. Die Datenbank und die Worker haben keine veröffentlichten Ports.
 
-Die Einstellungen aus `.env.example` sind optional und werden aus der Datei `.env` im Projektverzeichnis gelesen. `COMPOSE_PROJECT_NAME` bestimmt die Zuordnung von Volume, Image und Schlüsseln. Bestehende Installationen behalten `tpdesk27`. Vor dem Umzug Volume und Schlüssel zusammen sichern. Unter Linux `RUN_AS` bei Bedarf auf die numerische UID des zuständigen unprivilegierten Kontos setzen. `PUBLIC_FEEDS=0` schaltet den öffentlichen Kursstream ab. `OFFLINE=true` trennt die ausgehenden Worker-Netze. Die Betriebsart wird in der Webapp gespeichert.
+Die Einstellungen aus `.env.example` sind optional und werden aus der Datei `.env` im Projektverzeichnis gelesen. `COMPOSE_PROJECT_NAME` bestimmt die Zuordnung von Volume, Image und Schlüsseln. Bei bestehenden Installationen zuerst mit `docker compose ls` den verwendeten Projektnamen prüfen. Falls die `.env` einen anderen Namen nennt, den bisherigen Namen explizit angeben, zum Beispiel `docker compose -p tpdesk27 up --build -d --wait`. Eine Namensänderung allein übernimmt weder Datenbankvolume noch Schlüssel und kann zu einem Portkonflikt führen. Vor dem Umzug Volume und Schlüssel zusammen sichern. Unter Linux `RUN_AS` bei Bedarf auf die numerische UID des zuständigen unprivilegierten Kontos setzen. `PUBLIC_FEEDS=0` schaltet den öffentlichen Kursstream ab. `OFFLINE=true` trennt die ausgehenden Worker-Netze. Die Betriebsart wird in der Webapp gespeichert.
 
 ## Zugang und vorgeschalteter Proxy
 
 1. Bei der ersten Einrichtung die Standardbindung `APP_HOST=127.0.0.1` verwenden. Direkt [lokal](http://127.0.0.1:8000/) öffnen, auf einem entfernten Rechner bei Bedarf über eine lokale SSH-Portweiterleitung. Bis zur Einrichtung nur vertrauenswürdigen lokalen Benutzern Zugang geben. Die App sperrt das Setup bei nicht lokaler Bindung, fremdem Host oder Weiterleitungsheadern.
 2. Benutzername und eigenes Passwort mit mindestens 14 Zeichen eingeben. **QR-Code anzeigen** anklicken und mit der TOTP-App scannen. Das Bild wird im Webdienst erzeugt. Der verschlüsselte Nachweis ist fünf Minuten an den Namen gebunden. Bei einer Namensänderung neu scannen. Den aktuellen sechsstelligen Code bestätigen.
-3. Den einmalig angezeigten Wiederherstellungscode getrennt offline aufbewahren. Das Setup ist danach geschlossen. Weitere Benutzer unter Einstellungen anlegen. Bei einer MFA-Aufforderung einen neuen 30-Sekunden-Code verwenden.
+3. Den einmalig angezeigten Wiederherstellungscode getrennt offline aufbewahren. Das Setup ist danach geschlossen. Weitere Benutzer unter **Einstellungen → Benutzer & Sicherheit** anlegen. Bei einer MFA-Aufforderung einen neuen 30-Sekunden-Code verwenden.
 4. Bei Verlust eines Faktors den Wiederherstellungscode über den lokalen Endpunkt POST /api/v1/auth/recover mit X-Requested-With desk und JSON-Feldern name, recovery und neuem password verwenden. Das Ergebnis enthält den neuen TOTP-Schlüssel. Den Schlüssel ausschliesslich auf dem eigenen Rechner anzeigen. Alle bisherigen Sitzungen werden ungültig. Ein verbrauchter Code funktioniert kein zweites Mal. Bei Verlust beider Nachweise den Zugang sperren, verschlüsseltes Backup und die getrennt gesicherte MFA-Schlüsseldatei heranziehen. Keine Datenbankänderung zur Umgehung des Logins.
 
 Nach der Einrichtung den zentralen Proxy auf `http://127.0.0.1:8000` richten, wenn er auf demselben Host läuft. In `.env` beispielsweise `PUBLIC_ORIGIN=https://handel.example.org` setzen und `docker compose up -d` ausführen. Der Proxy übernimmt TLS und privaten Zugang, übergibt den ursprünglichen HTTP-Host und setzt Weiterleitungsheader selbst. Für einen separaten Proxy die Webapp erst nach dem Erstzugang an eine private Interface-Adresse binden, den Zugriff per Firewall auf den Proxy begrenzen und den Übertragungsweg schützen. Für den Eventstream `/api/v1/stream` Pufferung deaktivieren und lange Verbindungen erlauben.
@@ -31,7 +31,7 @@ Nach der Umschaltung HTTPS-Zertifikat, Anmeldung mit Secure-Cookie, Statusänder
 
 ### Verbindungen
 
-Unter **Einstellungen → Übersicht → Verbindungen** kann der Eigentümer Zugänge einrichten, ersetzen oder entfernen. Für Änderungen darf die letzte MFA-Prüfung höchstens fünf Minuten zurückliegen. Über die User-Pill oben rechts lässt sie sich erneuern. Beim Ändern alle Werte neu eingeben. Die Oberfläche zeigt den Speicherstatus, keine bereits hinterlegten Geheimnisse. Ein gespeicherter Zugang ist noch kein erfolgreicher Verbindungstest.
+Unter **Einstellungen → Verbindungen** kann der Eigentümer Zugänge einrichten, ersetzen oder entfernen. Für Änderungen und Tests darf die letzte MFA-Prüfung höchstens fünf Minuten zurückliegen. Über die User-Pill oben rechts lässt sie sich erneuern. Beim Ändern alle Werte neu eingeben. Die Oberfläche zeigt den Speicherstatus, keine bereits hinterlegten Geheimnisse. Ein gespeicherter Zugang ist noch kein erfolgreicher Verbindungstest.
 
 | Dienst | Eingaben und Verwendung |
 |---|---|
@@ -41,6 +41,10 @@ Unter **Einstellungen → Übersicht → Verbindungen** kann der Eigentümer Zug
 | Telegram | Bot-Token und Chat-ID für den Alarmdienst. |
 | Nachrichtenquellen | Freigegebene öffentliche DNS-Namen, ein Host pro Zeile. |
 | Feed-Zugang | Eindeutige Kennung, Host und Bearer-Token. Die Kennung im Quellenformular verwenden. Der Dienst übermittelt den Token nur an den hinterlegten Host. |
+
+**Verbindung testen** prüft den gespeicherten Stand. Das Ergebnis steht direkt beim jeweiligen Zugang. Der Dienst liest bei Binance das Spot-Konto, bei OpenAI und Ollama die Modellliste und bei Telegram die Chatdaten. Er verschickt keine Nachricht und löst weder eine Order noch eine Modellanfrage zur Textgenerierung aus. Der Test gibt keine Handelsrechte frei und ersetzt weder die Pilotprüfung noch den fachlichen Profiltest.
+
+Für Nachrichtenquellen prüft der Dienst die HTTPS-Erreichbarkeit der freigegebenen Hosts. Ein Feed benötigt zusätzlich eine kostenfreie, nicht archivierte Quelle im aktuellen Konto mit passender Kennung und passendem Zielhost. Der Dienst ruft die hinterlegte URL mit dem gespeicherten Token ab. Zwischen zwei Tests desselben Zugangs mindestens zehn Sekunden warten. Bei abgelaufener MFA über das Benutzermenü **MFA erneuern** wählen. In der isolierten Testsuite bleiben externe Abrufe gesperrt.
 
 Die Verbindungen gelten installationsweit. Modellprofile bleiben dem ausgewählten Konto zugeordnet. Bei der Übernahme bestehender Installationen lesen die Worker bisherige Dienstdateien nur so lange, bis für den jeweiligen Zugang ein Webeintrag vorliegt. Nach dem Entfernen eines Webeintrags greift der Dienst nicht wieder auf alte Zugangsdaten zurück. Veraltete Schlüssel beim Anbieter widerrufen.
 

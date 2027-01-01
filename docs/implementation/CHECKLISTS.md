@@ -41,11 +41,12 @@ Route | Gegenstand
 /ledger | Seitenwechsel, Filter, Export
 /reconciliation | Fremdorder und Saldodifferenz über test_foreign, Belegprüfung über test_cash_evidence
 /performance | Tagesabschluss, CHF-Lücke, Zeichenvorzeichen
-/models | Modelltest und Aktivierung über test_model_worker
+/settings?tab=models | Weiterleitung von /models, Modelltest und Aktivierung über test_model_worker
 /alerts | Quittierung bei bestehender harter Sperre
-/audit | Seitengrösse, Seitenwechsel, Live-Suche, Filter zurücksetzen und Änderungsnachweis über test_audit
-/operations | Lokale Live-Suche, Zurücksetzen und Messwerte über test_pages
-/settings | Zugänge, MFA-Sperre, Modellprofile, gesperrter Wechsel, Wiederanlauf, zusätzlich isolierter Wechsel mit Rückkehr über test_ui_switch
+/audit | Seitengrösse, Seitenwechsel, Live-Suche, Suchfeld leeren und Änderungsnachweis über test_audit
+/operations | Lokale Live-Suche, Suchfeld leeren und Messwerte über test_pages
+/settings?tab=connections | Rollen der Prüfaufträge, simulierte Antworten aller sieben Verbindungsarten und redigierte Fehler über test_probes.py und test_connection_check
+/settings | Tabs, Zugänge, MFA-Sperre, Modellprofile, gesperrter Wechsel, Wiederanlauf, zusätzlich isolierter Wechsel mit Rückkehr über test_ui_switch
 
 ## Schnittstellen
 
