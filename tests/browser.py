@@ -139,7 +139,11 @@ with sync_playwright() as pw:
     with page.expect_navigation():
         step.locator(".primary").click()
     toast = page.locator(".toast")
-    toast.filter(has_text="Verbindung gespeichert").wait_for()
+    toast.locator(".toast-message").filter(has_text="Verbindung gespeichert").wait_for()
+    assert toast.locator(".toast-title").inner_text() == "Erfolgreich gespeichert"
+    assert toast.locator(".toast-icon").inner_text() == "✓"
+    assert toast.bounding_box()["width"] == 416
+    page.wait_for_timeout(250)
     page.screenshot(path=out / "toast.png")
     page.wait_for_timeout(1000)
     assert toast.is_visible()
@@ -291,7 +295,15 @@ with sync_playwright() as pw:
         page.keyboard.press("Escape")
         page.get_by_role("switch").click()
         click("Bestätigen")
-        page.locator(".toast").filter(has_text="Freigabe fehlt").wait_for()
+        error = page.locator(".toast-error").filter(has_text="Freigabe fehlt")
+        error.wait_for()
+        assert error.locator(".toast-title").inner_text() == "Fehler"
+        assert error.locator(".toast-icon").inner_text() == "!"
+        bounds = error.bounding_box()
+        assert bounds["width"] == min(416, width - 32)
+        assert width - bounds["x"] - bounds["width"] == (16 if width == 360 else 20)
+        error.get_by_role("button", name="Benachrichtigung schliessen").click()
+        error.wait_for(state="detached", timeout=1000)
         assert page.locator("header .badge").inner_text() == "PAPER"
         goto("bots")
         click("+ Bot erstellen")
