@@ -44,7 +44,7 @@ Unter **Einstellungen → Verbindungen** kann der Eigentümer Zugänge einrichte
 | Dienst | Eingaben und Verwendung |
 |---|---|
 | Binance Testnet und Binance Live | Je ein eigener API-Schlüssel und ein API-Secret. Nur aus PAPER änderbar, wenn das Ziel deaktiviert ist und keine offenen Aufträge oder Asset-Bestände hat. Die Änderung entzieht der bisherigen Konfiguration die Schlüsselbindung. Das Pilotformular übernimmt den Fingerprint. Freigabe, Rechteprüfung und Umschaltung sind eigene Schritte. |
-| Ollama | Lokaler Zielhost `ollama` oder `host.docker.internal`. Der Gateway-Dienst benötigt Zugriff auf Port 11434 des Modellservers. |
+| Ollama | Hostname oder private IP-Adresse, Protokoll, Port und API-Pfad. Für einen authentifizierten HTTPS-Proxy kann ein Bearer-Token hinterlegt werden. [Beispiele für Ollama](#ollama-einrichten) |
 | OpenAI | API-Schlüssel. In **Einstellungen → Modelle** das Profil mit Aufgabe, Modell, Cloud-Freigabe und Kostenlimits anlegen, testen und erst nach erfolgreichem Test aktivieren. |
 | Telegram | Bot-Token und Chat-ID für den Alarmdienst. |
 | Nachrichtenquellen | Freigegebene öffentliche DNS-Namen, ein Host pro Zeile. |
@@ -55,6 +55,23 @@ Unter **Einstellungen → Verbindungen** kann der Eigentümer Zugänge einrichte
 Für Nachrichtenquellen prüft der Dienst die HTTPS-Erreichbarkeit der freigegebenen Hosts. Ein Feed benötigt zusätzlich eine kostenfreie, nicht archivierte Quelle im aktuellen Konto mit passender Kennung und passendem Zielhost. Der Dienst ruft die hinterlegte URL mit dem gespeicherten Token ab. Zwischen zwei Tests desselben Zugangs mindestens zehn Sekunden warten. In der isolierten Testsuite bleiben externe Abrufe gesperrt.
 
 Die Verbindungen gelten installationsweit. Modellprofile bleiben dem ausgewählten Konto zugeordnet. Bei der Übernahme bestehender Installationen lesen die Worker bisherige Dienstdateien nur so lange, bis für den jeweiligen Zugang ein Webeintrag vorliegt. Nach dem Entfernen eines Webeintrags greift der Dienst nicht wieder auf alte Zugangsdaten zurück. Veraltete Schlüssel beim Anbieter widerrufen.
+
+### Ollama einrichten
+
+**Einstellungen → Verbindungen → Ollama → Einrichten** öffnen. Der Host wird aus Sicht des Gateway-Containers angegeben. Der Dialog zeigt die vollständige Testadresse vor dem Speichern an.
+
+| Standort | Host | Protokoll | Port | API-Pfad |
+|---|---|---|---|---|
+| Auf dem Docker-Host mit Docker Desktop | `host.docker.internal` | HTTP | 11434 | `/api` |
+| Im gemeinsamen Docker-Netz | `ollama` | HTTP | 11434 | `/api` |
+| Auf einem anderen Rechner im LAN, Beispiel | `192.168.1.50` | HTTP | 11434 | `/api` |
+| Hinter einem internen Proxy, Beispiel | `modelle.lan` | HTTPS | 443 | `/ollama/api` |
+
+Nur den Host eintragen, ohne Protokoll, Port oder Pfad. `localhost` bezeichnet im Container den Gateway-Dienst selbst. Der Ollama-Server muss vom Gateway erreichbar sein. Für eigene DNS-Namen müssen alle aufgelösten Adressen im privaten Netz liegen. Die App folgt keinen Weiterleitungen. Die TLS-Prüfung bleibt bei HTTPS aktiv.
+
+Für die direkte Verbindung bleibt der Schlüssel leer. Bei einem geschützten HTTPS-Proxy nur den Token ohne das Präfix `Bearer` eingeben. Beim Bearbeiten behält ein leeres Feld den gespeicherten Schlüssel für dasselbe Ziel. Ändert sich das Ziel, den Schlüssel erneut eingeben oder **Gespeicherten Schlüssel entfernen** markieren.
+
+Nach dem Speichern **Verbindung testen** wählen. Die App ergänzt für die Modellliste `/tags` und für Profiltests und Modellabfragen `/chat`. Das Modell und sein Zeitlimit werden weiterhin in **Einstellungen → Modelle** ausgewählt. Bestehende Einträge mit nur einem Host verwenden weiter HTTP, Port 11434 und den Pfad `/api`.
 
 ### Sicherung der Schlüssel
 

@@ -7,6 +7,7 @@
   "theme_switch": true,
   "connection_cycle": true,
   "isolated_connection_check": true,
+  "ollama_connection": true,
   "settings_tabs": [
     "mode",
     "connections",

@@ -4,7 +4,7 @@
 
 ## Reproduzierbarer Stand
 
-Git-Ausgangsstand 330d7ed8d22524402460169a6c8a3cb1eff735a1, lokale Themencommits. Anwendungskennung aus app.modules.operations.release.build_identity einschliesslich Migrationen und Python-Abhängigkeiten `53767e51dfed0e6905def00b001c4e31dd9bb133e4b986d0191a1d8ca83133d0`. Lokales Betriebsimage `sha256:dc988c49948dcb122220eb9d154c9d10aedd902517ef56d92293c567f1f897a0`. Alembic bis 010. Die folgenden Browser-, Integrations- und Buildprüfungen wurden für die Änderungen an den Einstellungen neu ausgeführt. Die Messungen zu Last und Wiederherstellung stammen aus früheren Läufen.
+Git-Ausgangsstand f5674217b56ad37a54fac8ddd6d70f2467c42373, lokale Themencommits. Anwendungskennung aus app.modules.operations.release.build_identity einschliesslich Migrationen und Python-Abhängigkeiten `e672c1bdccfe7834b797034fff14513b07463fad4858531ba31af4be631add60`. Lokales Betriebsimage `sha256:2fb7028d362c86d006e1c22f8ef49827cb157dfaa4af36e4dae6f7986f5e762e`. Alembic bis 010. Die folgenden Browser-, Integrations- und Buildprüfungen wurden für die Änderungen an den Einstellungen neu ausgeführt. Die Messungen zu Last und Wiederherstellung stammen aus früheren Läufen.
 
 Windows mit Docker Desktop, Engine 29.9.3, Compose 5.7.1. Gemeldet wurden 32 logische CPUs und 16’279’334’912 Byte RAM. Linux-Container mit Python 3.12.16, PostgreSQL 16.16, TimescaleDB 2.32.3, FastAPI 0.170.9, SQLAlchemy 2.1.10 und Pydantic 2.14.4. Lokale Hilfsprogramme mit Python 3.14.2 und Playwright 1.66.1. Node 22 im Build-Container. Die Versionen stehen in den Sperrdateien. Einen entfernten CI-Lauf, eine frische Ubuntu-Referenz-VM und separate LLM-Hardware gab es in dieser Abnahme nicht.
 
@@ -18,10 +18,10 @@ Umfang | Ergebnis | Nachweis
 ---|---|---
 160 Einzelanforderungen | 134 als implementiert eingestuft, davon 129 lokal bestanden. 26 teilweise umgesetzt | [Einzelkriterien](TRACEABILITY.md)
 24 Szenarien | 23 lokal abgenommen. AT-15 nur Teilprüfung | [Register mit Befehlen](traceability.json)
-Automatisierte Python-Suite | 145 bestanden, 0 Fehler, 0 übersprungen, 66,61 s. Eine Starlette-Warnung zur zukünftigen TestClient-Umstellung | [JUnit](junit.xml)
-Abdeckung | 86 % der ausführbaren Python-Anweisungen unter app, 490 von 3’381 nicht ausgeführt. Worker-Einstiegspunkt 19 %. Browser und externe Dienste sind hier nicht enthalten | [Coverage](coverage.xml)
+Automatisierte Python-Suite | 163 bestanden, 0 Fehler, 0 übersprungen, 131,75 s. Eine Starlette-Warnung zur zukünftigen TestClient-Umstellung | [JUnit](junit.xml)
+Abdeckung | 86 % der ausführbaren Python-Anweisungen unter app, 493 von 3’459 nicht ausgeführt. Worker-Einstiegspunkt 19 %. Browser und externe Dienste sind hier nicht enthalten | [Coverage](coverage.xml)
 Build und Start | Lokaler Asset-Build, Docker-Build, Migration, Neustart mit bestehendem Volume, HTTP 200 auf /login, ready true auf 127.0.0.1:8000 | Betriebsprojekt trading-platform und isolierte Testprojekte
-Statische Prüfung | Ruff Format und Check, mypy für 45 App-Module, Schemavergleich bestanden | Befehle unten
+Statische Prüfung | Ruff Format und Check, mypy für 46 App-Module, Schemavergleich bestanden | Befehle unten
 Browser | 21 Navigationsziele und fünf Einstellungstabs bei 360 und 1440 Pixeln, zusätzlicher Widescreen-Test bei 2300 Pixeln, Wiederanmeldung, Demo, Modal, Abbruch, Anlage, Streamunterbrechung, Verkaufsvorschau, Not-Aus, Wiederanlauf und gesperrter LIVE-Versuch | [Protokoll](browser/results.json), [Desktop](browser/desk-1440.png), [Mobil](browser/desk-360.png), [Verbindungen](browser/settings-1440.png), [Benutzermenü](browser/account-360.png), [Dialog](browser/modal-1440.png), [Dunkelmodus](browser/bots-dark.png)
 Wiederherstellung | Verschlüsseltes Archiv und Restore auf frischem Volume. Alter beim Start 8,234 s, gesperrte Wiederherstellung in 15,039 s. Verschlüsselten Verbindungseintrag mit dem separaten Dienstschlüssel gelesen. Simulierte Nachbuchung, Wiederholung ohne Doppelbuchung, kein neuer Versand | [Messung](restore.json), scripts/restore_probe.py und test_at14
 Register | 184 eindeutige Datensätze. 152 BESTANDEN einschliesslich der Szenarien, 22 NICHT_GEPRUEFT, 10 BLOCKIERT | python -m scripts.trace erfolgreich. Der Vollständigkeitscheck scheitert bei den 32 offenen IDs
@@ -33,6 +33,8 @@ Die 24 AT-Testfunktionen haben ihre lokalen Assertions bestanden. AT-15 prüft F
 Der Browserlauf prüft im isolierten Projekt eine gealterte MFA-Bestätigung, Abbruch ohne Datenverlust und die Fortsetzung nach einem gültigen Code. Er bestätigt einen Gerätewechsel mit dem bisherigen und dem neuen Faktor. Der Wiederherstellungscode bleibt im Dialog. Die Prüfung der [Toast-Meldung](browser/toast.png) kontrolliert Titel, Symbol, Sichtbarkeit nach einer Sekunde und die anschliessende Entfernung. Bei einer Fehlermeldung prüft der Browser ausserdem die Breite, den rechten Abstand und das manuelle Schliessen bei 360 und 1440 Pixeln. Das [Aktionsmenü auf dem Desktop](browser/actions-1440.png) und die [mobile Ansicht](browser/actions-360.png) zeigen den Gerätewechsel im eigenen Konto. Bei der Abmeldung in einem zweiten Tab endet der Stream im ersten Tab mit Rückkehr zur Anmeldung. Der API-Test `test_stream_ends_after_logout` prüft den Ereignistyp und HTTP 401 beim erneuten Zugriff.
 
 ### Einstellungen und Verbindungen
+
+Im [Ollama-Dialog](browser/ollama.png) hat der Browsertest eine Verbindung mit LAN-Host, HTTPS, eigenem Port, Proxy-Pfad und Testschlüssel gespeichert, erneut geöffnet und entfernt. Die Adresse blieb nach dem Speichern sichtbar, das Schlüsselfeld leer. Automatisierte Tests prüften die DNS-Auflösung und die Anfragen an `/tags` und `/chat` mit simulierten Antworten. Es wurde kein realer Ollama-Server kontaktiert.
 
 Der Browser folgte dem alten Modell-Link, erstellte und bearbeitete ein Profil und prüfte die Suche im Modell-Tab. Bei beiden Fensterbreiten wurde die Mitte des Schliessen-Symbols mit der Mitte des Buttons verglichen. Der Test eines temporären OpenAI-Zugangs durchlief die Webrolle, die Warteschlange und den Gateway-Dienst bis zur angezeigten Netzwerksperre des isolierten Testprojekts. Die sieben Verbindungsarten wurden mit simulierten HTTP-Antworten geprüft. Es gibt keinen Nachweis über die Erreichbarkeit realer Anbieter oder die Gültigkeit privater Zugangsdaten.
 
