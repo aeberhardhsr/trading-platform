@@ -69,12 +69,16 @@ with sync_playwright() as pw:
     if first:
         page.locator("#continue").click()
     page.wait_for_url("**/dashboard")
-    assert page.locator(".section-toggle[aria-expanded=true]").count() == 1
-    assert "Handel" in page.locator(".section-toggle[aria-expanded=true]").text_content()
-    page.locator(".section-toggle").last.click()
-    goto("settings")
-    assert page.locator(".section-toggle").last.get_attribute("aria-expanded") == "true"
-    page.locator(".section-toggle").last.click()
+    sections = page.locator("#sidebar-navigation details[open]")
+    assert sections.count() == 1 and "Handel" in sections.text_content()
+    page.locator(".sidebar-section-summary").last.click()
+    assert sections.count() == 2
+    click("Seitenleiste einklappen")
+    assert page.locator(".sidebar-link-icon:visible").count() > 0
+    click("Seitenleiste ausklappen")
+    goto("settings?tab=connections")
+    assert page.locator("details[open] .sidebar-link-active").count() == 1
+    assert page.locator(".tabs a").count() == 5
     click("Benutzermenü öffnen")
     page.locator("[data-theme-choice=dark]").click()
     page.reload()
@@ -89,11 +93,15 @@ with sync_playwright() as pw:
     with page.expect_navigation():
         click("Bestätigen")
     assert test_key not in page.content()
+    page.locator('[data-check="openai"]').click()
+    page.get_by_text("Isolierter Testbetrieb", exact=False).wait_for(timeout=30000)
+    assert test_key not in page.content()
     page.locator(".integration").filter(has=page.locator("#connect-openai")).get_by_role(
         "button", name="Entfernen"
     ).click()
     with page.expect_navigation():
         click("Bestätigen")
+    goto("settings")
     click("Pilot konfigurieren")
     assert page.locator("dialog[open] [name=account]").input_value().startswith("testnet-")
     page.locator("dialog[open] [name=mode]").select_option("LIVE")
@@ -111,7 +119,8 @@ with sync_playwright() as pw:
     goto("dashboard")
     assert "10’" in page.locator("main").inner_text(), page.locator("main").inner_text()[:400]
     page.set_viewport_size(dict(width=2300, height=1080))
-    goto("settings?tab=models")
+    goto("models")
+    assert page.url.endswith("/settings?tab=models")
     assert page.locator("main").bounding_box()["width"] > 2000
     click("+ Modell erstellen")
     fill("name", "Lokales Modell")
@@ -126,6 +135,9 @@ with sync_playwright() as pw:
     with page.expect_navigation():
         click("Bestätigen")
     page.get_by_text("Modell aktualisiert", exact=True).first.wait_for()
+    page.locator("[type=search]").fill("Modell aktualisiert")
+    page.wait_for_url("**/settings?tab=models&q=*")
+    assert page.locator("tbody tr").count() == 1
     goto("audit")
     page.locator("[name=size]").select_option("10")
     page.wait_for_url("**/audit?*size=10*")
@@ -133,14 +145,14 @@ with sync_playwright() as pw:
     page.wait_for_url("**/audit?*page=2")
     page.locator("[type=search]").fill("nichtvorhanden1234")
     page.get_by_text("0–0 von 0").wait_for()
-    page.locator("[data-reset]").click()
+    page.locator("[type=search]").fill("")
     page.get_by_text("0–0 von 0").wait_for(state="hidden")
     assert "q=" not in page.url
     goto("operations")
     grid = page.locator("[data-grid=local]")
     grid.locator("[type=search]").fill("nichtvorhanden1234")
     grid.get_by_text("0–0 von 0").wait_for()
-    grid.locator("[data-reset]").click()
+    grid.locator("[type=search]").fill("")
     grid.locator("tbody tr:visible").first.wait_for()
     goto("bots")
     page.locator(".row-toggle").first.click()
@@ -196,22 +208,36 @@ with sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth") <= width
         if width == 360:
             click("Menü")
-        pages = page.locator("nav a").evaluate_all("els=>els.map(e=>e.getAttribute('href'))")
-        for path in pages:
+        pages = page.locator("#sidebar-navigation a").evaluate_all("els=>els.map(e=>e.getAttribute('href'))")
+        assert "/models" not in pages and len(pages) == 21
+        for path in pages + [
+            "/settings?tab=" + t for t in ("security", "models", "emergency", "connections")
+        ]:
             goto(path[1:])
             assert page.locator("h1").count() == 1, path
             assert page.locator("table").count() == page.locator(".list-toolbar").count(), path
-            assert not page.locator("[name=json]").count(), path
+            assert not page.locator("[name=json],[data-reset]").count(), path
             assert page.evaluate("document.documentElement.scrollWidth") <= width, (path, width)
         page.screenshot(path=out / f"settings-{width}.png")
+        goto("settings")
         click("Benutzermenü öffnen")
         assert page.locator("#user-menu").is_visible()
+        page.screenshot(path=out / f"account-{width}.png")
         page.keyboard.press("Escape")
         page.get_by_role("switch").click()
         click("Bestätigen")
         page.locator("#message").filter(has_text="Freigabe fehlt").wait_for()
         assert page.locator("header .badge").inner_text() == "PAPER"
         goto("bots")
+        click("+ Bot erstellen")
+        close = page.locator("dialog[open] .modal-close")
+        box = close.bounding_box()
+        svg = close.locator("svg").bounding_box()
+        for axis, size in [("x", "width"), ("y", "height")]:
+            assert abs(box[axis] + box[size] / 2 - svg[axis] - svg[size] / 2) < 1
+        assert page.locator("dialog[open] .field-section").count() >= 3
+        page.screenshot(path=out / f"modal-{width}.png")
+        close.click()
         click("+ Bot erstellen")
         page.keyboard.press("Escape")
         assert not page.locator("dialog[open]").count()
@@ -241,7 +267,7 @@ with sync_playwright() as pw:
     with page.expect_navigation():
         click("■ Not-Aus")
     assert page.locator(".state").inner_text() == "PAUSED"
-    goto("settings")
+    goto("settings?tab=emergency")
     click("Wiederanlauf")
     fill("reason", "Test abgeschlossen")
     with page.expect_navigation():
@@ -256,6 +282,9 @@ with sync_playwright() as pw:
                 widescreen=2300,
                 theme_switch=True,
                 connection_cycle=True,
+                isolated_connection_check=True,
+                settings_tabs=["mode", "connections", "models", "security", "emergency"],
+                modal_close_centered=True,
                 structured_forms=True,
                 pages=pages,
                 errors=errors,

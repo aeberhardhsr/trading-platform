@@ -4,6 +4,9 @@ const ctx = document.body.dataset;
 
 function showDetails(value) {
     const modal = $("#details");
+    const labels = { ...JSON.parse(modal.querySelector("[data-details]").dataset.labels),
+        body: "Konfiguration", id: "ID", created: "Erstellt", updated: "Aktualisiert",
+        kind: "Art", aid: "Konto", actor: "Benutzer", result: "Ergebnis" };
 
     function render(obj) {
         if (obj === null || typeof obj !== "object") return document.createTextNode(obj == null ? "–" : String(obj));
@@ -11,7 +14,8 @@ function showDetails(value) {
         for (const [key, v] of Object.entries(obj)) {
             const term = document.createElement("dt"),
                 entry = document.createElement("dd");
-            term.textContent = key;
+            term.textContent = Array.isArray(obj) ? "Nr. " + (Number(key) + 1) :
+                Object.hasOwn(labels, key) ? labels[key] : key.replaceAll("_", " ");
             entry.append(render(v));
             dl.append(term, entry);
         }
@@ -27,26 +31,6 @@ function applyTheme(mode) {
 }
 if (ctx.csrf) {
     applyTheme(document.documentElement.dataset.theme);
-    const storageKey = "alpina.nav." + ctx.user;
-
-    function expand(btn, expanded) {
-        btn.setAttribute("aria-expanded", String(expanded));
-        document.getElementById(btn.getAttribute("aria-controls")).hidden = !expanded;
-    }
-    const sections = Array.from(document.querySelectorAll(".section-toggle"));
-    let saved;
-    try {
-        saved = JSON.parse(localStorage.getItem(storageKey));
-    } catch {}
-    sections.forEach((button, i) => {
-        if (Array.isArray(saved)) expand(button, Boolean(saved[i]));
-        button.addEventListener("click", () => {
-            expand(button, button.getAttribute("aria-expanded") !== "true");
-            try {
-                localStorage.setItem(storageKey, JSON.stringify(sections.map(b => b.getAttribute("aria-expanded") === "true")));
-            } catch {}
-        });
-    });
     // Native popovers keep the menu outside scrolling table boundaries.
     document.addEventListener("beforetoggle", e => {
         if (!e.target.matches(".popover")) return;
@@ -237,6 +221,8 @@ document.addEventListener("click", async e => {
         if (d.open === "account") clearFactor();
         editor.prepare(dlg, d);
         dlg.showModal();
+        dlg.querySelector(".modal-content").scrollTop = 0;
+        dlg.querySelector(".modal-content :is(input:not([type=hidden]),select,textarea):enabled")?.focus({preventScroll: true});
         return;
     }
     if ("close" in d) b.closest("dialog").close();
@@ -320,7 +306,7 @@ if (ctx.csrf) {
         $("#connection").hidden = true;
         if (gap || version && version !== e.data) {
             clearTimeout(refresh);
-            const busy = () => $("dialog[open],details[open],:popover-open,input:focus,textarea:focus,select:focus,[aria-busy=true]");
+            const busy = () => $("dialog[open],main details[open],[data-user-menu]:not(.hidden),:popover-open,input:focus,textarea:focus,select:focus,[aria-busy=true]");
             refresh = setTimeout(async function update() {
                 if (busy()) {
                     refresh = setTimeout(update, 600);
@@ -339,6 +325,13 @@ if (ctx.csrf) {
                             return
                         }
                         if (version === e.data) {
+                            for (const old of document.querySelectorAll("[data-check-result]:not([hidden])")) {
+                                const {check, version: saved} = old.closest(".integration").querySelector("[data-check]").dataset;
+                                const updated = doc.querySelector('[data-check="' + CSS.escape(check) + '"]');
+                                if (updated?.dataset.version === saved) {
+                                    updated.closest(".integration").querySelector("[data-check-result]").replaceWith(old.cloneNode(true));
+                                }
+                            }
                             for (const tag of ["main", "header"]) $(tag).replaceWith(doc.querySelector(tag));
                             lists.init();
                             applyTheme(document.documentElement.dataset.theme);

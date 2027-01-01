@@ -50,7 +50,9 @@
         <div id="message" role="alert" hidden></div>
         <script defer src="/static/js/forms.js"></script>
         <script defer src="/static/js/lists.js"></script>
+        <script defer src="/static/js/navigation.js"></script>
         <script defer src="/static/js/desk.js"></script>
+        {% if tab=="connections" %}<script defer src="/static/js/checks.js"></script>{% endif %}
         {% block scripts %}{% endblock %}
     </body>
 </html>
