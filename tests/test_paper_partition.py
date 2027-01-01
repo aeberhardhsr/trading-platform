@@ -24,7 +24,7 @@ from app.workers import tasks
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch):
     verify()
-    for key in ("PAPER_RELEASE", "WEB_SCOPE", "DB_ROLE", "WORKER_SCOPE"):
+    for key in ("PAPER_CARRYOVER", "PAPER_RELEASE", "WEB_SCOPE", "DB_ROLE", "WORKER_SCOPE"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setattr(db, "secret", lambda *a: pytest.fail("credential read"))
 
@@ -314,3 +314,47 @@ def test_backend_allowlist_generation_account_assets_and_csrf(monkeypatch):
     assert request("GET", "/api/v1/news", headers=headers).status_code == 409
     ctl.update(mode="LIVE", generation=12)
     assert request("GET", "/api/v1/news", headers=headers).status_code == 409
+
+
+def test_only_exact_reviewed_failures_can_be_carried(sandbox, monkeypatch):
+    from decimal import Decimal
+
+    from app.modules.research.paper_budget import charge, charged_until
+
+    with transaction(sandbox) as c:
+        job(c, A, "model", {}, "mock")
+        sql(c, "update jobs set status='FAILED', attempts=13")
+        sql(
+            c,
+            """insert into docs(aid,id,kind,state,body)
+                    select 'a','mock-'||i,'costs','RESERVED',jsonb_build_object(
+                        'provider','OpenAI','task','Klassifikation','estimate','0.0030720')
+                    from generate_series(1,13) i""",
+        )
+        cohort = partition.legacy_reservations(c)
+        assert cohort["eligible"] and cohort["n"] == 13
+        for invalid in ("", "0" * 64):
+            monkeypatch.setenv("PAPER_CARRYOVER", invalid)
+            with pytest.raises(Problem):
+                partition.require_drained(c)
+        monkeypatch.setenv("PAPER_CARRYOVER", cohort["fingerprint"])
+        partition.require_drained(c)
+        costs = db.allrows(c, "select * from docs")
+        assert sum(charge(r) for r in costs) == Decimal("0.039936")
+        future = db.now().replace(year=db.now().year + 1)
+        assert all(charged_until(r, future) == future for r in costs)
+        assert one(c, "select status, attempts from jobs") == {"status": "FAILED", "attempts": 13}
+        for change in (
+            "update docs set id='other' where id='mock-1'",
+            "update docs set created=created-interval '1 second'",
+            "update docs set state='DONE'",
+            "update docs set body=body||jsonb_build_object('estimate','0.001')",
+            "update jobs set status='PENDING'",
+            "update jobs set status='DONE'",
+            "insert into docs(aid,id,kind,state) values ('a','another','costs','RESERVED')",
+        ):
+            c.query("savepoint prior")
+            c.query(change)
+            with pytest.raises(Problem):
+                partition.require_drained(c)
+            c.query("rollback to prior")

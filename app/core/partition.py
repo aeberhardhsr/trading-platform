@@ -85,6 +85,42 @@ def inventory(c):
     )
 
 
+def legacy_reservations(c):
+    # This exception is limited to the reviewed cohort of failed attempts.
+    # It never writes to jobs or costs and does not affect the budget calculation.
+    return one(
+        c,
+        r"""select count(*) as n,
+    coalesce(bool_and(coalesce(
+        d.state='RESERVED' and d.version=1 and d.created<=clock_timestamp()
+        and d.body->>'provider'='OpenAI' and d.body->>'task'='Klassifikation'
+        and not (d.body ? 'actual') and (d.body->>'estimate')::numeric=0.003072
+        and j.task='model' and j.status='FAILED'
+        and substring(d.id from '-([1-9][0-9]*)$')::integer between 1 and j.attempts,
+        false)),false) as eligible,
+    encode(sha256(convert_to(string_agg(jsonb_build_array(
+        d.aid,d.id,d.version,d.state,extract(epoch from d.created),d.body,
+        j.id,j.status,j.attempts,extract(epoch from j.created))::text,
+        E'\n' order by d.aid collate "C",d.id collate "C"),'UTF8')),'hex') as fingerprint
+    from docs d left join jobs j on j.aid=d.aid and j.id=regexp_replace(d.id,'-[0-9]+$','')
+    where d.kind='costs' and d.state is distinct from 'DONE'""",
+    )
+
+
+def require_drained(c):
+    counts = inventory(c)
+    require(not counts["outstanding"], "Offene PAPER-Aufträge", 503)
+    expected = os.getenv("PAPER_CARRYOVER", "")
+    if counts["unresolved"] or expected:
+        require(expected and counts["unresolved"] == 13, "Offene PAPER-Kosten", 503)
+        old = legacy_reservations(c)
+        require(
+            old["eligible"] and old["n"] == 13 and old["fingerprint"] == expected,
+            "Offene PAPER-Kosten weichen von der Übernahme ab",
+            503,
+        )
+
+
 def schema_ready(c):
     return (
         one(
@@ -110,7 +146,7 @@ def start_release(c, expected):
         "PAPER-Transaktionen noch aktiv",
         503,
     )
-    require(not any(inventory(c).values()), "Offene PAPER-Aufträge oder Kosten", 503)
+    require_drained(c)
     require(
         one(
             c,

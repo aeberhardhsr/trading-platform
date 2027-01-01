@@ -79,6 +79,7 @@ services:
       DB_ROLE: web
       WEB_SCOPE: paper
       PAPER_RELEASE: "${PAPER_RELEASE:-}"
+      PAPER_CARRYOVER: "${PAPER_CARRYOVER:-}"
       ISOLATED: "${ISOLATED:-0}"
     volumes:
       - type: bind
