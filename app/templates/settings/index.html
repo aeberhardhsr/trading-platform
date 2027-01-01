@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
-    {% if u.role=="owner" %}
-        <nav class="tabs" aria-label="Einstellungen">
-            <a href="/settings" {% if not model_tab %}aria-current="page"{% endif %}>Übersicht</a>
-            <a href="/settings?tab=models"
-               {% if model_tab %}aria-current="page"{% endif %}>Modelle</a>
-        </nav>
-    {% endif %}
-    {% if model_tab %}
+    <nav class="tabs" aria-label="Einstellungen">
+        {% for key, label in tabs.items() %}
+            <a href="/settings{% if key!='mode' %}?tab={{ key }}{% endif %}"
+               {% if tab==key %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    {% if tab=="mode" %}
+        {% include "settings/partials/mode.html" %}
+    {% elif tab=="connections" %}
+        {% include "settings/partials/connections.html" %}
+    {% elif tab=="models" %}
         {% with page="models" %}
             <div class="row">
                 <h2>Modellprofile</h2>
@@ -16,16 +19,13 @@
             {% include "partials/create_modal.html" %}
             {% include "partials/table.html" %}
         {% endwith %}
-    {% else %}
-        {% include "settings/partials/mode.html" %}
+    {% elif tab=="security" %}
         {% include "settings/partials/security.html" %}
         {% if u.role=="owner" %}
-            {% include "settings/partials/connections.html" %}
             {% include "settings/partials/user_modal.html" %}
-        {% endif %}
-        {% include "partials/emergency_controls.html" %}
-        {% if u.role=="owner" %}
             {% include "partials/table.html" %}
         {% endif %}
+    {% elif tab=="emergency" %}
+        {% include "partials/emergency_controls.html" %}
     {% endif %}
 {% endblock %}

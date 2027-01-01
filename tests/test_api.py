@@ -298,7 +298,7 @@ def test_connection_settings(api, monkeypatch):
     assert send(data).status_code == 200
     assert send(data).status_code == 409
     assert connections.read_connection("openai") == {"token": token}
-    for path in ("/settings", "/settings?tab=models", "/api/v1/audit", "/api/v1/settings"):
+    for path in ("/settings?tab=connections", "/settings?tab=models", "/api/v1/audit", "/api/v1/settings"):
         res = api.get(path)
         assert res.status_code == 200 and token not in res.text
     with engine().begin() as c:
@@ -324,7 +324,9 @@ def test_connection_settings(api, monkeypatch):
         sql(c, "update sessions set mfa_at=now()")
         sql(c, "update users set role='operator'")
     assert send(dict(data, version=2)).status_code == 403
-    assert "connect-live" not in api.get("/settings").text
+    assert "connect-live" not in api.get("/settings?tab=connections").text
+    assert api.get("/settings?tab=models").url.path == "/settings"
+    assert "Modellprofile" not in api.get("/models").text
 
 
 def test_exchange_keys(api, monkeypatch):
@@ -363,3 +365,46 @@ def test_live_list(api):
     assert "<aside" not in response.text and 'name="json"' not in response.text
     assert len(api.get("/api/v1/models?status=PAUSED").json()) == 4
     assert "0–0 von 0" in api.get("/models?q=missing").text
+
+
+def test_connection_check(api, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    from app.workers.tasks import work
+
+    key = Fernet.generate_key().decode()
+    monkeypatch.setattr("app.integrations.connections.secret", lambda k: key)
+    monkeypatch.setenv("ISOLATED", "1")
+    path = "/api/v1/settings/connections"
+    token = secrets.token_hex(24)
+    assert api.post(path, json=dict(provider="openai", token=token, version=0)).status_code == 200
+
+    def check(version=1):
+        return api.post(
+            path + "/test", json=dict(name="openai", version=version), headers={"Idempotency-Key": uid()}
+        )
+
+    assert check(0).status_code == 409
+    res = check()
+    assert res.status_code == 202, res.text
+    assert check().status_code == 429
+    with engine().connect() as c:
+        assert not work(c, "execution", checks_only=True)
+        assert work(c, "gateway", checks_only=True)
+    status = api.get("/api/v1/jobs/" + res.json()["id"])
+    assert token not in status.text
+    assert status.json()["result"]["ok"] is False
+    with engine().begin() as c:
+        sql(c, "update sessions set mfa_at=now()-interval '301 seconds'")
+    assert check().status_code == 403
+    with engine().begin() as c:
+        sql(c, "update sessions set mfa_at=now()")
+        sql(c, "update users set role='operator'")
+    assert check().status_code == 403
+
+
+def test_model_settings_redirect(api):
+    res = api.get("/models?q=one%20two&page=2", follow_redirects=False)
+    assert res.status_code == 308 and res.headers["location"].startswith("/settings?tab=models")
+    assert "page=2" in res.headers["location"]
+    assert 'href="/models"' not in api.get("/settings").text

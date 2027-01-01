@@ -33,18 +33,42 @@ pages = {
     "ledger": "Journal",
     "reconciliation": "Abgleich",
     "performance": "Performance",
-    "models": "Modelle",
     "alerts": "Alarme",
     "audit": "Audit",
     "operations": "Betrieb",
     "settings": "Einstellungen",
 }
-sections: dict[str, list[tuple[str, str]]] = {}
-for idx, (slug, label) in enumerate(pages.items()):
-    if slug in ("dashboard", "sources", "orders", "alerts"):
-        section = {"dashboard": "Handel", "sources": "Labor", "orders": "Finanzen", "alerts": "System"}[slug]
-        sections[section] = []
-    sections[section].append((slug, "◫◉◇◎▥⊞◈▤◌△▦◧✓⇄≡⊙↗◍△▧⊕⚙"[idx]))
+sections = {
+    "Handel": [
+        ("dashboard", "squares-2x2"),
+        ("portfolio", "square-3-stack-3d"),
+        ("bots", "cpu-chip"),
+        ("master", "server"),
+        ("risk-groups", "shield-check"),
+        ("strategies", "bars-arrow-down"),
+    ],
+    "Labor": [
+        ("sources", "circle-stack"),
+        ("news", "list-bullet"),
+        ("intelligence", "magnifying-glass"),
+        ("research", "code-bracket"),
+        ("backtesting", "clock"),
+        ("paper-trading", "cube"),
+        ("approvals", "check"),
+    ],
+    "Finanzen": [
+        ("orders", "arrow-right"),
+        ("ledger", "list-bullet"),
+        ("reconciliation", "arrow-path"),
+        ("performance", "chart-bar"),
+    ],
+    "System": [
+        ("alerts", "exclamation-triangle"),
+        ("audit", "information-circle"),
+        ("operations", "computer-desktop"),
+        ("settings", "adjustments-horizontal"),
+    ],
+}
 
 mapping = {
     "master": "targets",
@@ -86,13 +110,31 @@ def login(request: Request):
 @router.get("/{page}")
 @router.get("/{page}/{item}")
 def view(request: Request, page: str, item: str = ""):
+    if page == "models" and not item:
+        from urllib.parse import urlencode
+
+        return RedirectResponse(
+            "/settings?"
+            + urlencode({"tab": "models", **{k: v for k, v in request.query_params.items() if k != "tab"}}),
+            status_code=308,
+        )
     require(page in pages, "Seite fehlt", 404)
     try:
         u, ctl = context(request)
     except Problem:
         return RedirectResponse("/login")
-    model_tab = page == "settings" and request.query_params.get("tab") == "models" and u["role"] == "owner"
-    list_page = "models" if model_tab else page
+    names = u["name"].replace(".", " ").split()
+    initials = (names[0][0] + names[-1][0] if len(names) > 1 else u["name"][:2]).upper()
+    tabs = {"mode": "Betriebsmodus"}
+    if u["role"] == "owner":
+        tabs.update(connections="Verbindungen", models="Modelle")
+    tabs["security"] = "Benutzer & Sicherheit" if u["role"] == "owner" else "Sicherheit"
+    if u["role"] != "reader":
+        tabs["emergency"] = "Notfall"
+    tab = request.query_params.get("tab", "mode") if page == "settings" else None
+    if page == "settings" and tab not in tabs:
+        return RedirectResponse("/settings")
+    list_page = "models" if tab == "models" else page
     require(not item or page in ("bots", "orders"), "Seite fehlt", 404)
     listing: dict = {}
     connections = {}
@@ -100,13 +142,15 @@ def view(request: Request, page: str, item: str = ""):
     with engine(ctl["mode"]).begin() as c:
         a = account(c, False)
         path = mapping.get(list_page, list_page)
-        if path == "users" and u["role"] != "owner":
+        if path == "users" and (u["role"] != "owner" or tab != "security"):
+            if u["role"] == "owner" and tab in ("mode", "connections"):
+                with engine().begin() as identities:
+                    connections = summary(identities)
             rows = []
         else:
             if path == "users":
                 with engine().begin() as identities:
                     rows = query(identities, a, path, request, listing)
-                    connections = summary(identities)
             else:
                 rows = query(c, a, path + ("/" + item if item else ""), request, listing)
         if item:
@@ -157,7 +201,7 @@ def view(request: Request, page: str, item: str = ""):
             item=item,
             listing=listing,
             categories=CATEGORIES,
-            model_tab=model_tab,
+            tab=tab,
             a=a,
             u=u,
             ctl=ctl,
@@ -211,18 +255,18 @@ def view(request: Request, page: str, item: str = ""):
             if page in ("approvals", "research", "backtesting")
             else []
         )
-    schema_key = "pilot" if list_page == "settings" else list_page
+    schema_key = "pilot" if tab == "mode" else list_page
     schema = describe(schema_key, groups, bots) if schema_key in MODELS else []
     errors = []
     standby = {}
-    if list_page == "settings" and u["role"] == "owner":
+    if tab == "mode" and u["role"] == "owner":
         for mode in ("TESTNET", "LIVE"):
             with engine(mode).begin() as target:
                 pilot_accounts[mode] = dict(
                     account=account(target, False)["id"],
                     fingerprint=connections.get(mode.lower(), {}).get("fingerprint") or "",
                 )
-    if list_page == "settings":
+    if tab == "mode":
         with engine("LIVE").begin() as c:
             real = account(c, False)
             errors = checks(real, now())
@@ -249,13 +293,15 @@ def view(request: Request, page: str, item: str = ""):
         dict(
             categories=CATEGORIES,
             pages=pages,
+            tabs=tabs,
+            initials=initials,
             profiles=profiles,
             bot_names={b["id"]: b["body"]["name"] for b in bots},
             sections=sections,
             schema=schema,
             labels=LABELS,
             listing=listing,
-            model_tab=model_tab,
+            tab=tab,
             providers=PROVIDERS,
             ollama=OLLAMA,
             connections=connections,

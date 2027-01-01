@@ -1,3 +1,12 @@
+{% set check_help = {
+    "testnet": "Liest das Spot-Konto im Testnet.",
+    "live": "Liest das Live-Konto ohne Order oder Handelsfreigabe.",
+    "openai": "Ruft die Modellliste ab, ohne Text zu generieren.",
+    "ollama": "Listet die lokal verfügbaren Modelle auf.",
+    "telegram": "Prüft Bot und Chat, ohne eine Nachricht zu senden.",
+    "hosts": "Prüft die HTTPS-Verbindung zu den freigegebenen Hosts.",
+    "feed": "Ruft eine kostenfreie Quelle mit passender Kennung ab."
+} %}
 {% macro integration(provider,alias='') %}
     {% set worker, title, fields = providers[provider] %}
     {% set name = 'feed-' ~ alias if alias else provider %}
@@ -5,14 +14,20 @@
     <div class="integration">
         <div>
             <strong>{{ title }}{% if alias %} · {{ alias }}{% endif %}</strong>
-            <p class="muted">{{ 'Gespeichert · ' ~ saved.changed.strftime("%d.%m.%Y") if saved.configured else 'Kein Eintrag in der Webapp' }}</p>
+            <p class="muted">{{ 'Gespeichert · ' ~ saved.changed.strftime("%d.%m.%Y") if saved.configured else 'Noch nicht eingerichtet' }}</p>
         </div>
+        <p class="check-help">{{ check_help[provider] }}</p>
         <div class="row">
             {{ open('Ändern' if saved.configured else 'Einrichten','connect-' ~ name) }}
+            <button type="button"
+                    data-check="{{ name }}"
+                    data-version="{{ saved.version or 0 }}"
+                    {% if not saved.configured %}disabled title="Zugang zuerst speichern"{% endif %}>Verbindung testen</button>
             {% if saved.configured %}
                 {{ button('Entfernen','settings/connections',{'provider':provider,'alias':alias,'version':saved.version,'remove':true}) }}
             {% endif %}
         </div>
+        <div data-check-result role="status" hidden></div>
         {% call dialog('connect-' ~ name,title ~ (' · ' ~ alias if alias else ''),'settings/connections') %}
             <input type="hidden" name="provider" value="{{ provider }}">
             <input type="hidden" name="version" value="{{ saved.version or 0 }}">
@@ -46,13 +61,15 @@
 <section>
     <div class="row">
         <h2>Verbindungen</h2>
-        <a class="button" href="/settings?tab=models">Modelle verwalten</a>
     </div>
-    <p class="muted">Zugänge gelten für die gesamte Installation. Für Änderungen ist eine aktuelle MFA erforderlich.</p>
-    <div class="integration-grid">
-        {% for provider in providers %}{{ integration(provider) }}{% endfor %}
-        {% for name, entry in connections.items() if name.startswith('feed-') %}
-            {{ integration('feed', name[5:]) }}
-        {% endfor %}
-    </div>
+    <p class="muted">Zugänge gelten für die gesamte Installation. Für Änderungen und Tests ist eine aktuelle MFA erforderlich.</p>
+    {% for heading, names in [('Börse',['testnet','live']),('Modelldienste',['openai','ollama']),('Nachrichten und Benachrichtigungen',['hosts','feed','telegram'])] %}
+        <h3>{{ heading }}</h3>
+        <div class="integration-grid">
+            {% for provider in names %}{{ integration(provider) }}{% endfor %}
+            {% if "feed" in names %}
+                {% for name, entry in connections.items() if name.startswith('feed-') %}{{ integration('feed',name[5:]) }}{% endfor %}
+            {% endif %}
+        </div>
+    {% endfor %}
 </section>

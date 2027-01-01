@@ -123,16 +123,9 @@ const lists = (() => {
         schedule(e.target);
     });
     document.addEventListener("click", e => {
-        const action = e.target.closest("[data-page-no],[data-reset]");
+        const action = e.target.closest("[data-page-no]");
         if (!action) return;
         const form = action.closest("[data-grid]").querySelector(".list-toolbar");
-        if (action.hasAttribute("data-reset")) {
-            for (const field of form.elements)
-                if (field.name && field.name !== "tab") field.value = ({
-                    sort: "desc",
-                    size: 20
-                })[field.name] || "";
-        }
         schedule(form, Number(action.dataset.pageNo || 1));
     });
     init();
