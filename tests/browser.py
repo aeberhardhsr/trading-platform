@@ -115,6 +115,33 @@ with sync_playwright() as pw:
     page.locator("[data-open=connect-testnet]").click()
     assert page.locator("dialog[open] [type=password]").count() == 2
     page.keyboard.press("Escape")
+    page.locator("[data-open=connect-ollama]").click()
+    ollama = page.locator("#connect-ollama")
+    assert ollama.locator("[name=port]").input_value() == "11434"
+    assert ollama.locator("[data-ollama-url]").inner_text() == "http://host.docker.internal:11434/api/tags"
+    fill("host", "modelle.lan")
+    ollama.locator("[name=scheme]").select_option("https")
+    fill("port", "8443")
+    fill("api_path", "/ollama/api")
+    assert ollama.locator("[data-ollama-url]").inner_text() == "https://modelle.lan:8443/ollama/api/tags"
+    assert ollama.locator("[name=token]").input_value() == ""
+    page.screenshot(path=out / "ollama.png")
+    proxy_key = secrets.token_hex(16)
+    fill("token", proxy_key)
+    with page.expect_navigation():
+        click("Bestätigen")
+    assert proxy_key not in page.content()
+    page.locator("[data-open=connect-ollama]").click()
+    assert ollama.locator("[name=host]").input_value() == "modelle.lan"
+    assert ollama.locator("[name=token]").input_value() == ""
+    assert ollama.locator("[name=clear_token]").is_visible()
+    assert ollama.locator("[data-ollama-url]").inner_text() == "https://modelle.lan:8443/ollama/api/tags"
+    page.keyboard.press("Escape")
+    page.locator('[data-check="ollama"]').click()
+    page.get_by_text("Isolierter Testbetrieb", exact=False).wait_for(timeout=30000)
+    page.locator(".integration").filter(has=ollama).get_by_role("button", name="Entfernen").click()
+    with page.expect_navigation():
+        click("Bestätigen")
     page.locator("[data-open=connect-openai]").click()
     test_key = secrets.token_hex(16)
     fill("token", test_key)
@@ -391,6 +418,7 @@ with sync_playwright() as pw:
                 theme_switch=True,
                 connection_cycle=True,
                 isolated_connection_check=True,
+                ollama_connection=True,
                 settings_tabs=["mode", "connections", "models", "security", "emergency"],
                 modal_close_centered=True,
                 mfa_step_up=True,

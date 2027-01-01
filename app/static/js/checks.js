@@ -42,3 +42,23 @@ document.addEventListener("click", async e => {
         card.removeAttribute("aria-busy");
     }
 });
+// Preview the same API path used by the gateway. Never include credentials.
+function previewOllama(dialog) {
+    const fields = dialog.querySelector("form").elements;
+    const host = fields.host.value.trim();
+    const port = fields.port.value;
+    const scheme = fields.scheme.value;
+    const path = fields.api_path.value.replace(/\/+$/, "");
+    const address = host.includes(":") ? "[" + host + "]" : host;
+    dialog.querySelector("[data-ollama-url]").textContent =
+        host && port ? scheme + "://" + address + ":" + port + path + "/tags" : "Host und Port angeben";
+}
+document.addEventListener("input", e => {
+    const dialog = e.target.closest("#connect-ollama");
+    if (dialog && e.target.name !== "token") previewOllama(dialog);
+});
+document.addEventListener("click", e => {
+    if (e.target.closest('[data-open="connect-ollama"]')) {
+        previewOllama(document.getElementById("connect-ollama"));
+    }
+});

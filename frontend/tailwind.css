@@ -1952,3 +1952,16 @@ section:has(.integration) h3 {
         margin: 4px 0 0
     }
 }
+.ollama-preview {
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--canvas);
+}
+.ollama-preview code {
+    display: block;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    color: var(--ink);
+}

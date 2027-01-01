@@ -1,0 +1,64 @@
+<div class="form-grid" data-ollama>
+    <h3 class="field-section wide">Server</h3>
+    <label class="wide">
+        Hostname oder private IP-Adresse
+        <input name="host"
+               value="{{ ollama.host }}"
+               list="ollama-hosts"
+               placeholder="192.168.1.50"
+               maxlength="253"
+               required
+               autocomplete="off"
+               spellcheck="false">
+        <datalist id="ollama-hosts">
+            <option value="host.docker.internal">Docker-Host</option>
+            <option value="ollama">Docker-Dienst</option>
+        </datalist>
+        <span class="hint">Für Ollama auf diesem Rechner «host.docker.internal» verwenden. Für einen anderen Rechner dessen LAN-Adresse eingeben.</span>
+    </label>
+    <label>
+        Protokoll
+        <select name="scheme">
+            {% for scheme in ["http","https"] %}
+                <option value="{{ scheme }}"
+                        {% if ollama.scheme==scheme %}selected{% endif %}>{{ scheme|upper }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>
+        Port
+        <input name="port"
+               type="number"
+               min="1"
+               max="65535"
+               step="1"
+               value="{{ ollama.port }}"
+               required>
+    </label>
+    <label class="wide">
+        API-Pfad
+        <input name="api_path"
+               value="{{ ollama.api_path }}"
+               placeholder="/api"
+               required
+               maxlength="256"
+               spellcheck="false">
+        <span class="hint">Standard ist /api. Bei einem Proxy zum Beispiel /ollama/api eingeben. Die App ergänzt /tags oder /chat.</span>
+    </label>
+    <div class="wide ollama-preview"><span class="hint">Ziel des Verbindungstests</span><code data-ollama-url></code></div>
+    <h3 class="field-section wide">Authentifizierung</h3>
+    <label class="wide">
+        API-Schlüssel (optional)
+        <input type="password"
+               name="token"
+               maxlength="4096"
+               autocomplete="new-password"
+               placeholder="{{ 'Schlüssel hinterlegt' if ollama.has_token else 'Ohne Schlüssel verbinden' }}">
+        <span class="hint">Nur für Zugänge mit Bearer-Token. Dafür HTTPS verwenden. {% if ollama.has_token %}Bei unverändertem Ziel behält ein leeres Feld den bisherigen Schlüssel.{% endif %}</span>
+    </label>
+    {% if ollama.has_token %}
+        <label class="wide check">
+            <input type="checkbox" name="clear_token">Gespeicherten Schlüssel entfernen
+        </label>
+    {% endif %}
+</div>

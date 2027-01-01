@@ -7,7 +7,7 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import APP_DIR, local_setup
 from app.core.db import Problem, account, allrows, doc, engine, now, one, require
 from app.core.domain import TEMPLATES
-from app.integrations.connections import OLLAMA, PROVIDERS, summary
+from app.integrations.connections import PROVIDERS, ollama_form, summary
 from app.modules.operations.release import checks
 from app.modules.trading.book import snapshot
 from app.web.forms import LABELS, MODELS, describe
@@ -138,6 +138,7 @@ def view(request: Request, page: str, item: str = ""):
     require(not item or page in ("bots", "orders"), "Seite fehlt", 404)
     listing: dict = {}
     connections = {}
+    ollama = {}
     pilot_accounts = {}
     with engine(ctl["mode"]).begin() as c:
         a = account(c, False)
@@ -146,6 +147,8 @@ def view(request: Request, page: str, item: str = ""):
             if u["role"] == "owner" and tab in ("mode", "connections"):
                 with engine().begin() as identities:
                     connections = summary(identities)
+                    if tab == "connections":
+                        ollama = ollama_form(identities)
             rows = []
         else:
             if path == "users":
@@ -310,7 +313,7 @@ def view(request: Request, page: str, item: str = ""):
             listing=listing,
             tab=tab,
             providers=PROVIDERS,
-            ollama=OLLAMA,
+            ollama=ollama,
             connections=connections,
             pilot_accounts=pilot_accounts,
             page=page,

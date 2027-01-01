@@ -39,22 +39,24 @@
                                      value="{{ alias }}"
                                      {% if alias %}readonly{% endif %}></label>
             {% endif %}
-            {% if saved.configured %}<p>Alle Werte erneut eingeben. Speichern ersetzt den bisherigen Zugang.</p>{% endif %}
-            {% for field, label in fields.items() %}
-                <label>
-                    {{ label }}
-                    {% if provider=="ollama" %}
-                        <select name="host">{% for host in ollama %}<option>{{ host }}</option>{% endfor %}</select>
-                    {% elif field=="hosts" %}
-                        <textarea name="hosts" required placeholder="news.example.org"></textarea>
-                    {% else %}
-                        <input name="{{ field }}"
-                               required
-                               type="{{ 'text' if field in ['host','channel'] else 'password' }}"
-                               autocomplete="off">
-                    {% endif %}
-                </label>
-            {% endfor %}
+            {% if provider=="ollama" %}
+                {% include "settings/partials/ollama.html" %}
+            {% else %}
+                {% if saved.configured %}<p>Alle Werte erneut eingeben. Speichern ersetzt den bisherigen Zugang.</p>{% endif %}
+                {% for field, label in fields.items() %}
+                    <label>
+                        {{ label }}
+                        {% if field=="hosts" %}
+                            <textarea name="hosts" required placeholder="news.example.org"></textarea>
+                        {% else %}
+                            <input name="{{ field }}"
+                                   required
+                                   type="{{ 'text' if field in ['host','channel'] else 'password' }}"
+                                   autocomplete="off">
+                        {% endif %}
+                    </label>
+                {% endfor %}
+            {% endif %}
         {% endcall %}
     </div>
 {% endmacro %}
