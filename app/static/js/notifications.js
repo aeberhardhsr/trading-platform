@@ -2,24 +2,75 @@
 const notifications = (() => {
     const key = "alpina.toast";
 
-    function show(text, type = "success") {
-        // A manual popover stays visible above modal dialogs without moving focus.
-        document.querySelector(".toast")?.remove();
+    let previous = "";
+    let previousAt = 0;
+
+    function toastRoot() {
+        const host = Array.from(document.querySelectorAll("dialog:modal")).at(-1) || document.body;
+        let root = document.getElementById("toast-root");
+        if (!root) {
+            root = document.createElement("div");
+            root.id = "toast-root";
+            root.className = "toast-root";
+            root.setAttribute("role", "region");
+            root.setAttribute("aria-live", "polite");
+            root.setAttribute("aria-atomic", "false");
+            root.setAttribute("aria-label", "Benachrichtigungen");
+            root.popover = "manual";
+        }
+        // Keep the close button usable inside native modal dialogs.
+        if (root.parentElement !== host) host.append(root);
+        if (!root.matches(":popover-open")) root.showPopover();
+        return root;
+    }
+
+    function show(text, type = "success", heading = "Erfolgreich gespeichert") {
+        const error = type === "error";
+        const id = type + "::" + text;
+        const now = Date.now();
+        if (id === previous && now - previousAt < 1200) return;
+        previous = id;
+        previousAt = now;
+
+        const root = toastRoot();
         const toast = document.createElement("div");
-        toast.className = "toast";
-        toast.setAttribute("role", type === "error" ? "alert" : "status");
-        toast.dataset.type = type;
-        toast.popover = "manual";
+        toast.className = error ? "toast toast-error" : "toast toast-success";
+        toast.setAttribute("role", error ? "alert" : "status");
+
         const icon = document.createElement("span");
+        icon.className = "toast-icon";
         icon.setAttribute("aria-hidden", "true");
-        icon.textContent = type === "error" ? "!" : "✓";
-        toast.append(icon, document.createTextNode(text));
-        (Array.from(document.querySelectorAll("dialog:modal")).at(-1) || document.body).append(toast);
-        toast.showPopover();
-        setTimeout(() => {
-            toast.classList.add("fading");
-            setTimeout(() => toast.remove(), 200);
-        }, 2000);
+        icon.textContent = error ? "!" : "✓";
+
+        const content = document.createElement("div");
+        content.className = "toast-content";
+        const title = document.createElement("div");
+        title.className = "toast-title";
+        title.textContent = error ? "Fehler" : heading;
+        const message = document.createElement("div");
+        message.className = "toast-message";
+        message.textContent = text;
+        content.append(title, message);
+
+        const close = document.createElement("button");
+        close.className = "toast-close";
+        close.type = "button";
+        close.setAttribute("aria-label", "Benachrichtigung schliessen");
+        close.textContent = "×";
+        toast.append(icon, content, close);
+        root.append(toast);
+
+        function dismiss() {
+            if (toast.classList.contains("toast-hide")) return;
+            clearTimeout(timer);
+            toast.classList.add("toast-hide");
+            setTimeout(() => {
+                toast.remove();
+                if (!root.childElementCount) root.remove();
+            }, 300);
+        }
+        const timer = setTimeout(dismiss, 2000);
+        close.addEventListener("click", dismiss);
     }
 
     function success(path, data, method) {

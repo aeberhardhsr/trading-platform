@@ -31,7 +31,7 @@ function showDetails(value, text = "Details geladen.") {
     }
     modal.querySelector("[data-details]").replaceChildren(render(value));
     modal.showModal();
-    notifications.show(text);
+    notifications.show(text, "success", "Erfolgreich geladen");
 }
 
 function applyTheme(mode) {
@@ -182,7 +182,7 @@ function message(str, type = "error") {
         el.hidden = false;
         el.textContent = str;
     }
-    if (ctx.csrf) notifications.show(str, type);
+    if (ctx.csrf) notifications.show(str, type, "Hinweis");
 }
 async function execute(path, data, method, el) {
     el.disabled = true;
