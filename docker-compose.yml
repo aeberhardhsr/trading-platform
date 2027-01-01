@@ -1,0 +1,124 @@
+name: tpdesk27
+
+x-app: &app
+  image: ${COMPOSE_PROJECT_NAME}:local
+  pull_policy: never
+  user: "${RUN_AS:-10001}"
+  networks: [core]
+  restart: unless-stopped
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+services:
+  init-secrets:
+    image: ${COMPOSE_PROJECT_NAME}:local
+    pull_policy: never
+    build: .
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: [no-new-privileges:true]
+    user: "0"
+    environment: {RUN_AS: "${RUN_AS:-10001}"}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}:/keys"]
+    network_mode: none
+    restart: "no"
+    command: ["python", "-m", "scripts.init_secrets"]
+  db:
+    depends_on:
+      init-secrets: {condition: service_completed_successfully}
+    image: timescale/timescaledb@sha256:753531ae62fe50d3c9c0820b495521fac46652da6b6f21de634ab081114a8f7b
+    networks: [core]
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/initpw/password
+      TIMESCALEDB_TELEMETRY: "off"
+      NO_TS_TUNE: "true"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./.secrets/${COMPOSE_PROJECT_NAME}/pginit:/run/initpw:ro
+    healthcheck:
+      test: ["CMD","pg_isready","-h","127.0.0.1","-U","postgres"]
+      interval: 3s
+      retries: 30
+  migrate:
+    <<: *app
+    restart: "no"
+    depends_on:
+      db: {condition: service_healthy}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/postgres:/run/keys:ro"]
+    environment: {HYPOTHESIS_STORAGE_DIRECTORY: /tmp/hypothesis, DB_ROLE: postgres, ISOLATED: "${ISOLATED:-0}"}
+    command: ["python","-m","scripts.bootstrap"]
+  web:
+    <<: *app
+    ports: ["${APP_HOST:-127.0.0.1}:${APP_PORT:-8000}:8000"]
+    environment:
+      DB_ROLE: web
+      APP_HOST: "${APP_HOST:-127.0.0.1}"
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      ISOLATED: "${ISOLATED:-0}"
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/web:/run/keys:ro"]
+    networks: [core, edge]
+    command: ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log","--no-proxy-headers"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live')"]
+      interval: 5s
+      retries: 10
+  market:
+    <<: *app
+    networks: [core, market_out]
+    environment: {PUBLIC_FEEDS: "${PUBLIC_FEEDS:-1}", DB_ROLE: market, ISOLATED: "${ISOLATED:-0}"}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/market:/run/keys:ro"]
+  news:
+    <<: *app
+    networks: [core, news_out]
+    environment: {DB_ROLE: news, ISOLATED: "${ISOLATED:-0}"}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/news:/run/keys:ro"]
+  research:
+    <<: *app
+    environment: {DB_ROLE: research, ISOLATED: "${ISOLATED:-0}"}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/research:/run/keys:ro"]
+    cpus: 1
+    mem_limit: 512m
+  gateway:
+    <<: *app
+    networks: [core, gateway_out]
+    environment: {DB_ROLE: gateway, ISOLATED: "${ISOLATED:-0}"}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/gateway:/run/keys:ro"]
+    cpus: 1
+    mem_limit: 512m
+  portfolio:
+    <<: *app
+    environment: {DB_ROLE: portfolio, ISOLATED: "${ISOLATED:-0}"}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/portfolio:/run/keys:ro"]
+  risk:
+    <<: *app
+    environment: {DB_ROLE: risk, ISOLATED: "${ISOLATED:-0}"}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/risk:/run/keys:ro"]
+  execution:
+    <<: *app
+    networks: [core, execution_out]
+    environment: {DB_ROLE: execution, ISOLATED: "${ISOLATED:-0}"}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/execution:/run/keys:ro"]
+  scheduler:
+    <<: *app
+    environment: {DB_ROLE: scheduler, ISOLATED: "${ISOLATED:-0}"}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/scheduler:/run/keys:ro"]
+  watchdog:
+    <<: *app
+    networks: [core, watchdog_out]
+    environment: {DB_ROLE: watchdog, ISOLATED: "${ISOLATED:-0}"}
+    volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/watchdog:/run/keys:ro"]
+networks:
+  core: {internal: true}
+  edge: {}
+  market_out: {internal: "${OFFLINE:-false}"}
+  news_out: {internal: "${OFFLINE:-false}"}
+  gateway_out: {internal: "${OFFLINE:-false}"}
+  execution_out: {internal: "${OFFLINE:-false}"}
+  watchdog_out: {internal: "${OFFLINE:-false}"}
+volumes:
+  pgdata: {}

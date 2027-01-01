@@ -10,3 +10,6 @@ __pycache__/
 *.pyc
 *.dump
 test-results/
+.env.*
+!.env.example
+*.backup
