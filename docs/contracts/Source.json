@@ -1,0 +1,85 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "auth": {
+      "default": "",
+      "pattern": "^[a-zA-Z0-9_-]*$",
+      "title": "Auth",
+      "type": "string"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "cost": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Cost"
+    },
+    "interval": {
+      "default": 900,
+      "minimum": 60,
+      "title": "Interval",
+      "type": "integer"
+    },
+    "language": {
+      "default": "de",
+      "title": "Language",
+      "type": "string"
+    },
+    "license": {
+      "default": "META",
+      "enum": [
+        "META",
+        "LOCAL",
+        "CLOUD"
+      ],
+      "title": "License",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "official": {
+      "default": false,
+      "title": "Official",
+      "type": "boolean"
+    },
+    "timezone": {
+      "default": "UTC",
+      "title": "Timezone",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "RSS",
+        "Atom",
+        "JSON"
+      ],
+      "title": "Type",
+      "type": "string"
+    },
+    "url": {
+      "title": "Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "type",
+    "category",
+    "url"
+  ],
+  "title": "Source",
+  "type": "object"
+}

@@ -1,0 +1,340 @@
+{
+  "$defs": {
+    "Params": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "20",
+          "title": "Amount"
+        },
+        "band": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0.05",
+          "title": "Band"
+        },
+        "cadence": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Cadence",
+          "type": "integer"
+        },
+        "category": {
+          "default": "Krypto",
+          "title": "Category",
+          "type": "string"
+        },
+        "cost": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "1",
+          "title": "Cost"
+        },
+        "duration": {
+          "default": 48,
+          "exclusiveMinimum": 0,
+          "title": "Duration",
+          "type": "integer"
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0.02",
+          "title": "Entry"
+        },
+        "exit": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "Exit"
+        },
+        "fast": {
+          "default": 5,
+          "maximum": 499,
+          "minimum": 1,
+          "title": "Fast",
+          "type": "integer"
+        },
+        "high": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "120",
+          "title": "High"
+        },
+        "levels": {
+          "default": 5,
+          "maximum": 100,
+          "minimum": 2,
+          "title": "Levels",
+          "type": "integer"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "80",
+          "title": "Low"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "5",
+          "title": "Minimum"
+        },
+        "quality": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0.7",
+          "title": "Quality"
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "1",
+          "title": "Scale"
+        },
+        "spread": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0.005",
+          "title": "Spread"
+        },
+        "volatility": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0.2",
+          "title": "Volatility"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "1",
+          "title": "Volume"
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0.5",
+          "title": "Weight"
+        },
+        "window": {
+          "default": 20,
+          "maximum": 500,
+          "minimum": 2,
+          "title": "Window",
+          "type": "integer"
+        }
+      },
+      "title": "Params",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "budget": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "maximum": 1e+16,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Budget"
+    },
+    "frame": {
+      "default": "15m",
+      "enum": [
+        "15m",
+        "1h"
+      ],
+      "title": "Frame",
+      "type": "string"
+    },
+    "group": {
+      "minLength": 1,
+      "title": "Group",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "params": {
+      "$ref": "#/$defs/Params"
+    },
+    "priority": {
+      "default": 1,
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Priority",
+      "type": "integer"
+    },
+    "profile": {
+      "default": "RULES",
+      "enum": [
+        "RULES",
+        "REVIEW",
+        "LAB"
+      ],
+      "title": "Profile",
+      "type": "string"
+    },
+    "revision": {
+      "default": "v1",
+      "minLength": 1,
+      "title": "Revision",
+      "type": "string"
+    },
+    "stop": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Stop"
+    },
+    "strategy": {
+      "title": "Strategy",
+      "type": "string"
+    },
+    "symbol": {
+      "pattern": "^[A-Z0-9]{2,12}USDT$",
+      "title": "Symbol",
+      "type": "string"
+    },
+    "time_in_force": {
+      "default": "GTC",
+      "enum": [
+        "GTC",
+        "IOC",
+        "FOK"
+      ],
+      "title": "Time In Force",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "strategy",
+    "group",
+    "symbol",
+    "budget",
+    "stop"
+  ],
+  "title": "Bot",
+  "type": "object"
+}

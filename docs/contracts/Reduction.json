@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "Sale": {
+      "additionalProperties": false,
+      "properties": {
+        "bot": {
+          "minLength": 1,
+          "title": "Bot",
+          "type": "string"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Price"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Quantity"
+        }
+      },
+      "required": [
+        "bot",
+        "quantity",
+        "price"
+      ],
+      "title": "Sale",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "confirm": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confirm"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/Sale"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    },
+    "preview": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Preview"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "Reduction",
+  "type": "object"
+}

@@ -1,0 +1,166 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "asset": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Asset"
+    },
+    "cooldown": {
+      "minimum": 0,
+      "title": "Cooldown",
+      "type": "integer"
+    },
+    "drawdown": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Drawdown"
+    },
+    "factor": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "1",
+      "title": "Factor"
+    },
+    "limit": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Limit"
+    },
+    "loss": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Loss"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "phase_factors": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "title": "Phase Factors",
+      "type": "object"
+    },
+    "positions": {
+      "exclusiveMinimum": 0,
+      "title": "Positions",
+      "type": "integer"
+    },
+    "risk": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Risk"
+    },
+    "strategies": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Strategies",
+      "type": "array"
+    },
+    "symbols": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Symbols",
+      "type": "array"
+    },
+    "turnover": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Turnover"
+    },
+    "weight": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Weight"
+    }
+  },
+  "required": [
+    "name",
+    "weight",
+    "limit",
+    "positions",
+    "asset",
+    "risk",
+    "loss",
+    "drawdown",
+    "turnover",
+    "cooldown",
+    "symbols",
+    "strategies"
+  ],
+  "title": "Group",
+  "type": "object"
+}

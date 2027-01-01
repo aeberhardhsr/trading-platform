@@ -1,0 +1,88 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "asset": {
+      "pattern": "^(UNRESOLVED|[A-Z0-9]{2,12})$",
+      "title": "Asset",
+      "type": "string"
+    },
+    "counter": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Counter",
+      "type": "array"
+    },
+    "critical": {
+      "default": false,
+      "title": "Critical",
+      "type": "boolean"
+    },
+    "direction": {
+      "enum": [
+        "UP",
+        "DOWN",
+        "UNKNOWN"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "reason": {
+      "minLength": 3,
+      "title": "Reason",
+      "type": "string"
+    },
+    "relevance": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Relevance",
+      "type": "number"
+    },
+    "relevant": {
+      "title": "Relevant",
+      "type": "boolean"
+    },
+    "sentiment": {
+      "maximum": 1,
+      "minimum": -1,
+      "title": "Sentiment",
+      "type": "number"
+    },
+    "state": {
+      "enum": [
+        "CONFIRMED",
+        "UNCONFIRMED",
+        "RETRACTED",
+        "DISPUTED",
+        "EXPIRED"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "reason",
+    "state",
+    "direction",
+    "asset",
+    "evidence",
+    "relevance",
+    "sentiment",
+    "relevant"
+  ],
+  "title": "Evaluation",
+  "type": "object"
+}

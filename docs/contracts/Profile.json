@@ -1,0 +1,181 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "cloud": {
+      "default": false,
+      "title": "Cloud",
+      "type": "boolean"
+    },
+    "context": {
+      "default": 4096,
+      "exclusiveMinimum": 0,
+      "title": "Context",
+      "type": "integer"
+    },
+    "daily": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Daily"
+    },
+    "fallback": {
+      "default": false,
+      "title": "Fallback",
+      "type": "boolean"
+    },
+    "model": {
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+    },
+    "model_revision": {
+      "default": "v1",
+      "minLength": 1,
+      "title": "Model Revision",
+      "type": "string"
+    },
+    "monthly": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Monthly"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "output": {
+      "default": 512,
+      "exclusiveMinimum": 0,
+      "title": "Output",
+      "type": "integer"
+    },
+    "parallel": {
+      "default": 1,
+      "exclusiveMinimum": 0,
+      "maximum": 8,
+      "title": "Parallel",
+      "type": "integer"
+    },
+    "price": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Price"
+    },
+    "prompt": {
+      "default": "Beschreibe die Meldung neutral.",
+      "maxLength": 2000,
+      "title": "Prompt",
+      "type": "string"
+    },
+    "provider": {
+      "enum": [
+        "Ollama",
+        "OpenAI"
+      ],
+      "title": "Provider",
+      "type": "string"
+    },
+    "revision": {
+      "default": "v1",
+      "title": "Revision",
+      "type": "string"
+    },
+    "schema_revision": {
+      "const": "v1",
+      "default": "v1",
+      "title": "Schema Revision",
+      "type": "string"
+    },
+    "task": {
+      "title": "Task",
+      "type": "string"
+    },
+    "task_daily": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Daily"
+    },
+    "task_monthly": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Monthly"
+    },
+    "temperature": {
+      "anyOf": [
+        {
+          "maximum": 2,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Temperature"
+    },
+    "timeout": {
+      "default": 20,
+      "exclusiveMinimum": 0,
+      "maximum": 45,
+      "title": "Timeout",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "name",
+    "task",
+    "provider",
+    "model"
+  ],
+  "title": "Profile",
+  "type": "object"
+}

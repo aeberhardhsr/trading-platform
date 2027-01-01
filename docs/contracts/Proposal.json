@@ -1,0 +1,71 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "bot": {
+      "title": "Bot",
+      "type": "string"
+    },
+    "expires": {
+      "format": "date-time",
+      "title": "Expires",
+      "type": "string"
+    },
+    "price": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Price"
+    },
+    "quantity": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Quantity"
+    },
+    "side": {
+      "enum": [
+        "BUY",
+        "SELL"
+      ],
+      "title": "Side",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Sources",
+      "type": "array"
+    },
+    "uncertainty": {
+      "maxLength": 240,
+      "minLength": 3,
+      "title": "Uncertainty",
+      "type": "string"
+    }
+  },
+  "required": [
+    "bot",
+    "side",
+    "quantity",
+    "price",
+    "expires",
+    "sources",
+    "uncertainty"
+  ],
+  "title": "Proposal",
+  "type": "object"
+}
