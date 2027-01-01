@@ -1,57 +1,27 @@
-import json
-
 from test_api import api as api
-from test_modes import profile
 
-from app.core.db import account, enc, engine, sql, uid
+from app.core.db import engine, sql, uid
 
 
 def test_ui_switch(api, db):
-    path = "/api/v1/settings/"
-    data = json.loads(enc(profile(db)))
-    preview = api.post(path + "pilot-preview", json=data)
-    assert preview.status_code == 200
-    approval = api.post(path + "pilot-approve", json=preview.json())
-    assert approval.status_code == 200
-    with engine("LIVE").begin() as c:
-        sql(c, "update accounts set sync=now()")
-    token = uid()
-    h = {"Idempotency-Key": token}
+    path = "/api/v1/settings/mode"
     for _ in range(2):
-        reply = api.post(path + "mode", json={"mode": "LIVE"}, headers=h)
+        reply = api.post(path, json={"mode": "LIVE"})
         assert reply.status_code == 200 and reply.json()["generation"] == 2
     assert "live-01" in api.get("/settings").text
-    assert api.post("/api/v1/deposit", json=dict(reference="oops", amount=50)).status_code == 409
+    assert api.post("/api/v1/safety/pause", json={}).status_code == 409
+    api.headers.update(
+        {"X-Mode": "LIVE", "X-Account": "live-01", "X-Generation": "2", "Idempotency-Key": uid()}
+    )
+    assert not api.get("/api/v1/settings").json()["account"]["enabled"]
+    assert api.post(path, json={"mode": "TESTNET"}).json()["generation"] == 3
+    assert api.get("/api/v1/dashboard").json()["snapshot"]["equity"] == "10000"
     with engine().begin() as c:
         sql(c, "update sessions set mfa_at=now()-interval '6 minutes'")
     api.headers.update(
-        {"X-Mode": "LIVE", "X-Generation": "2", "X-Account": "live-01", "Idempotency-Key": uid()}
+        {"X-Mode": "TESTNET", "X-Account": db["id"], "X-Generation": "3", "Idempotency-Key": uid()}
     )
-    assert api.post(path + "mode", json={"mode": "PAPER"}).json()["mode"] == "PAPER"
-    assert api.get("/api/v1/dashboard").json()["snapshot"]["equity"] == "10000"
-    with engine("LIVE").begin() as c:
-        assert not account(c)["enabled"]
-        live_version = account(c)["version"]
-    api.headers.update(
-        {"X-Mode": "PAPER", "X-Generation": "3", "X-Account": db["id"], "Idempotency-Key": uid()}
-    )
-    assert api.post(path + "mode", json={"mode": "LIVE"}).status_code == 403
-    with engine().begin() as c:
-        sql(c, "update sessions set mfa_at=now()")
-    assert api.post("/api/v1/deposit", json={"reference": "paper-only", "amount": 100}).status_code == 200
-    assert api.get("/api/v1/dashboard").json()["snapshot"]["equity"] == "10100"
-    api.headers["Idempotency-Key"] = uid()
-    assert api.post(path + "mode", json={"mode": "LIVE"}).json()["generation"] == 4
-    with engine("LIVE").begin() as c:
-        current = account(c)
-        assert current["enabled"] and current["state"] == "READY" and current["version"] == live_version
-        assert not sql(c, "select 1 from ledger where ref='paper-only'").scalar()
-        assert not sql(c, "select 1 from orders").scalar()
-    api.headers.update(
-        {"X-Mode": "LIVE", "X-Generation": "4", "X-Account": "live-01", "Idempotency-Key": uid()}
-    )
-    assert api.post(path + "mode", json={"mode": "PAPER"}).json()["generation"] == 5
-    assert api.get("/api/v1/dashboard").json()["snapshot"]["equity"] == "10100"
+    assert api.post(path, json={"mode": "LIVE"}).status_code == 403
 
 
 def test_api_failures(api):
@@ -66,9 +36,12 @@ def test_api_failures(api):
 
 def test_pages(api):
     assert api.get("/dashboard").headers["Content-Security-Policy"].startswith("default-src 'self'")
-    for _ in range(4):
-        api.headers["Idempotency-Key"] = uid()
-        api.post("/api/v1/deposit", json=dict(amount=50, reference=uid()))
+    from app.core.db import account, dec
+    from app.modules.trading.book import book
+
+    with engine().begin() as c:
+        for _ in range(4):
+            book(c, account(c), uid(), "USDT", dec(50), "flow", other="external")
     rows = api.get("/api/v1/ledger?size=2&page=3&sort=asc").json()
     assert len(rows) == 1 and rows[0]["amount"] == "50"
     assert api.get("/api/v1/ledger?q=Nonexistent").json() == []

@@ -32,13 +32,31 @@ def chf(c, a, equity):
     )
 
 
+def reference_fills(o, d):
+    buy = o["side"] == "BUY"
+    price = dec(d["ask" if buy else "bid"])
+    if d["status"] != "TRADING" or (price > o["price"] if buy else price < o["price"]):
+        return []
+    qty = min(o["qty"] - o["filled"], dec(d["liquidity"]))
+    if qty <= 0 or (o["plan"].get("time_in_force") == "FOK" and qty < o["qty"] - o["filled"]):
+        return []
+    return [
+        dict(
+            id=o["id"] + str(o["filled"]),
+            qty=qty,
+            price=price,
+            asset="USDT",
+            fee=price * qty * dec(o["plan"]["fee"]),
+        )
+    ]
+
+
 def shadow(c, a, o):
-    from app.integrations.broker import virtual
 
     market = one(c, "select * from quotes_current where symbol=:s", s=o["symbol"])
     if not market or o["plan"]["intent"].get("type") == "STOP_LOSS_LIMIT":
         return
-    fills = virtual(o, market["body"])
+    fills = reference_fills(o, market["body"])
     put(
         c,
         a,

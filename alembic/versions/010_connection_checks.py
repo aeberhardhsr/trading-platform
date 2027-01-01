@@ -12,9 +12,9 @@ GUARD = """
  if current_user='postgres' then return new;end if;
  if tg_op='INSERT' then
  if new.task='notify' or
- current_user='web' and new.task in ('model','replay','sync','cancel','feed','risk','article','cycle'{checks}) or
+ current_user='web' and new.task in ('model','replay','sync','cancel','feed','risk','article'{checks}) or
  current_user='market' and new.task='cycle' or current_user='portfolio' and new.task='risk' or
- current_user='execution' and new.task='protect' or current_user='scheduler' and new.task in ('feed','replay','model') then return new;
+ current_user in ('execution','risk') and new.task='protect' or current_user='scheduler' and new.task in ('feed','replay','model') then return new;
  end if;
  elsif new.task=old.task and new.body=old.body and new.aid=old.aid and new.id=old.id and (
  current_user='web' and new.status='CANCELED' or current_user='risk' and new.task in ('risk','protect') or

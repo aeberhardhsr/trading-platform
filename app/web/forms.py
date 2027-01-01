@@ -7,7 +7,6 @@ from typing import Literal, get_args, get_origin
 from pydantic import AwareDatetime, BaseModel
 
 from app.core.domain import TEMPLATES, Bot, Group, Params
-from app.modules.operations.pilot import Pilot
 from app.modules.research.lab import Experiment
 from app.modules.research.quality import Evaluation
 from app.modules.research.research import CATEGORIES, TASKS, Profile, Source
@@ -30,7 +29,6 @@ MODELS = {
     "research": Experiment,
     "approvals": Proposal,
     "intelligence": Evaluation,
-    "pilot": Pilot,
 }
 
 LABELS = {
@@ -105,9 +103,6 @@ LABELS = {
     "task_monthly": "Aufgabe pro Monat",
     "schema_revision": "Schemaversion",
     "model_revision": "Modellversion",
-    "mode": "Zielkonto",
-    "account": "Interne Konto-ID",
-    "uid": "Binance-UID",
     "bot": "Bot",
     "expires": "Gültig bis",
     "cap": "Handelskapital",
@@ -120,29 +115,8 @@ LABELS = {
     "max_age": "Max. Kursalter (s)",
     "filter_age": "Max. Filteralter (s)",
     "drift": "Zeitabweichung",
-    "tolerance": "Abgleichtoleranzen",
-    "initial_usdt": "Anfangsbestand (USDT)",
-    "fingerprint": "Schlüssel-Fingerprint",
-    "rights": "Geprüfte Rechte und IP-Bindung",
-    "operations": "Betriebs- und Notfallweg",
     "abort": "Abbruchkriterien",
     "reason": "Begründung",
-    "protection": "Schutzauftrag",
-    "testnet": "Testnet-Nachweis",
-    "history": "Historischer Nachweis",
-    "paper": "PAPER-Nachweis",
-    "criteria": "Vorabkriterien für LIVE",
-    "registered": "Registriert am",
-    "started": "Beginn",
-    "ended": "Ende",
-    "min_days": "Mindestdauer (Tage)",
-    "min_decisions": "Mindestanzahl Entscheidungen",
-    "decisions": "Entscheidungen",
-    "max_loss": "Maximalverlust",
-    "observed_loss": "Beobachteter Verlust",
-    "stressed_net": "Netto unter Stress",
-    "benchmark": "Vergleichswert",
-    "phases": "Marktphasen",
     "assumption": "Annahme",
     "success": "Erfolgskriterium",
     "baseline": "Vergleich",
@@ -208,13 +182,6 @@ SECTIONS = {
     },
     Proposal: {"bot": "Auftrag", "sources": "Begründung"},
     Evaluation: {"reason": "Bewertung", "evidence": "Belege", "relevance": "Einordnung"},
-    Pilot: {
-        "mode": "Konto und Handelsumfang",
-        "expires": "Laufzeit und Kapital",
-        "fee": "Gebühren und Marktqualität",
-        "loss": "Verlustrisiko und Abgleich",
-        "fingerprint": "Berechtigungen und Betrieb",
-    },
 }
 
 HINTS = {
@@ -229,10 +196,9 @@ HINTS = {
 
 def describe(key, groups, bots):
     choices = {"strategy": TEMPLATES, "task": TASKS, "category": CATEGORIES}
-    if key != "pilot":
-        choices.update(
-            group={g["id"]: g["body"]["name"] for g in groups}, bot={b["id"]: b["body"]["name"] for b in bots}
-        )
+    choices.update(
+        group={g["id"]: g["body"]["name"] for g in groups}, bot={b["id"]: b["body"]["name"] for b in bots}
+    )
     defaults = {
         "symbol": "BTCUSDT",
         "budget": "500",
@@ -244,7 +210,6 @@ def describe(key, groups, bots):
         "max_runs": 1,
         "relevance": 0,
         "sentiment": 0,
-        "group": "pilot",
         "rollback": "v1",
         "symbols": ["BTCUSDT"],
         "strategies": ["trend"],
@@ -256,11 +221,7 @@ def describe(key, groups, bots):
             t = f.annotation
             if type(None) in get_args(t):
                 t = get_args(t)[0]
-            value = (
-                (defaults.get(name, "") if key != "pilot" or name == "group" else "")
-                if f.is_required() or f.default_factory
-                else f.default
-            )
+            value = defaults.get(name, "") if f.is_required() or f.default_factory else f.default
             spec = dict(
                 name=name,
                 label=LABELS[name],
@@ -285,6 +246,8 @@ def describe(key, groups, bots):
                 spec.update(type="mapping")
             elif name in choices or get_origin(t) is Literal:
                 options = choices.get(name, get_args(t))
+                if name == "profile":
+                    options = [v for v in options if v != "LAB"]
                 spec.update(
                     type="select", options=options if isinstance(options, dict) else {k: k for k in options}
                 )

@@ -2,35 +2,31 @@
     <div class="row">
         <div>
             <h2>Betriebsmodus</h2>
-            <p>PAPER testet mit virtuellem Guthaben. LIVE verwendet das freigegebene Börsenkonto.</p>
+            <p>Testnet verwendet das Binance-Testkonto. Im Livenet handelst du mit echtem Guthaben.</p>
         </div>
-        <button id="toggle"
-                role="switch"
-                aria-checked="{{'true' if a.mode=='LIVE' else 'false'}}"
-                data-path="settings/mode"
-                data-body="{{ dump({'mode':'PAPER' if a.mode=='LIVE' else 'LIVE'}) }}">
-            <span></span>{{'LIVE' if a.mode=='LIVE' else 'PAPER'}}
-        </button>
+        {% if u.role=="owner" %}
+            <button id="toggle"
+                    role="switch"
+                    aria-label="Livenet"
+                    aria-checked="{{ 'true' if a.mode=='LIVE' else 'false' }}"
+                    data-path="settings/mode"
+                    data-body="{{ dump({'mode':'TESTNET' if a.mode=='LIVE' else 'LIVE'}) }}">
+                Testnet<span></span>Livenet
+            </button>
+        {% endif %}
     </div>
-    <p>Beim Wechsel stoppen neue Einstiege. Offene Börsenorders können weiterhin ausgeführt werden. Schutz und Abgleich bleiben aktiv.</p>
-    {% if a.mode=="TESTNET" %}
-        {{ button('Zurück zu PAPER', 'settings/mode', {'mode': 'PAPER'}) }}
-    {% else %}
-        {{ button('Testnet wählen', 'settings/mode', {'mode': 'TESTNET'}) }}
-    {% endif %}
-    {% if u.role=="owner" and a.mode=="PAPER" %}
-        {{ open('Pilot konfigurieren', 'pilot') }}
-        {% call dialog('pilot','Pilot prüfen und freigeben','settings/pilot-approve') %}
-            <p>Die Freigabe ist an das Zielkonto, den Schlüssel und diese Konfiguration gebunden.</p>
-            <div data-pilot-form data-accounts="{{ dump(pilot_accounts) }}">{{ render(schema) }}</div>
-            <button type="button" data-pilot>Auswirkung prüfen</button>
-            <output></output>
-        {% endcall %}
+    <p>Der Wechsel gilt für alle Benutzer. Neue Einstiege bleiben bis zum Wiederanlauf pausiert. Offene Börsenaufträge können weiterhin ausgeführt werden.</p>
+    {% if u.role=="owner" %}
+        <div class="row">
+            <a href="/settings?tab=connections">Verbindungen</a>
+            <a href="/risk-groups">Kontolimiten</a>
+            <a href="/settings?tab=emergency">Wiederanlauf</a>
+        </div>
     {% endif %}
     {% if standby %}
         <div class="notice">
             <b>LIVE · {{ standby.id }} · {{ standby.state }} · {{ standby.reason }}</b>
-            <p>Letzter Abgleich vor {{ age(standby.sync) }} s. Offene Aufträge {{ standby.orders|length }}</p>
+            <p>Letzter Abgleich {{ standby.sync|local_time(u.timezone) }}. Offene Aufträge {{ standby.orders|length }}</p>
             {% for o in standby.orders %}
                 <div class="line">{{ o.symbol }} · {{ o.side }} · {{ o.rest }} · {{ o.state }}</div>
             {% endfor %}
@@ -38,7 +34,7 @@
     {% endif %}
     {% if errors %}
         <div class="notice">
-            <b>LIVE gesperrt</b>
+            <b>{{ a.mode }} · Handel gesperrt</b>
             <p>{{ errors|join(" · ") }}</p>
         </div>
     {% endif %}

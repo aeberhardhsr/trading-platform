@@ -1,37 +1,56 @@
-{% set curve=d.curve %}
+{% set curve = d.curve %}
 <div class="charts">
     <section class="trajectory">
         <div class="row">
             <h2>Vermögensverlauf</h2>
             <nav aria-label="Zeitraum" class="ranges">
                 {% for key, option in d.spans.items() %}
-                    <a href="?curve={{ d.metric }}&span={{ key }}" {% if key==d.span %}aria-current="true"{% endif %}>{{ option[0] }}</a>
+                    <a href="?curve={{ d.metric }}&span={{ key }}"
+                       {% if key==d.span %}aria-current="true"{% endif %}>{{ option[0] }}</a>
                 {% endfor %}
             </nav>
         </div>
         <nav class="measures" aria-label="Kennzahl">
             {% for key,label in [('equity','Vermögen'),('net','Nettoergebnis')] %}
-                <a href="?curve={{ key }}&span={{ d.span }}" {% if key==d.metric %}aria-current="true"{% endif %}>{{ label }}</a>
+                <a href="?curve={{ key }}&span={{ d.span }}"
+                   {% if key==d.metric %}aria-current="true"{% endif %}>{{ label }}</a>
             {% endfor %}
         </nav>
         {% if curve %}
             <div class="trend-caption">
                 <strong>{{ curve.last|money }} USDT</strong>
-                {{ change(curve.delta, ' USDT') }} <small>seit {{ curve.start.strftime('%d.%m. %H:%M') }} UTC</small>
+                {{ change(curve.delta, ' USDT') }} <small>seit {{ curve.start|local_time(u.timezone,'%d.%m. %H:%M %Z') }}</small>
             </div>
             <div class="chart-frame">
                 <div class="scale">{% for tick in curve.ticks %}<span>{{ tick|money }}</span>{% endfor %}</div>
-                <div class="line-art">
-                    <svg viewBox="0 0 1000 250" preserveAspectRatio="none" role="img"
+                <div class="line-art"
+                     data-samples="{{ curve.samples|tojson|forceescape }}"
+                     role="slider"
+                     tabindex="0"
+                     aria-label="{{ 'Vermögen' if d.metric=='equity' else 'Nettoergebnis' }} im Zeitverlauf"
+                     aria-valuemin="0"
+                     aria-valuemax="{{ curve.samples|length - 1 }}"
+                     aria-valuenow="{{ curve.samples|length - 1 }}"
+                     aria-valuetext="{{ curve.last|money }} USDT">
+                    <svg viewBox="0 0 1000 250"
+                         preserveAspectRatio="none"
+                         role="img"
                          aria-label="Verlauf in USDT von {{ curve.first|money }} bis {{ curve.last|money }}, Tief {{ curve.low|money }}, Hoch {{ curve.high|money }}">
                         <defs><linearGradient id="equity-shade" x1="0" y1="0" x2="0" y2="1">
-                            <stop stop-color="currentColor" stop-opacity=".22"/>
-                            <stop offset="100%" stop-color="currentColor" stop-opacity=".01"/>
+                        <stop stop-color="currentColor" stop-opacity=".22" />
+                        <stop offset="100%" stop-color="currentColor" stop-opacity=".01" />
                         </linearGradient></defs>
-                        <path d="M0 0H1000M0 62.5H1000M0 125H1000M0 187.5H1000M0 250H1000" stroke="var(--border)" stroke-dasharray="4 5" fill="none" vector-effect="non-scaling-stroke"/>
-                        <polygon points="0,250 {{ curve.points }} 1000,250" fill="url(#equity-shade)"/>
-                        <polyline points="{{ curve.points }}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+                        <path d="M0 0H1000M0 62.5H1000M0 125H1000M0 187.5H1000M0 250H1000" stroke="var(--border)" stroke-dasharray="4 5" fill="none" vector-effect="non-scaling-stroke" />
+                        <polygon points="0,250 {{ curve.points }} 1000,250" fill="url(#equity-shade)" />
+                        <polyline points="{{ curve.points }}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
                     </svg>
+                    <div class="cursor-line" hidden>
+                        <i></i>
+                    </div>
+                    <div class="chart-tip" hidden>
+                        <time></time>
+                        <strong></strong>
+                    </div>
                     <div class="axis">{% for label in curve.labels %}<span>{{ label }}</span>{% endfor %}</div>
                 </div>
             </div>
@@ -46,12 +65,12 @@
     <section class="composition">
         <h2>Vermögensaufteilung</h2>
         {% if d.allocation %}
-            <div class="ring">
-                <svg viewBox="0 0 120 120" role="img" aria-label="Anteile am Gesamtvermögen">
+            <div class="asset-ring">
+                <svg viewBox="0 0 120 120"
+                     role="img"
+                     aria-label="Anteile am Gesamtvermögen">
                     {% for asset in d.allocation %}
-                        <circle class="slice-{{ loop.index }}" cx="60" cy="60" r="52" pathLength="100"
-                                stroke-dasharray="{{ asset.pct }} 100" stroke-dashoffset="-{{ asset.offset }}"
-                                transform="rotate(-90 60 60)" fill="none" stroke="currentColor" stroke-width="13"/>
+                        <circle class="slice-{{ loop.index }}" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="{{ asset.pct }} 100" stroke-dashoffset="-{{ asset.offset }}" transform="rotate(-90 60 60)" fill="none" stroke="currentColor" stroke-width="13" />
                     {% endfor %}
                 </svg>
                 <div><small>Gesamt · USDT</small><b>{{ s.equity|money }}</b></div>
@@ -66,18 +85,27 @@
     <section>
         <h2>Risikostatus</h2>
         <div class="line"><span>Investiert / Budget</span><b>{{ s.invested|money }} / {{ s.budget|money }}</b></div>
-        <progress aria-label="Belegtes Budget" max="{{ s.budget or 1 }}" value="{{ s.invested+s.reserved }}"></progress>
+        <progress aria-label="Belegtes Budget"
+                  max="{{ s.budget or 1 }}"
+                  value="{{ s.invested+s.reserved }}"></progress>
         <div class="line"><span>Reserve</span><b>{{ s.reserve|money }} USDT</b></div>
         <div class="line"><span>Tagesverlust</span><b>{{ metrics.get("loss")|money }} USDT</b></div>
         <div class="line"><span>Max. Rückgang</span><b>{{ (metrics.get('maximum',metrics.drawdown)|float*100)|money if metrics else '–' }} %</b></div>
     </section>
     <section>
-        <div class="row"><h2>Modellanalysen</h2><a href="/intelligence">Ereignisse →</a></div>
-        <strong class="count">{{ d.stats.runs }}</strong><p>Gespeicherte Läufe in 30 Tagen inklusive Tests</p>
+        <div class="row">
+            <h2>Modellanalysen</h2>
+            <a href="/intelligence">Ereignisse →</a>
+        </div>
+        <strong class="count">{{ d.stats.runs }}</strong>
+        <p>Gespeicherte Läufe in 30 Tagen inklusive Tests</p>
         <div class="line"><span>Als validiert markiert</span><b>{{ d.stats.validated }}</b></div>
     </section>
     <section>
-        <div class="row"><h2>Offene Alarme · {{ issues|length }}</h2><a href="/alerts">Alle anzeigen →</a></div>
+        <div class="row">
+            <h2>Offene Alarme · {{ issues|length }}</h2>
+            <a href="/alerts">Alle anzeigen →</a>
+        </div>
         {% for issue in issues[:3] %}
             <div class="line"><span>{{ issue.body.message }}</span><b class="caution">{{ issue.body.level }}</b></div>
         {% else %}<p class="gain">Keine offenen Alarme</p>{% endfor %}

@@ -19,7 +19,7 @@ def api(db, monkeypatch):
     client.headers.update(
         {
             "X-Requested-With": "desk",
-            "X-Mode": "PAPER",
+            "X-Mode": "TESTNET",
             "X-Account": db["id"],
             "X-Generation": "1",
             "Idempotency-Key": uid(),
@@ -190,7 +190,7 @@ def test_redaction(api, db, capsys):
                 marker,
             )
         assert not captured
-        telegram(client, marker, "synthetic", "PAPER", "CRITICAL")
+        telegram(client, marker, "synthetic", "TESTNET", "CRITICAL")
     for path in ("news", "audit", "export", "ledger", "model-runs", "alerts"):
         result = api.get("/api/v1/" + path)
         assert result.status_code == 200 and all(

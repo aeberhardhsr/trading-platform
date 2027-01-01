@@ -3,8 +3,7 @@
     "id": "MOD-001",
     "criterion": "Nach dem ersten Start zeigt das Cockpit null aktive Liveinstanzen. Ausgehende Aufrufe an private Live-Endpunkte bleiben aus.",
     "paths": [
-      "app/modules/operations/release.py:switch",
-      "app/modules/operations/pilot.py:stage"
+      "app/modules/operations/release.py:switch"
     ],
     "test": "tests/test_more.py::test_live_guard",
     "command": "python -m scripts.qa test-integration tests/test_more.py::test_live_guard",
@@ -17,10 +16,9 @@
   },
   {
     "id": "MOD-002",
-    "criterion": "Ein PAPER-Auftrag mit einer LIVE-Konto-ID wird vor jeder externen Verbindung abgelehnt.",
+    "criterion": "Ein TESTNET-Auftrag mit einer LIVE-Konto-ID wird vor jeder externen Verbindung abgelehnt.",
     "paths": [
-      "app/modules/operations/release.py:switch",
-      "app/modules/operations/pilot.py:stage"
+      "app/modules/operations/release.py:switch"
     ],
     "test": "tests/test_more.py::test_runner_isolation",
     "command": "python -m scripts.qa test-integration tests/test_more.py::test_runner_isolation",
@@ -33,10 +31,9 @@
   },
   {
     "id": "MOD-003",
-    "criterion": "Bei einem fehlenden Feld nennt die Oberfläche die Sperrursache. Die API liefert denselben Entscheid.",
+    "criterion": "Der Wechsel allein aktiviert keine neuen Einstiege.",
     "paths": [
-      "app/modules/operations/release.py:switch",
-      "app/modules/operations/pilot.py:stage"
+      "app/modules/operations/release.py:switch"
     ],
     "test": "tests/test_switch_api.py::test_ui_switch",
     "command": "python -m scripts.qa test-integration tests/test_switch_api.py::test_ui_switch",
@@ -51,8 +48,7 @@
     "id": "MOD-004",
     "criterion": "Nach Neustart gelangt ein zuvor gesperrtes Konto über SYNCING zurück nach BLOCKED. Ein Neustart hebt keine Sperre auf.",
     "paths": [
-      "app/modules/operations/release.py:switch",
-      "app/modules/operations/pilot.py:stage"
+      "app/modules/operations/release.py:switch"
     ],
     "test": "tests/test_balance.py::test_recovery",
     "command": "python -m scripts.qa test-integration tests/test_balance.py::test_recovery",
@@ -67,8 +63,7 @@
     "id": "MOD-005",
     "criterion": "Ein pausiertes Konto lehnt den Kauf ab und lässt einen vollständig gedeckten, geprüften Ausstieg zu.",
     "paths": [
-      "app/modules/operations/release.py:switch",
-      "app/modules/operations/pilot.py:stage"
+      "app/modules/operations/release.py:switch"
     ],
     "test": "tests/test_safety.py::test_paused_exit",
     "command": "python -m scripts.qa test-integration tests/test_safety.py::test_paused_exit",
@@ -81,10 +76,9 @@
   },
   {
     "id": "MOD-006",
-    "criterion": "Klonen übernimmt keine Positionen, Freigaben, Schlüssel, Aufträge oder Kontostände.",
+    "criterion": "Der Wechsel übernimmt keine Positionen, Freigaben, Schlüssel, Aufträge oder Kontostände.",
     "paths": [
-      "app/modules/operations/release.py:switch",
-      "app/modules/operations/pilot.py:stage"
+      "app/modules/operations/release.py:switch"
     ],
     "test": "tests/test_modes.py::test_mode_switch",
     "command": "python -m scripts.qa test-integration tests/test_modes.py::test_mode_switch",
@@ -1406,7 +1400,7 @@
     "evidence": "docs/implementation/junit.xml",
     "additional": [],
     "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
-    "pending": "PAPER simuliert Fills. Kein vollständiger identischer Brokervertrag für alle Betriebsarten."
+    "pending": "Kein vollständiger identischer Brokervertrag für alle Betriebsarten."
   },
   {
     "id": "EXE-002",
@@ -1767,10 +1761,10 @@
   },
   {
     "id": "SIM-001",
-    "criterion": "Mit identischen Eingaben und simuliertem Broker erzeugen Replay und Paper dieselben Zielmengen.",
+    "criterion": "Bei identischen Daten und Beständen stimmen die Strategieziele überein.",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -1788,7 +1782,7 @@
     "criterion": "Wiederholung mit den gespeicherten Eingaben reproduziert die Abschlusssalden. Modellantworten werden für das Replay gespeichert, soweit zulässig.",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -1806,7 +1800,7 @@
     "criterion": "Eine nachträgliche Kurs- oder Textänderung darf frühere Entscheidungen nicht beeinflussen. Der erste Fill liegt nach dem auslösenden Schlussereignis.",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -1824,7 +1818,7 @@
     "criterion": "Eine Limitberührung ohne verfügbare Menge erzwingt keine vollständige Ausführung. Eingerechnete Spreads werden nicht doppelt berechnet.",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -1842,7 +1836,7 @@
     "criterion": "Eine Kerze mit gleichzeitig möglicher Gewinn- und Verlustschwelle wird als mehrdeutig erfasst.",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -1860,7 +1854,7 @@
     "criterion": "Überlappende unzulässige Zeitfenster werden abgelehnt. Nach Nutzung des Abschlusstests für Optimierung verliert er den Status unangetastet.",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -1878,7 +1872,7 @@
     "criterion": "Der Bericht zeigt Nettorendite, Drawdown, Erholungszeit, Kapitalbindung, Umsatz, Anzahl Entscheidungen, Kosten und Differenz zum Vergleich.",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -1896,7 +1890,7 @@
     "criterion": "Nur rückwirkend klassifizierte Nachrichten reichen nicht für eine positive Liveempfehlung.",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -1911,10 +1905,10 @@
   },
   {
     "id": "SIM-009",
-    "criterion": "Ein Testszenario läuft ohne reale Börsenschlüssel. Zurücksetzen startet eine neue Sitzung und erhält vorherige Berichte.",
+    "criterion": "Im neuen Lauf sind keine vorherigen Kurse als aktuelle Daten sichtbar.",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -1929,10 +1923,10 @@
   },
   {
     "id": "SIM-010",
-    "criterion": "Derselbe Signalstand lässt reale und simulierte Kosten, Mengen und Latenzen nebeneinander erkennen. Die Simulation erzeugt keine zweite Börsenorder.",
+    "criterion": "Der Vergleich zeigt die Mengen und Kosten, ohne eine zweite Order zu senden.",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -1947,29 +1941,31 @@
   },
   {
     "id": "REL-001",
-    "criterion": "Eine fehlende Prüfstufe verhindert die Aktivierung. Jede Entscheidung enthält Person, Zeit, Begründung und Nachweise.",
+    "criterion": "Das System wartet auf einen ausdrücklich angeforderten Wiederanlauf.",
     "paths": [
-      "app/modules/operations/pilot.py:approve",
-      "app/modules/operations/release.py:checks"
+      "app/integrations/broker.py:verify_connection",
+      "app/modules/operations/release.py:checks",
+      "app/modules/trading/protection.py:monitor"
     ],
-    "test": "tests/test_acceptance.py::test_at17",
-    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at17",
-    "status": "TEILWEISE",
-    "result": "NICHT_GEPRUEFT",
+    "test": "tests/test_modes.py::test_mode_switch",
+    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_mode_switch",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
     "evidence": "docs/implementation/junit.xml",
     "additional": [],
     "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
-    "pending": "Profil und Prüfkriterien vorhanden. Vollständiger Lebenszyklus mit überprüfbaren Belegreferenzen fehlt."
+    "pending": ""
   },
   {
     "id": "REL-002",
-    "criterion": "Fehlende oder verfehlte Kriterien zeigen den Status nicht freigabefähig. Positive Rendite allein genügt nicht.",
+    "criterion": "Fehlende Kontolimiten verhindern den Start.",
     "paths": [
-      "app/modules/operations/pilot.py:approve",
-      "app/modules/operations/release.py:checks"
+      "app/integrations/broker.py:verify_connection",
+      "app/modules/operations/release.py:checks",
+      "app/modules/trading/protection.py:monitor"
     ],
-    "test": "tests/test_modes.py::test_pilot_limits",
-    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_pilot_limits",
+    "test": "tests/test_modes.py::test_access_and_resume",
+    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_access_and_resume",
     "status": "IMPLEMENTIERT",
     "result": "BESTANDEN",
     "evidence": "docs/implementation/junit.xml",
@@ -1981,11 +1977,12 @@
     "id": "REL-003",
     "criterion": "Eine für das Symbol ungeprüfte Schutzkombination kann nicht produktiv eingeschaltet werden.",
     "paths": [
-      "app/modules/operations/pilot.py:approve",
-      "app/modules/operations/release.py:checks"
+      "app/integrations/broker.py:verify_connection",
+      "app/modules/operations/release.py:checks",
+      "app/modules/trading/protection.py:monitor"
     ],
-    "test": "tests/test_modes.py::test_pilot_limits",
-    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_pilot_limits",
+    "test": "tests/test_contracts.py::test_rest",
+    "command": "python -m scripts.qa test-integration tests/test_contracts.py::test_rest",
     "status": "TEILWEISE",
     "result": "BLOCKIERT",
     "evidence": "docs/implementation/junit.xml",
@@ -1995,13 +1992,14 @@
   },
   {
     "id": "REL-004",
-    "criterion": "Eine zweite Strategie oder eine Budgeterhöhung verlangt eine neue begründete Freigabe und aktuelle Risikovorschau.",
+    "criterion": "Bei fehlender Deckung entstehen getrennte Schutzaufträge und eine Einstiegssperre.",
     "paths": [
-      "app/modules/operations/pilot.py:approve",
-      "app/modules/operations/release.py:checks"
+      "app/integrations/broker.py:verify_connection",
+      "app/modules/operations/release.py:checks",
+      "app/modules/trading/protection.py:monitor"
     ],
-    "test": "tests/test_modes.py::test_pilot_limits",
-    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_pilot_limits",
+    "test": "tests/test_modes.py::test_multi_bot_protection",
+    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_multi_bot_protection",
     "status": "IMPLEMENTIERT",
     "result": "BESTANDEN",
     "evidence": "docs/implementation/junit.xml",
@@ -2011,13 +2009,14 @@
   },
   {
     "id": "REL-005",
-    "criterion": "Eine geänderte Regelversion erbt keine Genehmigung. Beim Rückwechsel werden offene Orders nicht erneut ausgesendet.",
+    "criterion": "Änderungen an Paar oder Strategie werden bei offenen Positionen abgewiesen.",
     "paths": [
-      "app/modules/operations/pilot.py:approve",
-      "app/modules/operations/release.py:checks"
+      "app/integrations/broker.py:verify_connection",
+      "app/modules/operations/release.py:checks",
+      "app/modules/trading/protection.py:monitor"
     ],
-    "test": "tests/test_modes.py::test_build_change",
-    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_build_change",
+    "test": "tests/test_workers.py::test_bot_compatibility",
+    "command": "python -m scripts.qa test-integration tests/test_workers.py::test_bot_compatibility",
     "status": "IMPLEMENTIERT",
     "result": "BESTANDEN",
     "evidence": "docs/implementation/junit.xml",
@@ -2032,6 +2031,9 @@
       "app/web/routers/pages.py:view",
       "app/templates/base.html",
       "app/static/js/desk.js",
+      "app/static/js/chart.js",
+      "app/web/timezones.py",
+      "app/static/js/time.js",
       "tests/browser.py",
       "app/core/config.py"
     ],
@@ -2056,6 +2058,9 @@
       "app/web/routers/pages.py:view",
       "app/templates/base.html",
       "app/static/js/desk.js",
+      "app/static/js/chart.js",
+      "app/web/timezones.py",
+      "app/static/js/time.js",
       "tests/browser.py",
       "app/core/config.py"
     ],
@@ -2080,6 +2085,9 @@
       "app/web/routers/pages.py:view",
       "app/templates/base.html",
       "app/static/js/desk.js",
+      "app/static/js/chart.js",
+      "app/web/timezones.py",
+      "app/static/js/time.js",
       "tests/browser.py",
       "app/core/config.py"
     ],
@@ -2104,6 +2112,9 @@
       "app/web/routers/pages.py:view",
       "app/templates/base.html",
       "app/static/js/desk.js",
+      "app/static/js/chart.js",
+      "app/web/timezones.py",
+      "app/static/js/time.js",
       "tests/browser.py",
       "app/core/config.py"
     ],
@@ -2128,6 +2139,9 @@
       "app/web/routers/pages.py:view",
       "app/templates/base.html",
       "app/static/js/desk.js",
+      "app/static/js/chart.js",
+      "app/web/timezones.py",
+      "app/static/js/time.js",
       "tests/browser.py",
       "app/core/config.py"
     ],
@@ -2152,6 +2166,9 @@
       "app/web/routers/pages.py:view",
       "app/templates/base.html",
       "app/static/js/desk.js",
+      "app/static/js/chart.js",
+      "app/web/timezones.py",
+      "app/static/js/time.js",
       "tests/browser.py",
       "app/core/config.py"
     ],
@@ -2176,11 +2193,14 @@
       "app/web/routers/pages.py:view",
       "app/templates/base.html",
       "app/static/js/desk.js",
+      "app/static/js/chart.js",
+      "app/web/timezones.py",
+      "app/static/js/time.js",
       "tests/browser.py",
       "app/core/config.py"
     ],
-    "test": "tests/test_switch_api.py::test_pages",
-    "command": "python -m scripts.qa test-integration tests/test_switch_api.py::test_pages",
+    "test": "tests/test_cockpit.py::test_timezone",
+    "command": "python -m scripts.qa test-integration tests/test_cockpit.py::test_timezone",
     "status": "IMPLEMENTIERT",
     "result": "BESTANDEN",
     "evidence": "docs/implementation/junit.xml",
@@ -2354,8 +2374,8 @@
       "app/main.py:headers",
       "scripts/audit.py"
     ],
-    "test": "tests/test_modes.py::test_pilot_limits",
-    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_pilot_limits",
+    "test": "tests/test_api.py::test_exchange_keys",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_exchange_keys",
     "status": "IMPLEMENTIERT",
     "result": "BLOCKIERT",
     "evidence": "docs/implementation/junit.xml",
@@ -2474,7 +2494,7 @@
   },
   {
     "id": "OPS-001",
-    "criterion": "Ein Neuaufbau auf leerer Ubuntu-VM startet die dokumentierte PAPER-Demo ohne private API-Schlüssel.",
+    "criterion": "Ein Neuaufbau auf leerer Ubuntu-VM startet die Anwendung im Testnet ohne private API-Schlüssel.",
     "paths": [
       "app/workers/runner.py:run",
       "app/modules/operations/operations.py:metrics",
@@ -2664,7 +2684,7 @@
   },
   {
     "id": "OPS-010",
-    "criterion": "Eine zweite Testinstallation lässt sich anhand der Anleitung wiederherstellen und in PAPER betreiben.",
+    "criterion": "Eine zweite Testinstallation lässt sich anhand der Anleitung wiederherstellen und in TESTNET betreiben.",
     "paths": [
       "app/workers/runner.py:run",
       "app/modules/operations/operations.py:metrics",
@@ -2816,10 +2836,9 @@
   },
   {
     "id": "AT-01",
-    "criterion": "Nur virtuelle Buchungen, keine privaten Liveanfragen",
+    "criterion": "Testbuchungen im Testnet, keine privaten Liveanfragen",
     "paths": [
       "app/modules/operations/release.py:switch",
-      "app/modules/operations/pilot.py:stage",
       "app/workers/runner.py:run",
       "app/modules/operations/operations.py:metrics",
       "app/modules/portfolio/analytics.py:cleanup",
@@ -3134,7 +3153,7 @@
       "app/modules/research/research.py:article",
       "app/workers/tasks.py:handle",
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history"
     ],
@@ -3149,10 +3168,12 @@
   },
   {
     "id": "AT-17",
-    "criterion": "Aktivierung blockiert, fehlende Mindestnachweise werden genannt",
+    "criterion": "Wechsel blockiert, Testnet bleibt aktiv",
     "paths": [
-      "app/modules/operations/pilot.py:approve",
-      "app/modules/operations/release.py:checks"
+      "app/modules/operations/release.py:switch",
+      "app/integrations/broker.py:verify_connection",
+      "app/modules/operations/release.py:checks",
+      "app/modules/trading/protection.py:monitor"
     ],
     "test": "tests/test_acceptance.py::test_at17",
     "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at17",
@@ -3205,10 +3226,9 @@
   },
   {
     "id": "AT-20",
-    "criterion": "Neue Testnet-Sitzung, unverändertes Paper-Journal und keine Livebuchung",
+    "criterion": "Neue Testnet-Sitzung, unverändertes bisheriges Journal und keine Livebuchung",
     "paths": [
       "app/modules/operations/release.py:switch",
-      "app/modules/operations/pilot.py:stage",
       "app/integrations/broker.py:reconcile",
       "app/modules/operations/release.py:new_run",
       "app/modules/trading/dispute.py:apply_cash_review"
@@ -3264,7 +3284,7 @@
     "criterion": "Gleiche Zahlungsströme, Kosten und Unterschiede nachvollziehbar, kein automatischer Produktivwechsel",
     "paths": [
       "app/modules/research/research.py:replay",
-      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:reference_fills",
       "app/modules/portfolio/analytics.py:shadow",
       "app/modules/research/lab.py:split_history",
       "app/modules/research/lab.py:freeze",

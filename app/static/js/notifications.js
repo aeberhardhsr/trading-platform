@@ -78,15 +78,12 @@ const notifications = (() => {
             "auth/add-user": "Benutzer hinzugefügt.",
             "auth/change-device": "Authenticator gewechselt.",
             "auth/disable": "Benutzer gesperrt.",
+            "settings/timezone": "Zeitzone gespeichert.",
             "settings/mode": "Betriebsmodus gewechselt.",
             "settings/connections": data.remove ? "Verbindung entfernt." : "Verbindung gespeichert.",
             "safety/pause": "Not-Aus ausgelöst.",
             "safety/resume": "Wiederanlauf bestätigt.",
             "safety/reduce": "Auftrag zur Prüfung übermittelt.",
-            "paper-sessions": "Paper-Sitzung erstellt.",
-            "paper-cloud/grant": "Projektion für OpenAI freigegeben.",
-            "paper-cloud/revoke": "OpenAI-Freigabe widerrufen.",
-            "demo": "Demo geladen.",
             "policy": "Risikoeinstellungen gespeichert."
         };
         if (Object.hasOwn(labels, path)) return labels[path];

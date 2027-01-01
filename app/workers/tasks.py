@@ -1,10 +1,8 @@
-import os
 import time
 from datetime import datetime, timedelta
 
 import httpx
 
-from app.core import partition
 from app.core.db import (
     Problem,
     account,
@@ -25,9 +23,7 @@ from app.core.db import (
 from app.integrations.broker import reconcile
 from app.integrations.connections import read_connection
 from app.integrations.probes import run_check
-from app.modules.research import paper_budget, paper_cloud, paper_models
-from app.modules.research.research import Profile, Source, article, budget, fetch, model, model_request
-from app.modules.trading.book import update_order
+from app.modules.research.research import Profile, Source, article, budget, fetch, model
 from app.modules.trading.planner import cycle, net
 
 TASKS = {
@@ -60,7 +56,7 @@ def telegram(client, token, channel, mode, level):
     require(r.json().get("ok"), "Kanalfehler")
 
 
-def handle(c, a, j, broker, *, owner=None):
+def handle(c, a, j, broker):
     data = j["body"]
     task = j["task"]
     if task == "cycle":
@@ -135,12 +131,8 @@ def handle(c, a, j, broker, *, owner=None):
             (prior or {}).get("version"),
         )
     if task == "model":
-        paper = a["mode"] == "PAPER"
         profile = doc(c, a, "models", data["id"])
-        if paper:
-            p, item = paper_models.restore(c, a, profile, data)
-        else:
-            p = Profile(**profile["body"])
+        p = Profile(**profile["body"])
         breaker = doc(c, a, "model-health", profile["id"])
         if (
             breaker
@@ -150,9 +142,7 @@ def handle(c, a, j, broker, *, owner=None):
             require(False, "Modell vorübergehend gesperrt", 503)
         if p.provider == "OpenAI":
             require(p.price and p.price > 0, "Preisprofil fehlt")
-        if paper:
-            model_request(p, item)
-        elif data.get("test"):
+        if data.get("test"):
             item = dict(id="synthetic", text="Test der strukturierten Ausgabe", license="CLOUD")
         else:
             news = doc(c, a, "news", data["news"])
@@ -171,16 +161,8 @@ def handle(c, a, j, broker, *, owner=None):
             )
         key = j["id"] + "-" + str(j["attempts"])
         with engine(a["mode"]).begin() as reserve_conn:
-            if not paper:
-                sql(reserve_conn, "select pg_advisory_xact_lock(740501)")
+            sql(reserve_conn, "select pg_advisory_xact_lock(740501)")
             cost = budget(reserve_conn, a, p, key)
-        if paper:
-            # Re-read after possible lock contention. Keep the reservation on any ambiguity.
-            current = account(c, False)
-            require(current and current["id"] == a["id"], "PAPER-Sitzung geändert")
-            fresh = doc(c, a, "models", data["id"])
-            require(fresh and fresh["version"] == profile["version"], "Modellprofil geändert")
-            p, item = paper_models.restore(c, a, fresh, data)
         start = time.monotonic()
         with httpx.Client(trust_env=False) as client:
             local = None
@@ -190,59 +172,21 @@ def handle(c, a, j, broker, *, owner=None):
             else:
                 cloud = read_connection("openai") if p.cloud else None
                 token = cloud["token"] if cloud else secret("openai") if p.cloud else None
-            if paper:
-                with engine("PAPER").begin() as dispatch:
-                    final, item = paper_cloud.locked_dispatch(dispatch, a, data, item)
-                    require(final == p, "Modellprofil vor Versand geändert")
-
-                    def before_send():
-                        if owner:
-                            partition.check_lane(c, owner)
-                            partition.require_open(dispatch)
-                        paper_budget.before_send(dispatch, a, cost, p)
-
-                    result, tokens = model(
-                        p,
-                        item,
-                        client,
-                        token,
-                        ollama=local,
-                        before_send=before_send,
-                    )
-            elif p.provider == "Ollama":
+            if p.provider == "Ollama":
                 result, tokens = model(p, item, client, ollama=local)
             else:
                 result, tokens = model(p, item, client, token)
         if breaker:
             put(c, a, "model-health", profile["id"], dict(failures=0), "CLOSED", breaker["version"])
-        metadata = {}
-        if paper:
-            actual = paper_budget.settle(c, a, cost, tokens, p)
-            metadata = dict(
-                task=p.task,
-                inputs=item["refs"],
-                validation="VALID",
-                actual=actual,
-                estimate=cost["body"]["estimate"],
-                contract="paper-v1",
-            )
-        else:
-            put(
-                c,
-                a,
-                "costs",
-                key,
-                dict(cost["body"], actual=tokens * (p.price or 0)),
-                "DONE",
-                cost["version"],
-            )
+        put(c, a, "costs", key, dict(cost["body"], actual=tokens * (p.price or 0)), "DONE", cost["version"])
         return put(
             c,
             a,
             "model-runs",
             key,
             dict(
-                **metadata,
+                task=p.task,
+                validation="VALID",
                 profile=profile,
                 test=bool(data.get("test")),
                 schema_revision=p.schema_revision,
@@ -261,20 +205,16 @@ def handle(c, a, j, broker, *, owner=None):
             from app.modules.trading.dispute import apply_cash_review
 
             return apply_cash_review(c, a, broker, data)
-        if broker:
-            return reconcile(c, broker)
-        require(a["mode"] == "PAPER", "Zugang nicht konfiguriert")
-        sql(c, "update accounts set sync=now() where current_run")
+        require(broker, "Zugang nicht konfiguriert")
+        return reconcile(c, broker)
     if task == "cancel":
         o = one(c, "select * from orders where id=:i and aid=:a", i=data["id"], a=a["id"])
         if not o or o["state"] != "CANCEL_PENDING":
             return "Keine offene Anforderung"
-        if broker:
-            if j["attempts"] == 1:
-                broker.cancel(o)
-            return reconcile(c, broker)
-        require(a["mode"] == "PAPER", "Zugang nicht konfiguriert")
-        update_order(c, o["id"], "CANCELED", [], o["filled"])
+        require(broker, "Zugang nicht konfiguriert")
+        if j["attempts"] == 1:
+            broker.cancel(o)
+        return reconcile(c, broker)
     if task == "notify":
         alert = doc(c, a, "alerts", data["key"])
         if not alert or alert["state"] != "OPEN":
@@ -289,16 +229,9 @@ def handle(c, a, j, broker, *, owner=None):
     return "OK"
 
 
-def work(c, role, broker=None, *, checks_only=False, owner=None):
+def work(c, role, broker=None, *, checks_only=False):
     lane = "check-" + role if checks_only else role
-    if role in partition.PARTITIONED and os.getenv("DB_ROLE") in partition.PARTITIONED:
-        require(owner and os.environ["DB_ROLE"] == role, "Worker ohne Zuständigkeit", 503)
     with c.begin():
-        if owner:
-            require(owner[1] == lane and owner[0] in partition.modes(role), "Falscher Worker", 503)
-            partition.check_lane(c, owner)
-            if owner[0] == "PAPER" and not partition.admitted(c):
-                return False
         j = claim(c, [lane] if checks_only else TASKS[role])
     if not j:
         return False
@@ -314,24 +247,15 @@ def work(c, role, broker=None, *, checks_only=False, owner=None):
                 token=j["token"],
             ):
                 return True
-            if owner:
-                partition.check_lane(c, owner)
-                require(a["mode"] == owner[0], "Falsches Konto", 503)
-                if owner[0] == "PAPER":
-                    partition.require_open(c)
             if a["id"] != j["aid"]:
                 finish(c, j, "Alte Sitzung")
                 return True
             c.info["trace"] = j["id"]
-            result = run_check(c, a, j) if probe else handle(c, a, j, broker, owner=owner)
+            result = run_check(c, a, j) if probe else handle(c, a, j, broker)
             finish(c, j, result)
     except Exception as e:
         print(role, j["task"], type(e).__name__, getattr(getattr(e, "orig", None), "sqlstate", ""))
         with c.begin():
-            if owner:
-                partition.check_lane(c, owner)
-                if owner[0] == "PAPER":
-                    partition.require_open(c)
             reason = str(e) if isinstance(e, Problem) else type(e).__name__
             if j["task"] == "feed":
                 a = account(c, False)

@@ -4,7 +4,7 @@ from decimal import Decimal as D
 import pytest
 from conftest import intent
 
-from app.core.db import put, Problem, account, claim, docs, enc, engine, finish, job, now, one, sql
+from app.core.db import Problem, account, claim, docs, enc, engine, finish, job, now, one, sql
 from app.core.domain import Group, group_limit, size
 from app.modules.research.research import Profile, budget
 from app.modules.trading.book import book, market, pause, prepare, reserve, snapshot, update_order
@@ -90,7 +90,7 @@ def test_cost_concurrency(db):
         provider="OpenAI",
         task="Bericht",
         cloud=True,
-        daily=100,
+        daily=".1",
         monthly=100,
         price=".001",
         context=90,
@@ -115,32 +115,7 @@ def test_watchdog_cold_start(db):
 
     with engine().begin() as c:
         sql(c, "update accounts set sync=now()-interval '1 day' where current_run")
-        check_sync(c, "PAPER", 0)
-        restart(c, account(c))
-        check_sync(c, "PAPER", 10)
-        assert account(c)["state"] == "READY"
-        sql(c, "update accounts set sync=now()-interval '121 seconds' where current_run")
-        check_sync(c, "PAPER", 11)
+        check_sync(c)
         assert account(c)["hard"]
         restart(c, account(c))
         assert account(c)["hard"]
-
-def test_paper_total_all_accounts(db):
-    p = Profile(
-        name="test", model="gpt-6-luna", provider="OpenAI",
-        task="Bericht", cloud=True, daily=100, monthly=100,
-        price=".001", context=90, output=10,
-    )
-    with engine().begin() as c:
-        a = account(c)
-        sql(c, "insert into accounts(id, mode, state, enabled, sync, current_run) values ('other', 'PAPER', 'READY', true, now(), false)")
-        other = dict(a, id="other")
-        put(c, other, "costs", "outside",
-            dict(task="Bericht", provider="Ollama", estimate="7", actual="1"), "DONE")
-        sql(c, "set local role gateway")
-        with pytest.raises(Problem):
-            budget(c, a, p, "blocked")
-        sql(c, "update docs set created = :old where kind='costs' and aid='other'",
-            old=now() - timedelta(days=32))
-        budget(c, a, p, "accepted")
-    

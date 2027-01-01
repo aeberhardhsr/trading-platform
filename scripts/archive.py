@@ -56,7 +56,7 @@ def backup(project, directory, keys):
             for path in Path(folder).rglob("*"):
                 if path.is_file() and "__pycache__" not in str(path):
                     f.write(path)
-        for db in ("paper", "testnet", "live"):
+        for db in ("testnet", "live"):
             f.writestr(db + ".dump", pg(project, "pg_dump", "-U", "postgres", "-Fc", db))
     salt = secrets.token_bytes(12)
     directory.mkdir(parents=True, exist_ok=True)
@@ -79,7 +79,7 @@ def restore(source, key, probe=False):
     with zipfile.ZipFile(data) as f:
         created = datetime.datetime.fromisoformat(f.read("created").decode())
         gap = (datetime.datetime.now(datetime.timezone.utc) - created).total_seconds()
-        for db in ("paper", "testnet", "live"):
+        for db in ("testnet", "live"):
             query(project, "postgres", "create database " + db)
             query(project, db, "create extension if not exists timescaledb")
             query(project, db, "select timescaledb_pre_restore()")
@@ -103,14 +103,14 @@ def restore(source, key, probe=False):
     update orders set state='UNKNOWN' where state in ('SENDING','CANCEL_PENDING');
     update jobs set status='QUARANTINE' where status in ('PENDING','WORKING');
     delete from sessions;
-    update control set mode='PAPER',generation=generation+1;
+    update control set mode='TESTNET',generation=generation+1;
     commit;""",
             )
             assert query(project, db, "select count(*) from accounts where enabled or not hard") == "0"
             assert (
                 query(project, db, "select count(*) from orders where state in ('RESERVED','SENDING')") == "0"
             )
-            if probe and db == "paper":
+            if probe and db == "testnet":
                 assert (
                     query(project, db, "select state from orders where origin='restore-probe'") == "UNKNOWN"
                 )
@@ -118,7 +118,7 @@ def restore(source, key, probe=False):
     if probe:
         # The decryption key is held separately from the database backup.
         probe_key = key.parent / "gateway" / "connections"
-        blob = query(project, "paper", "select payload from connection_settings where name='restore-probe'")
+        blob = query(project, "testnet", "select payload from connection_settings where name='restore-probe'")
         assert Fernet(probe_key.read_bytes()).decrypt(blob.encode()) == b"isolated-connection-check"
         command(project, "run", "--no-deps", "--rm", "migrate", "python", "-m", "scripts.restore_probe")
     duration = time.monotonic() - start
@@ -139,12 +139,12 @@ def restore(source, key, probe=False):
 
 
 def exercise(project, keys):
-    assert project == "tpqa27"
+    assert project == "tpqa29"
     query(
         project,
-        "paper",
+        "testnet",
         """update accounts set current_run=false where current_run;
- insert into accounts(id,mode) values('paper-restore-probe','PAPER') on conflict(id) do update set current_run=true;
+ insert into accounts(id,mode) values('testnet-restore-probe','TESTNET') on conflict(id) do update set current_run=true;
  insert into orders(id,aid,origin,side,symbol,qty,price,reserved,state,filled,plan) select 'restore-probe',id,'restore-probe','BUY','BTCUSDT',1,10,10,'SENDING',0,'{"parts":{"b":"1"},"reference":"10","reserved":"10"}' from accounts where current_run on conflict do nothing;
  insert into ledger(aid,ref,asset,owner,counterparty,amount,kind) select id,'restore-probe','USDT','cash','external',100,'flow' from accounts where current_run on conflict do nothing;""",
     )
@@ -153,7 +153,7 @@ def exercise(project, keys):
     )
     query(
         project,
-        "paper",
+        "testnet",
         f"""insert into connection_settings(name,worker,payload,version)
         values('restore-probe','gateway','{probe}',1)
         on conflict(name) do update set payload=excluded.payload""",

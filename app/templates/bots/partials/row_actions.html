@@ -1,7 +1,7 @@
 {% for op,label in [('start','Start'),('pause','Pause'),('exit_only','Nur Ausstieg'),('archive','Archivieren')] %}
     {{ button(label,'bots/'+id+'/actions',{'action':op}) }}
 {% endfor %}
-{% if a.mode=="PAPER" and r.state in ["DRAFT","PAUSED"] and r.version>1 %}
+{% if r.state in ["DRAFT","PAUSED"] and r.version>1 %}
     {{ open('Version wiederherstellen','rollback'+id) }}
     {% call dialog('rollback'+id,'Frühere Konfiguration übernehmen','bots/'+id+'/actions') %}
         <p>Aktuell Version {{ r.version }}. Eine Rückkehr erzeugt eine neue, inaktive Version. Bestände und offene Aufträge werden erneut geprüft.</p>

@@ -43,13 +43,15 @@ from app.workers.tasks import work
 def test_at01(db):
     with engine().connect() as c:
         with c.begin():
-            assert account(c)["mode"] == "PAPER" and control(c)["mode"] == "PAPER"
+            assert account(c)["mode"] == "TESTNET" and control(c)["mode"] == "TESTNET"
             sql(c, "update docs set state='DRAFT' where kind='bots'")
-            action(c, db, dict(role="operator"), "bots/b/actions", {"action": "start"}, "POST")
+            action(c, db, dict(role="owner", mfa_at=now()), "bots/b/actions", {"action": "start"}, "POST")
             assert doc(c, db, "bots", "b")["state"] == "WARMING_UP"
             sql(c, "update docs set state='RUNNING' where kind='bots'")
             oid = reserve(c, dict(intent(db), versions={"b": 2}))["id"]
-        execute(c, oid, 0)
+        from conftest import FillBroker
+
+        execute(c, oid, 0, FillBroker(10))
         assert snapshot(c, db)["invested"] == 100
     with engine("LIVE").begin() as c:
         assert not account(c)["enabled"] and not snapshot(c, account(c))["positions"]
@@ -77,11 +79,7 @@ def pair(c, db):
 def test_at03(db):
     with engine().begin() as c:
         s = pair(c, db)
-        assert (
-            s["values"]["b"] == 250
-            and 199 < s["reserved"] <= 200
-            and s["orders"][0]["plan"]["intent"]["parts"] == {"b": "35"}
-        )
+        assert s["values"]["b"] == 250 and not s["reserved"] and not s["orders"]
         assert sql(c, "select count(*) from fills").scalar() == 0
 
 
@@ -101,7 +99,10 @@ def test_at05(db):
 
 
 class LocalBroker:
-    mode = "PAPER"
+    mode = "TESTNET"
+
+    def call(self, *args):
+        return {"uid": "test"}
 
     def __init__(self):
         self.sent = []
@@ -221,10 +222,10 @@ def test_at11(db):
 
 def test_at12(db):
     with engine().begin() as c:
-        book(c, db, "seed", "BTC", D(10), "fill", "b")
         for i in range(3):
             plan = intent(db, str(i))
             if i == 2:
+                book(c, db, "seed", "BTC", D(10), "fill", "b")
                 sql(
                     c,
                     "update accounts set policy=policy||cast(:p as jsonb)",
@@ -325,16 +326,15 @@ def test_at16(db):
 
 
 def test_at17(db):
-    with pytest.raises(Problem, match="Historische Prüfung"):
-        switch("LIVE", 1, "owner", True)
+    with pytest.raises(Problem, match="MFA"):
+        switch("LIVE", 1, "owner", False)
     with engine().begin() as c:
-        assert control(c)["mode"] == "PAPER"
+        assert control(c)["mode"] == "TESTNET"
 
 
 def test_at18(db):
     with engine().begin() as c:
-        s = pair(c, db)
-        oid = s["orders"][0]["id"]
+        oid = reserve(c, intent(db))["id"]
         book(c, db, "bnb", "BNB", D(2), "flow", "b")
         for _ in range(2):
             update_order(

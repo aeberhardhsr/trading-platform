@@ -6,27 +6,34 @@ from app.modules.trading.book import market, pause, reserve, snapshot
 def uncovered(s, bot, symbol):
     qty = sum(r["qty"] for r in s["positions"] if r["owner"] == bot and r["asset"] == symbol[:-4])
     for o in s["orders"]:
-        if o["side"] == "SELL" and bot in o["plan"]["parts"]:
+        if o["side"] == "SELL" and o["symbol"] == symbol and bot in o["plan"]["parts"]:
             qty -= dec(o["plan"]["parts"][bot]) * (o["qty"] - o["filled"]) / o["qty"]
     return qty
 
 
+def gaps(s):
+    return [
+        (row["owner"], row["asset"] + "USDT")
+        for row in s["positions"]
+        if row["asset"] != "USDT" and uncovered(s, row["owner"], row["asset"] + "USDT") > 0
+    ]
+
+
 def monitor(c, a):
-    if a["mode"] == "PAPER":
-        return
-    p = a["policy"]
-    s = snapshot(c, a)
-    bot = p["bot"]
-    symbol = p["symbol"]
-    left = uncovered(s, bot, symbol)
-    if left <= 0:
-        return
-    pending = one(
-        c, "select * from jobs where task='protect' and aid=:a and status in ('WORKING','PENDING')", a=a["id"]
-    )
-    if not pending:
-        job(c, a, "protect", dict(symbol=symbol, bot=bot))
-    pause(c, a, "Schutzdeckung fehlt", True)
+    missing = gaps(snapshot(c, a))
+    for bot, symbol in missing:
+        pending = one(
+            c,
+            """select 1 from jobs where task='protect' and aid=:a
+          and body->>'bot'=:bot and body->>'symbol'=:symbol and status in ('WORKING','PENDING')""",
+            a=a["id"],
+            bot=bot,
+            symbol=symbol,
+        )
+        if not pending:
+            job(c, a, "protect", dict(symbol=symbol, bot=bot))
+    if missing:
+        pause(c, a, "Schutzdeckung fehlt", True)
 
 
 def protect(c, a, data):

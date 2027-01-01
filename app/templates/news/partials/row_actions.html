@@ -2,12 +2,6 @@
 {% call dialog('analyse'+id,'Modelllauf anfordern','news/'+id+'/analyse', disabled=not profiles) %}
     {% if profiles %}
         {{ select('Aktives Modellprofil', 'profile', profiles) }}
-        {% if a.mode=="PAPER" %}
-            <label>
-                Zweite Meldungs-ID (nur bei Gegenprüfung)
-                <input name="counter" placeholder="ID aus den Details einer anderen Quelle">
-            </label>
-        {% endif %}
     {% else %}
         <p>Kein aktives Profil. <a href="/settings?tab=models">Modell einrichten</a></p>
         <input type="hidden" name="profile" value="">

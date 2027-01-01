@@ -81,11 +81,7 @@ def report(c, a):
     return result
 
 
-def analyse(c, a, item, profile, counter=None):
-    if a["mode"] == "PAPER":
-        from app.modules.research.paper_models import enqueue
-
-        return enqueue(c, a, "news", item, profile, counter)
+def analyse(c, a, item, profile):
     news = doc(c, a, "news", item)
     p = doc(c, a, "models", profile)
     require(

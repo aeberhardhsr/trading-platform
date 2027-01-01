@@ -8,8 +8,10 @@
   "connection_cycle": true,
   "isolated_connection_check": true,
   "ollama_connection": true,
+  "chart_cursor": true,
   "settings_tabs": [
     "mode",
+    "timezone",
     "connections",
     "models",
     "security",
@@ -33,7 +35,6 @@
     "/intelligence",
     "/research",
     "/backtesting",
-    "/paper-trading",
     "/approvals",
     "/orders",
     "/ledger",

@@ -3,9 +3,9 @@
       role="search"
       aria-label="Liste filtern"
       method="get">
-    {% if page=="dashboard" and not local|default(false) %}
-        <input type="hidden" name="curve" value="{{ q.get('curve','equity') }}">
-        <input type="hidden" name="span" value="{{ q.get('span','1d') }}">
+    {% if page in ["dashboard","performance"] and not local|default(false) %}
+        <input type="hidden" name="curve" value="{{ q.get('curve', 'equity') }}">
+        <input type="hidden" name="span" value="{{ q.get('span', '1d') }}">
     {% endif %}
     {% if tab and not local|default(false) %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
     <label class="searchbox">

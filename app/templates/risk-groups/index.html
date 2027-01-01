@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 {% block actions %}
-    {% if u.role!="reader" %}
+    {% if u.role=="owner" %}
         {{ open('+ Neuer Eintrag', 'create', 'primary') }}
     {% endif %}
 {% endblock %}
 {% block content %}
-    {% if a.mode=="PAPER" %}
+    {% if u.role=="owner" %}
         <section>
             <h2>Kontolimiten</h2>
             <p>Kapital {{ a.policy.cap|money }} · Reserve {{ a.policy.reserve|money }}</p>
+            <p>Für den Wiederanlauf müssen Handelskapital, Asset- und Clusterlimit, Verlustgrenze und maximaler Rückgang grösser als null sein.</p>
+            {{ button('Kursstream ausschalten' if a.policy.public else 'Kursstream einschalten', 'policy', {'version':a.version, 'public': not a.policy.public}) }}
             {{ open('Limiten bearbeiten', 'policy') }}
         </section>
         {% call dialog('policy','Kontolimiten','policy') %}

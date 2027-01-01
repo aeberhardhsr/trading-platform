@@ -418,6 +418,16 @@ output {
     margin-bottom: 22px
 }
 
+.zone-form {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+.zone-form label { max-width: 100%; min-width: 0 }
+.zone-form select { width: 100% }
+
 #toggle {
     display: flex;
     align-items: center;
@@ -655,7 +665,7 @@ output {
     border-color: #763a4b
 }
 
-:root[data-theme=dark] .badge.PAPER {
+:root[data-theme=dark] .badge.TESTNET {
     background: #203e69;
     color: #b4cfff
 }

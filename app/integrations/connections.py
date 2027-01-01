@@ -2,8 +2,8 @@
 
 import hashlib
 import json
-import os
 import re
+from contextlib import nullcontext
 
 from cryptography.fernet import Fernet
 
@@ -61,18 +61,7 @@ def ollama_form(c):
 
 
 def read_connection(name, version=None):
-    # The legacy connection directory is central even for external workers.
-    # Keep this exception local to the single settings lookup, never a queue.
-    from app.core.db import _engine
-
-    role = os.getenv("DB_ROLE")
-    if role in ("gateway", "news") and os.getenv("WORKER_SCOPE") == "external":
-        provider = "feed" if name.startswith("feed-") else name
-        require(provider in PROVIDERS and PROVIDERS[provider][0] == role, "Fremde Verbindung", 403)
-        directory = _engine(role, "PAPER")
-    else:
-        directory = engine()
-    with directory.begin() as c:
+    with engine().begin() as c:
         row = one(c, "select payload,version from connection_settings where name=:n", n=name)
     if not row:
         return None  # Existing installations can still read their original key files.
@@ -82,7 +71,7 @@ def read_connection(name, version=None):
     return decrypt_connection(name, row["payload"], "connections")
 
 
-def save_connection(c, user, data):
+def save_connection(c, user, data, active=None):
     require(user["role"] == "owner", "Eigentümer erforderlich", 403)
     require_fresh(user)
     kind = data["provider"]
@@ -139,10 +128,16 @@ def save_connection(c, user, data):
         key = secret("connections-" + worker)
         payload = Fernet(key.encode()).encrypt(json.dumps(dict(name=name, **values)).encode()).decode()
     if worker == "execution":
-        with engine(kind.upper()).begin() as target:
+        if kind == "testnet":
+            target_db = nullcontext(c)
+        elif active is not None and active is not c:
+            target_db = nullcontext(active)
+        else:
+            target_db = engine("LIVE").begin()
+        with target_db as target:
             a = account(target)
             require(
-                not a["enabled"]
+                (not a["enabled"] or a["state"] in ("PAUSED", "BLOCKED"))
                 and not pending(target, a)
                 and not one(
                     target,
@@ -152,13 +147,15 @@ def save_connection(c, user, data):
                 "Aktives Konto, offene Aufträge oder Bestände verhindern die Änderung",
                 409,
             )
-            # Retire previous approval before switching credentials. Even if the
-            # following write fails, the old account cannot resume automatically.
-            if a["policy"]:
-                sql(
-                    target,
-                    "update accounts set policy=policy-'fingerprint',sync=null,version=version+1 where current_run",
-                )
+            # Fence the previous stream and require a new account check before resuming.
+            sql(
+                target,
+                """update accounts set policy=(policy-'fingerprint'-'connection_version') || cast(:binding as jsonb),
+                  enabled=false,sync=null,sender=sender+1,version=version+1 where current_run""",
+                binding=json.dumps(
+                    {"fingerprint": fingerprint, "connection_version": version + 1} if fingerprint else {}
+                ),
+            )
     sql(
         c,
         """insert into connection_settings(name,worker,payload,fingerprint,version)

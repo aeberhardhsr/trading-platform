@@ -93,7 +93,7 @@ def test_fetch_window(db, monkeypatch):
 
 
 def test_model_worker(db, monkeypatch):
-    reply = dict(summary="Neutral", caveats="Synthetischer Test", sources=["synthetic"])
+    reply = dict(summary="Neutral", direction="UNKNOWN", confidence=0, sources=["synthetic"])
     monkeypatch.setattr(
         httpx.Client,
         "post",
@@ -129,7 +129,10 @@ def test_cash_evidence(db):
     from app.modules.trading.book import snapshot
 
     class External:
-        mode = "PAPER"
+        mode = "TESTNET"
+
+        def call(self, *args):
+            return {"uid": "test"}
 
         def balances(self):
             return [dict(asset="USDT", free=10100, locked=0)]

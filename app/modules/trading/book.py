@@ -1,4 +1,3 @@
-from datetime import timedelta
 from decimal import Decimal as D
 
 from app.core.db import (
@@ -228,7 +227,8 @@ def limits(c, a, s):
     if enc(data) != enc(prev):
         put(c, a, "performance", "last", data, "ACTIVE", (latest or {}).get("version"))
     if not a["hard"] and (
-        (p.get("loss") and loss >= dec(p["loss"])) or (p.get("drawdown") and drawdown >= dec(p["drawdown"]))
+        (dec(p.get("loss", 0)) > 0 and loss >= dec(p["loss"]))
+        or (dec(p.get("drawdown", 0)) > 0 and drawdown >= dec(p["drawdown"]))
     ):
         pause(c, a, "Verlustgrenze erreicht", True)
     elif violation and not a["hard"]:
@@ -252,11 +252,10 @@ def market(c, symbol, p, at):
 
 def permit(a, at):
     require(a["enabled"] and a["state"] == "READY" and not a["hard"], a["reason"], 409)
-    require(a["sync"] and at - a["sync"] < timedelta(seconds=120), "Abgleich veraltet", 409)
-    if a["mode"] != "PAPER":
-        from app.modules.operations.release import checks
+    from app.modules.operations.release import checks
 
-        require(not checks(a, at), "Pilotfreigabe fehlt oder abgelaufen", 409)
+    errors = checks(a, at)
+    require(not errors, ", ".join(errors), 409)
 
 
 def order_plan(c, a, intent, at, ignore=None):
@@ -300,10 +299,9 @@ def order_plan(c, a, intent, at, ignore=None):
     if buy:
         limits(c, a, s)
         permit(a, at)
-        if a["mode"] != "PAPER":
-            from app.modules.trading.protection import uncovered
+        from app.modules.trading.protection import gaps
 
-            require(uncovered(s, p["bot"], symbol) <= 0, "Fehlende Schutzdeckung")
+        require(not gaps(s), "Fehlende Schutzdeckung")
         require(not s["missing"], "Bewertung fehlt")
     others = [o for o in s["orders"] if o["id"] != ignore]
     fee = dec(p["fee"])
@@ -348,10 +346,6 @@ def order_plan(c, a, intent, at, ignore=None):
                 "Bot oder Gruppe pausiert",
             )
             require(bot.profile != "REVIEW" or intent.get("review"), "Bestätigung fehlt")
-            if a["mode"] != "PAPER":
-                require(
-                    i == p["bot"] and symbol == p["symbol"] and bot.revision == p["revision"], "Pilotgrenze"
-                )
             g = Group(**groups[bot.group]["body"])
             require(symbol in g.symbols and bot.strategy in g.strategies, "Gruppenfreigabe fehlt")
             q = min(
@@ -615,10 +609,9 @@ def update_order(c, oid, status, trades, cumulative, exchange_time=None):
     )
     if unknown:
         pause(c, a, "Ungeklärte Ausführung " + oid, True)
-    if a["mode"] != "PAPER" and a["policy"].get("bot"):
-        from app.modules.trading.protection import monitor
+    from app.modules.trading.protection import monitor
 
-        monitor(c, a)
+    monitor(c, a)
     if new != o["state"] or done != o["filled"]:
         event(
             c,

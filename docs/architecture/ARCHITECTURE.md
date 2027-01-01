@@ -1,6 +1,6 @@
 # Aufbau und Grenzen
 
-Ein Projekt startet eine Datenbankinstanz und zehn Python-Dienste sowie kurzlebige Dienste zur Schlüsselbereitstellung und Migration. Nur die Webapp veröffentlicht den Port 8000 auf Loopback. TLS und der private Zugang liegen beim zentralen Proxy. Die Datenbanken paper, testnet und live haben eigene Konten, Kursstände und Journale. Die Steuerzeile in paper enthält Modus und Generation. Sitzungen und Anmeldedaten bleiben dort. Die Webapp wechselt die aktive Datenbank serverseitig. Schreibzugriffe prüfen die Generation unter einer Lesesperre der Steuerzeile. Ein Moduswechsel sperrt zuerst das bisherige Konto und entwertet offene Einstiegsfreigaben. Anschliessend wechselt die Steuerzeile. Die Aktivierung prüft das Ziel nochmals. Zwischen den Commits können beide Seiten inaktiv bleiben. Für diesen Fall Abgleich und bewussten Wiederanlauf verwenden. Eine alte Sitzung mit harter Sperre bleibt gesperrt.
+Die Webapp und neun Worker verwenden eine gemeinsame PostgreSQL-Instanz mit zwei Datenbanken. Testnet und Livenet haben getrennte Konten, Kursstände, Bots und Journale. In testnet liegen zusätzlich die zentrale Steuerzeile, Benutzer mit persönlicher Zeitzone, Sitzungen und verschlüsselte Verbindungen. Beide Datenbanken werden beim Erststart angelegt. Die Webapp prüft Generation und Konto vor Schreibzugriffen. [Moduswechsel](decisions/001-modus.md)
 
 ## Struktur der Anwendung
 
@@ -28,7 +28,7 @@ Das Makro in `app/templates/partials/modal.html` stellt den einzigen Dialograhme
 
 ### Verbindungsdaten
 
-`POST /api/v1/settings/connections` erfordert Eigentümerrolle, aktuelle MFA, Sitzung, CSRF, Kontokontext und Idempotenzschlüssel. Die Werte werden mit separaten Fernet-Schlüsseln pro Worker verschlüsselt. Die Tabelle `connection_settings` verwendet PostgreSQL Row Level Security. Das Webformular erhält Status, Version, Zeitpunkt und gegebenenfalls den Binance-Fingerprint. Für Ollama erhält der Eigentümer zusätzlich Host, Protokoll, Port, API-Pfad und die Information, ob ein Schlüssel vorhanden ist. Der Schlüssel selbst wird nie ins Formular übernommen. Die API antwortet mit Kennung, Speicherstatus und Version. Der Audit-Eintrag enthält diese Metadaten. Verbindungen werden unabhängig von den Handelskonten in PAPER verwaltet. Die Freigabeprüfung für Börsenzugänge und der bestehende PAPER/LIVE-Schalter gelten weiterhin.
+`POST /api/v1/settings/connections` erfordert Eigentümerrolle, aktuelle MFA, Sitzung, CSRF, Kontokontext und Idempotenzschlüssel. Die Werte werden mit separaten Fernet-Schlüsseln pro Worker verschlüsselt. Die Tabelle `connection_settings` verwendet PostgreSQL Row Level Security. Das Webformular erhält Status, Version, Zeitpunkt und gegebenenfalls den Binance-Fingerprint. Für Ollama erhält der Eigentümer zusätzlich Host, Protokoll, Port, API-Pfad und die Information, ob ein Schlüssel vorhanden ist. Der Schlüssel selbst wird nie ins Formular übernommen. Die API antwortet mit Kennung, Speicherstatus und Version. Der Audit-Eintrag enthält diese Metadaten. Die Ausführung prüft die gespeicherte Zugangsversion, den Fingerprint und die Börsenkennung vor dem Kontenabgleich.
 
 `app/integrations/ollama.py` erzeugt das gemeinsame Ziel für Verbindungstest und Chat. Die bisherigen Docker-Namen bleiben explizit zugelassen. Für eigene Ziele erlaubt der Gateway-Dienst private IPv4-Netze und IPv6-ULA. Er prüft die DNS-Antworten, verwendet eine geprüfte IP direkt für die Verbindung und behält den ursprünglichen Namen für HTTP-Host und TLS bei.
 
@@ -58,23 +58,22 @@ Der Broker besitzt keine von aussen aufrufbare Orderroute. Der Abgleich und die 
 | accounts, control | Ein aktueller Lauf je Datenbank, globale Umschaltgeneration, Version, Sperre, Richtlinie und Abgleich |
 | users, sessions, failures | Lokale Identität, Argon2id, verschlüsselter TOTP-Faktor, gehashte Sitzung, CSRF und Fehlversuche |
 | docs | Fachobjekt mit Konto, Typ, ID, Status, JSONB und Versionszähler. Änderungsverlauf in events |
-| pilot_drafts | Konto- und akteurgebundene Vorschau mit Inhaltsprüfsumme |
 | ticks, markets | Timescale-Hypertabelle je Sitzung, Markt, Intervall, Öffnungszeit und Revision. quotes_current und candles_current begrenzen die Auswahl |
 | orders, fills | Eindeutiger Ursprung je Konto und Client-ID, Freigabe mit Ablauf, Preis und Menge. Ausführung je Konto, Symbol und Trade-ID |
 | ledger, postings, account_balances | Unveränderliche Menge und Gegenkonto. Die Sicht erzeugt beide Seiten. Der Trigger materialisiert Salden im selben Commit |
 | events, jobs, commands | Audit mit Prüfsumme und Korrelation, transaktionale Warteschlange mit Token und Lease, Wiederholungsschutz |
 | pulses | Letzte Lebenszeichen der Worker |
 
-Die Migrationen unter migrations/versions sind die verbindliche DDL. SQLAlchemy Core nutzt parametrisierte SQL-Anweisungen. Geldbeträge verwenden NUMERIC oder Dezimalstrings in JSON. Zeitpunkte sind TIMESTAMPTZ. UTF-8 ist die Dateikodierung.
+Die Migrationen unter alembic/versions sind die verbindliche DDL. SQLAlchemy Core nutzt parametrisierte SQL-Anweisungen. Geldbeträge verwenden NUMERIC oder Dezimalstrings in JSON. Zeitpunkte sind TIMESTAMPTZ. UTF-8 ist die Dateikodierung.
 
 ## Rechte
 
 | Akteur | Darf |
 |---|---|
 | Leser | Bereinigte Ansichten und Export lesen |
-| Operator | Zusätzlich PAPER-Bots und Labor bedienen, quittieren, Einstiege sperren und stornieren |
-| Eigentümer | Zusätzlich mit aktueller MFA Grenzen, Einzelbestätigungen, Wiederanlauf, Rollen und Piloten verwalten. Wechsel zurück in PAPER ohne erneute MFA |
-| Web | Sitzungen, Konfiguration, Steuerung und Aufträge an die Warteschlange. Virtuelle Buchungen nur in paper |
+| Operator | Labor bedienen, quittieren, Einstiege sperren und stornieren |
+| Eigentümer | Mit aktueller MFA Modus, Bots, Limiten, Einzelbestätigungen, Wiederanlauf und Rollen verwalten |
+| Web | Sitzungen, Konfiguration, Steuerung und Aufträge an die Warteschlange |
 | Portfolio und Risiko | Signale und Ziele bzw. Reservierungen und interne Überträge |
 | Execution | Externer Adapter, Ausführungen, Bestandsabgleich und Deckungsprüfung |
 | News, Research, Gateway | Quellen, Forschungsdaten bzw. Modellläufe und Kosten. Kein Recht zum Einfügen von Orders |
@@ -85,7 +84,7 @@ Die Dienstrollen sind pro Prozess getrennt und für die drei Datenbanken desselb
 
 ## HTTP und Ereignisse
 
-[OpenAPI](../contracts/openapi.json), [Pilot](../contracts/Pilot.json), [Bot](../contracts/Bot.json), [Gruppe](../contracts/Group.json) und [Ereignis](../contracts/Event.json) werden mit `python -m scripts.contracts --write` erzeugt. Ohne Schalter läuft der Vergleich. Die Schreibkörper des Routers sind teilweise dynamische Wörterbücher. Details werden in den jeweiligen Pydantic-Modellen und in app/web/actions.py validiert. Listen nutzen q, page, size, sort, from und to, soweit zeitbezogen. Die Oberfläche sendet Session-Cookie, X-CSRF, X-Mode, X-Generation, X-Account und Idempotency-Key. Der Sitzungsaufbau verwendet X-Requested-With mit Wert desk.
+[OpenAPI](../contracts/openapi.json), [Bot](../contracts/Bot.json), [Gruppe](../contracts/Group.json) und [Ereignis](../contracts/Event.json) werden mit `python -m scripts.contracts --write` erzeugt. Ohne Schalter läuft der Vergleich. Die Schreibkörper des Routers sind teilweise dynamische Wörterbücher. Details werden in den jeweiligen Pydantic-Modellen und in app/web/actions.py validiert. Listen nutzen q, page, size, sort, from und to, soweit zeitbezogen. Die Oberfläche sendet Session-Cookie, X-CSRF, X-Mode, X-Generation, X-Account und Idempotency-Key. Der Sitzungsaufbau verwendet X-Requested-With mit Wert desk.
 
 | Ereignis oder Aufgabe | Erzeuger | Verbraucher | Nutzdaten und Wiederholung |
 |---|---|---|---|

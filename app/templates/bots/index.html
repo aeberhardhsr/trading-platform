@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block actions %}
-    {% if u.role!="reader" %}
+    {% if u.role=="owner" %}
         {{ open('+ Bot erstellen', 'create', 'primary') }}
     {% endif %}
 {% endblock %}

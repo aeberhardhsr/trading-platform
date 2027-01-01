@@ -18,9 +18,7 @@ def cycle(c, data):
     rows = history(c, symbol, frame, stamp)
     require(complete(rows, frame), "Kerzenlücke")
     require(
-        data.get("demo")
-        and a["mode"] == "PAPER"
-        or now() - stamp < timedelta(seconds=(900 if frame == "15m" else 3600) + 60),
+        now() - stamp < timedelta(seconds=(900 if frame == "15m" else 3600) + 60),
         "Kerze zu alt",
     )
     bars = [r["body"] for r in rows]
@@ -137,6 +135,7 @@ def net(c, data):
             version=data["version"],
         )
 
+    transferred = False
     for seller in sorted(wants):
         if wants[seller] >= 0:
             continue
@@ -176,10 +175,15 @@ def net(c, data):
                     continue
                 book(c, a, ref, symbol[:-4], q, "internal", buyer, seller)
                 event(c, a, "transfer", dict(seller=seller, buyer=buyer, price=price, qty=q), ref)
+                transferred = True
                 wants[seller] += q
                 wants[buyer] -= q
             except Problem as e:
                 event(c, a, "transfer.rejected", dict(reason=str(e)), ref)
+    if transferred:
+        from app.modules.trading.protection import monitor
+
+        monitor(c, a)
     for side, sign in [("SELL", -1), ("BUY", 1)]:
         parts = {i: q * sign for i, q in wants.items() if q * sign > 0}
         if parts:

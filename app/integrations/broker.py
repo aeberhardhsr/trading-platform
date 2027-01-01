@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 import httpx
 from websockets.sync.client import connect
 
-from app.core.db import account, dec, doc, event, now, one, require, secret, sql
+from app.core.db import account, dec, event, now, one, require, sql
 from app.integrations.connections import read_connection
 from app.modules.operations.release import checks
 from app.modules.trading.book import book, limits, pause, pending, prepare, snapshot, update_order
@@ -55,7 +55,7 @@ class Binance:
     windows: dict[str, RateWindow] = {}
 
     def __init__(self, mode, key, private, client=None):
-        require(mode in ("TESTNET", "LIVE"), "Kein privater PAPER-Zugriff")
+        require(mode in ("TESTNET", "LIVE"), "Unbekannte Börsenumgebung")
         self.mode = mode
         self.base = "https://testnet.binance.vision" if mode == "TESTNET" else "https://api.binance.com"
         self.ws = (
@@ -270,7 +270,7 @@ def reconcile(c, broker):
         if opening:
             import_deposits(c, a, actual["USDT"], broker.deposits(int(opening.timestamp() * 1000)))
             s = snapshot(c, a)
-    expected: dict[str, Decimal] = {}
+    expected = {symbol: dec(qty) for symbol, qty in a["policy"].get("baseline", {}).items()}
     for r in s["positions"]:
         expected[r["asset"]] = expected.get(r["asset"], 0) + r["qty"]
     for asset in actual.keys() | expected.keys():
@@ -301,64 +301,73 @@ def leader(c):
     return sql(c, "update accounts set sender=sender+1 where current_run returning sender").scalar()
 
 
-def virtual(o, d, fraction=1):
-    buy = o["side"] == "BUY"
-    price = dec(d["ask" if buy else "bid"])
-    if d["status"] != "TRADING" or (price > o["price"] if buy else price < o["price"]):
-        return []
-    qty = min(o["qty"] - o["filled"], dec(d["liquidity"]), o["qty"] * dec(fraction))
-    if qty <= 0 or (o["plan"].get("time_in_force") == "FOK" and qty < o["qty"] - o["filled"]):
-        return []
-    return [
-        dict(
-            id=o["id"] + str(o["filled"]),
-            qty=qty,
-            price=price,
-            asset="USDT",
-            fee=price * qty * dec(o["plan"]["fee"]),
+def verify_connection(c, a, broker):
+    require(broker.mode == a["mode"], "Kontoverwechslung")
+    p = a["policy"]
+    info = broker.call("GET", "account")
+    require(
+        info.get("uid") is not None
+        and str(info["uid"]) == p.get("uid", str(info["uid"]))
+        and info["canTrade"]
+        and info["accountType"] == "SPOT",
+        "Falsches Konto oder fehlende Spot-Rechte",
+    )
+    if a["mode"] == "LIVE":
+        rights = broker.permissions()
+        require(
+            rights.get("ipRestrict")
+            and rights.get("enableSpotAndMarginTrading")
+            and not any(
+                rights.get(k, True)
+                for k in (
+                    "enableWithdrawals",
+                    "enableInternalTransfer",
+                    "enableMargin",
+                    "enableFutures",
+                    "permitsUniversalTransfer",
+                )
+            ),
+            "Schlüsselrechte nicht zulässig",
         )
-    ]
+    if not one(c, "select 1 from ledger where aid=:a", a=a["id"]):
+        actual = sum((dec(r["free"]) for r in info["balances"] if r["asset"] == "USDT"), Decimal(0))
+        book(c, a, "opening", "USDT", actual, "flow", other="external")
+        # Testnet supplies unrelated starting assets. Track those separately from bot holdings.
+        if a["mode"] == "TESTNET":
+            p["baseline"] = {
+                r["asset"]: str(dec(r["free"]))
+                for r in info["balances"]
+                if r["asset"] != "USDT" and dec(r["free"])
+            }
+    p["uid"] = str(info["uid"])
+    sql(c, "update accounts set policy=:p where current_run", p=json.dumps(p))
+    event(c, a, "access.verified", dict(mode=a["mode"]))
 
 
-def execute(c, oid, epoch, broker=None):
+def execute(c, oid, epoch, broker):
+    require(broker, "Broker fehlt")
     with c.begin():
         o = prepare(c, oid, epoch)
-        if o and broker and broker.mode == "LIVE":
+        if o and broker.mode == "LIVE":
             from app.modules.portfolio.analytics import shadow
 
             shadow(c, account(c), o)
     if not o:
         return
     try:
-        if broker:
-            data = broker.send(o)
-            fills = [
-                dict(
-                    id=t["tradeId"],
-                    qty=t["qty"],
-                    price=t["price"],
-                    asset=t["commissionAsset"],
-                    fee=t["commission"],
-                )
-                for t in data.get("fills", [])
-            ]
-            status = data["status"]
-            cumulative = data["executedQty"]
-        else:
-            require(o["aid"].startswith("paper-"), "Broker fehlt")
-            with c.begin():
-                d = one(c, "select body from quotes_current where symbol=:s", s=o["symbol"])["body"]
-                fills = virtual(o, d, ".4" if doc(c, account(c), "demo", "seed") else 1)
-            cumulative = sum(t["qty"] for t in fills)
-            status = (
-                "FILLED"
-                if cumulative == o["qty"]
-                else "EXPIRED"
-                if o["plan"].get("time_in_force") in ("FOK", "IOC")
-                else "PARTIALLY_FILLED"
-                if fills
-                else "NEW"
+        data = broker.send(o)
+        fills = [
+            dict(
+                id=t["tradeId"],
+                qty=t["qty"],
+                price=t["price"],
+                asset=t["commissionAsset"],
+                fee=t["commission"],
             )
+            for t in data.get("fills", [])
+        ]
+        status = data["status"]
+        cumulative = data["executedQty"]
     except Exception:
         with c.begin():
             update_order(c, oid, "UNKNOWN", [], 0)
@@ -369,40 +378,35 @@ def execute(c, oid, epoch, broker=None):
 
 def credentials(a):
     require(os.getenv("DB_ROLE") == "execution" and os.getenv("ISOLATED") == "0", "Privater Zugang gesperrt")
-    saved = read_connection(a["mode"].lower())
-    key = saved["api"] if saved else secret(a["mode"].lower() + "-api")
+    saved = read_connection(a["mode"].lower(), a["policy"]["connection_version"])
+    require(saved, "Verbindung fehlt")
+    key = saved["api"]
     require(hashlib.sha256(key.encode()).hexdigest() == a["policy"]["fingerprint"], "Schlüssel nicht geprüft")
-    return Binance(a["mode"], key, saved["private"] if saved else secret(a["mode"].lower() + "-private"))
+    return Binance(a["mode"], key, saved["private"])
 
 
 def tick(c, epoch, broker=None):
     with c.begin():
         a = account(c)
-        if a["mode"] == "PAPER":
-            sql(c, "update accounts set sync=now() where current_run")
-        elif broker and (not a["sync"] or now() - a["sync"] >= timedelta(seconds=60)):
-            reconcile(c, broker)
-        elif not broker:
+        if not broker or epoch != a["sender"]:
             return
+        if not a["sync"] or now() - a["sync"] >= timedelta(seconds=60):
+            if not reconcile(c, broker):
+                return
+            a = account(c)
         s = snapshot(c, a)
         if s["equity"] or s["flows"]:
             limits(c, a, s)
-        if broker:
-            from app.modules.trading.protection import monitor
+        from app.modules.trading.protection import monitor
 
-            monitor(c, a)
-        if a["mode"] != "PAPER" and a["enabled"] and checks(a, now()):
-            pause(c, a, "Pilotbedingungen verletzt", True)
+        monitor(c, a)
+        if a["enabled"] and a["state"] == "READY" and checks(a, now()):
+            pause(c, a, "Kontoprüfung fehlgeschlagen", True)
         ids = []
         for o in s["orders"]:
             if o["state"] == "SENDING":
                 update_order(c, o["id"], "UNKNOWN", [], 0)
             if o["state"] == "RESERVED":
                 ids.append(o["id"])
-            if o["state"] in ("OPEN", "PARTIAL") and not broker and not doc(c, a, "demo", "seed"):
-                d = one(c, "select body from quotes_current where symbol=:s", s=o["symbol"])
-                fills = virtual(o, d["body"])
-                if fills:
-                    update_order(c, o["id"], "PARTIALLY_FILLED", fills, o["filled"] + fills[0]["qty"])
     for oid in ids:
         execute(c, oid, epoch, broker)

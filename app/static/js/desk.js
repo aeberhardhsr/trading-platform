@@ -17,7 +17,7 @@ function showDetails(value, text = "Details geladen.") {
     };
 
     function render(obj) {
-        if (obj === null || typeof obj !== "object") return document.createTextNode(obj == null ? "–" : String(obj));
+        if (obj === null || typeof obj !== "object") return document.createTextNode(obj == null ? "–" : deskTime.detail(obj));
         const dl = document.createElement("dl");
         for (const [key, v] of Object.entries(obj)) {
             const term = document.createElement("dt"),
@@ -119,56 +119,7 @@ document.addEventListener("input", e => {
     }
 });
 
-function resetProjection(form) {
-    const area = form.querySelector("[data-cloud-preview]");
-    if (!area) return;
-    delete form.projection;
-    delete form.previewRequest;
-    area.querySelector("pre").textContent = "";
-    area.querySelector("output").textContent = "";
-    area.querySelector("fieldset").disabled = true;
-    for (const box of area.querySelectorAll("input[type=checkbox]")) box.checked = false;
-    form.elements.rights_ref.value = "";
-    form.querySelector(".primary").disabled = true;
-}
-document.addEventListener("change", e => {
-    if (e.target.matches("[data-cloud-preview] select")) resetProjection(e.target.form);
-});
-document.addEventListener("click", async e => {
-    const b = e.target.closest("[data-projection]");
-    if (!b) return;
-    const f = b.form;
-    resetProjection(f);
-    const area = b.closest("[data-cloud-preview]");
-    const profile = f.elements.profile.value;
-    const nonce = f.previewRequest = Symbol();
-    try {
-        const response = await fetch("/api/v1/paper-cloud/" + area.dataset.cloudPreview +
-            "?profile=" + encodeURIComponent(profile), {cache: "no-store"});
-        const preview = await response.json();
-        if (nonce !== f.previewRequest || !f.closest("dialog").open) return;
-        if (!response.ok) throw new Error(preview.message || "Vorschau gesperrt");
-        const s = preview.scope;
-        if (s.account !== ctx.account || s.profile !== profile) throw new Error("Ansicht neu laden");
-        const state = preview.state === "CLOUD_GRANTED" ? "Freigegeben" : "Gesperrt";
-        area.querySelector("output").textContent = state + " · " + s.task + " · " + s.model + " · " + s.key +
-            " v" + s.input_version + " · Profil v" + s.profile_version;
-        area.querySelector("pre").textContent = preview.messages.map(m => m.role + "\n" + m.content).join("\n\n");
-        f.projection = {profile, kind: s.kind, key: s.key, task: s.task, provider: s.provider,
-            fingerprint: s.fingerprint, version: preview.version};
-        area.querySelector("fieldset").disabled = false;
-        f.querySelector(".primary").disabled = false;
-    } catch (err) {
-        if (nonce === f.previewRequest) message(err.message);
-    }
-});
-
 function fields(form) {
-    if (form.dataset.path === "paper-cloud/grant") {
-        const data = Object.fromEntries(new FormData(form));
-        if (!form.projection || data.profile !== form.projection.profile) throw new Error("Vorschau erneut prüfen");
-        return {...data, ...form.projection};
-    }
     if (form.dataset.path === "safety/reduce") {
         if (!form.dataset.preview) throw new Error("Zuerst Auswirkungen prüfen");
         return {
@@ -177,16 +128,13 @@ function fields(form) {
             confirm: form.elements.namedItem("confirm").value
         }
     }
-    if (form.dataset.path === "settings/pilot-approve") {
-        if (!form.approval) throw new Error("Zuerst Auswirkung prüfen");
-        return form.approval;
-    }
     if (form.querySelector("[data-editor]") || ["judge", "proposal"].includes(form.closest("dialog")?.id)) {
         const obj = editor.read(form);
         if (form.dataset.version) obj.version = Number(form.dataset.version);
         return obj;
     }
     const data = Object.fromEntries(new FormData(form));
+    if (form.dataset.path === "fx") data.asof = deskTime.utc(data.asof);
     if (data.version) data.version = Number(data.version);
     return data
 }
@@ -207,7 +155,6 @@ async function send(path, data, method = "POST", key = crypto.randomUUID(), retr
                 "Content-Type": "application/json",
                 "X-CSRF": ctx.csrf || "",
                 "X-Generation": ctx.generation || "",
-                "X-Paper-Release": ctx.paperRelease || "",
                 "X-Mode": ctx.mode || "",
                 "X-Account": ctx.account || "",
                 "Idempotency-Key": key,
@@ -323,7 +270,6 @@ document.addEventListener("click", async e => {
         const dlg = document.getElementById(d.open);
         if (d.open === "account") clearFactor();
         editor.prepare(dlg, d);
-        resetProjection(dlg.querySelector("form"));
         if (d.open === "device") security.deviceStage(dlg.querySelector("form"));
         dlg.showModal();
         dlg.querySelector(".modal-content").scrollTop = 0;
@@ -366,20 +312,6 @@ document.addEventListener("click", async e => {
                 b.disabled = false
             }
         }
-        if ("pilot" in d) {
-            const f = b.form;
-            if (!f.reportValidity()) return;
-            const input = editor.read(f);
-            const res = await send("settings/pilot-preview", input);
-            if (JSON.stringify(input) !== JSON.stringify(editor.read(f))) throw new Error("Eingaben geändert. Vorschau erneut prüfen");
-            f.querySelector("output").textContent = res.mode + " · " + res.bot + " · " + res.symbol + " · Limit " + res.limit + " USDT · " + res.impact;
-            f.approval = {
-                id: res.id,
-                digest: res.digest,
-                mode: res.mode
-            };
-            f.querySelector(".primary").disabled = false;
-        }
         if ("preview" in d) {
             const res = await send("policy", {
                 ...fields(b.form),
@@ -391,7 +323,7 @@ document.addEventListener("click", async e => {
         const data = JSON.parse(d.body);
         if (d.path === "safety/pause" || d.path === "auth/logout") return execute(d.path, data, "POST", b);
         const modal = $("#confirm");
-        modal.querySelector("[data-question]").textContent = d.path === "settings/mode" ? "Auf " + data.mode + " wechseln? Offene Aufträge bleiben bestehen. Neue Einstiege der bisherigen Umgebung werden gestoppt." : b.textContent.trim() + "?";
+        modal.querySelector("[data-question]").textContent = d.path === "settings/mode" ? "Auf " + (data.mode === "LIVE" ? "Livenet (Echtgeld)" : "Testnet") + " wechseln? Offene Aufträge bleiben bestehen. Neue Einstiege der bisherigen Umgebung werden gestoppt." : b.textContent.trim() + "?";
         modal.querySelector("[data-impact]").textContent = b.parentElement.querySelector(".evaluation")?.textContent || (data.remove ? "Gespeicherten Zugang für " + data.provider + " entfernen?" : data.name || b.closest("tr")?.cells[0].textContent.trim() || "");
         modal.confirmAction = () => execute(d.path, data, "POST", b);
         modal.showModal()
@@ -435,7 +367,7 @@ function connectStream() {
         $("#connection").hidden = true;
         if (gap || version && version !== e.data) {
             clearTimeout(refresh);
-            const busy = () => $("dialog[open],main details[open],[data-user-menu]:not(.hidden),.popover:popover-open,input:focus,textarea:focus,select:focus,[aria-busy=true]");
+            const busy = () => $("dialog[open],main details[open],.line-art:focus-visible,[data-user-menu]:not(.hidden),.popover:popover-open,input:focus,textarea:focus,select:focus,[aria-busy=true]");
             refresh = setTimeout(async function update() {
                 if (source !== stream) return;
                 if (busy()) {
@@ -465,6 +397,7 @@ function connectStream() {
                                     updated.closest(".integration").querySelector("[data-check-result]").replaceWith(old.cloneNode(true));
                                 }
                             }
+                            if (doc.body.dataset.timezone !== ctx.timezone) return location.reload();
                             for (const tag of ["main", "header"]) $(tag).replaceWith(doc.querySelector(tag));
                             lists.init();
                             applyTheme(document.documentElement.dataset.theme);

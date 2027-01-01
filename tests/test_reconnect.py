@@ -75,7 +75,7 @@ def test_market_reconnect(db):
                 Rest.attempt = i
                 with pytest.raises(ConnectionClosed):
                     public(
-                        "PAPER",
+                        "TESTNET",
                         ["BTCUSDT"],
                         base=f"http://127.0.0.1:{http.server_port}",
                         stream=f"ws://127.0.0.1:{server.socket.getsockname()[1]}/?streams=",

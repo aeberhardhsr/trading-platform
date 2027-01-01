@@ -1,4 +1,4 @@
-"""Manual acceptance judgement, cross-checked against JUnit and the unmodified specification."""
+"""Manual acceptance judgement, cross-checked against JUnit and the current specification."""
 
 import re
 import xml.etree.ElementTree as ET
@@ -24,8 +24,6 @@ modules = {
     "review": "modules/research/review",
     "operations": "modules/operations/operations",
     "release": "modules/operations/release",
-    "pilot": "modules/operations/pilot",
-    "demo": "modules/operations/demo",
     "broker": "integrations/broker",
     "market": "integrations/market",
     "auth": "auth/service",
@@ -37,7 +35,7 @@ modules = {
     "tasks": "workers/tasks",
 }
 sources = {
-    "MOD": "release:switch pilot:stage",
+    "MOD": "release:switch",
     "ARC": "db:claim actions:permission",
     "MKT": "market:public book:market",
     "NEWS": "research:article tasks:handle",
@@ -51,8 +49,8 @@ sources = {
     "EXE": "broker:execute book:update_order",
     "REC": "broker:reconcile release:new_run dispute:apply_cash_review",
     "FIN": "book:book report:accounting report:close_day analytics:chf",
-    "SIM": "research:replay broker:virtual analytics:shadow lab:split_history",
-    "REL": "pilot:approve release:checks",
+    "SIM": "research:replay analytics:reference_fills analytics:shadow lab:split_history",
+    "REL": "broker:verify_connection release:checks protection:monitor",
     "UI": "pages:view",
     "API": "api:write api:query",
     "SEC": "auth:auth main:headers",
@@ -75,10 +73,10 @@ tests = {
     "REC": "pagination stream foreign cash_evidence at20",
     "FIN": "at18 at18 fees at03 math chf at10 csv",
     "SIM": "at01 experiment at16 latency replay_microstructure holdout at23 experiment dataset_isolation shadow",
-    "REL": "at17 pilot_limits pilot_limits pilot_limits build_change",
-    "UI": "ui_switch lifecycle pages ui_switch missing_valuation at12 pages",
+    "REL": "mode_switch access_and_resume rest multi_bot_protection bot_compatibility",
+    "UI": "ui_switch lifecycle pages ui_switch missing_valuation at12 timezone",
     "API": "api_contract api_contract api_contract repeated_job api_failures api_contract",
-    "SEC": "mfa api_contract mfa pilot_limits live_guard proxy_login feeds audit redaction mfa",
+    "SEC": "mfa api_contract mfa exchange_keys live_guard proxy_login feeds audit redaction mfa",
     "OPS": "at01 roles at14 at14 sync_gate alerts at15 retention experiment at15",
     "NFR": "at01 at05 at12 sync_gate at15 at14 at05",
 }
@@ -98,7 +96,7 @@ accepted = {
     "REC": [2, 3, 4, 5],
     "FIN": [1, 2, 4, 5, 6, 8],
     "SIM": [2, 3, 4, 5, 6, 7, 9, 10],
-    "REL": [2, 4, 5],
+    "REL": [1, 2, 4, 5],
     "UI": [1, 3, 4, 5, 7],
     "API": [2, 3, 4, 5, 6],
     "SEC": [1, 2, 3, 7, 9, 10],
@@ -109,14 +107,13 @@ accepted = {
 specific = {
     "STOP-004": "Lokale Schutzprüfung vorhanden. Nachführung bei Teilfüllungen am Testnet offen.",
     "STOP-006": "Notfallweg dokumentiert. Unabhängiger Alarm und direkter Börsenzugang nicht geprüft.",
-    "EXE-001": "PAPER simuliert Fills. Kein vollständiger identischer Brokervertrag für alle Betriebsarten.",
+    "EXE-001": "Kein vollständiger identischer Brokervertrag für alle Betriebsarten.",
     "EXE-008": "Gemeinsame Wartezeit und Gewichtsreserve im Orderprozess. Quoten je Endpunkt über Prozess- und Dienstgrenzen offen.",
     "REC-001": "Paginierung für bekannte Orders geprüft. Historische Fremdtrades nicht vollständig eingelesen.",
     "FIN-003": "Bot- und Kontowerte vorhanden. Nicht alle Gruppierungen und Zeitfilter kombiniert.",
     "FIN-007": "Abschluss mit Revisionen vorhanden. Zuordnung nachgemeldeter Fills zu früheren Tagen unvollständig.",
     "SIM-001": "Gemeinsame Ziellogik und Fills. Replay verwendet noch eigene Salden und vereinfachte Limits.",
     "SIM-008": "Rückschau markiert. Verbindlicher Vorwärtstest fehlt.",
-    "REL-001": "Profil und Prüfkriterien vorhanden. Vollständiger Lebenszyklus mit überprüfbaren Belegreferenzen fehlt.",
     "REL-003": "Kein autorisiertes Testnet-Konto. Externer Ordertyp- und Schutztest offen.",
     "UI-002": "Dialoge vorhanden. Tastaturnachweis und Feldvalidierung für alle Kopier- und Archivaktionen fehlen.",
     "UI-006": "Not-Aus und Bestätigungen vorhanden. Höchstbetrag und Restbestand noch nicht in jedem Dialog.",
@@ -143,7 +140,13 @@ specific = {
 implemented_unverified = {"STOP-006", "SEC-004", "OPS-001", "OPS-010", "NFR-001"}
 extras = {
     "OPS": ["docker-compose.yml", "scripts/archive.py", "scripts/heartbeat.py"],
-    "UI": ["app/templates/base.html", "app/static/js/desk.js"],
+    "UI": [
+        "app/templates/base.html",
+        "app/static/js/desk.js",
+        "app/static/js/chart.js",
+        "app/web/timezones.py",
+        "app/static/js/time.js",
+    ],
     "NFR": ["scripts/measure.py"],
     "SEC": ["scripts/audit.py"],
     "API": ["scripts/contracts.py"],

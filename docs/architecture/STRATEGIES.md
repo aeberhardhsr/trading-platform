@@ -18,7 +18,7 @@ Sei p der letzte bestätigte Schlusskurs, n die Fensterlänge, μ das arithmetis
 
 ## Versionen und Ausführungsannahmen
 
-Im pausierten PAPER-Bot über **Version wiederherstellen** eine frühere Versionsnummer und die Begründung angeben. Das Ereignisjournal bewahrt die alten Einstellungen. Die Anwendung prüft die Kompatibilität mit offenen Positionen und blockiert Änderungen bei offenen Aufträgen. Eine Wiederherstellung erzeugt eine neue Konfiguration und startet den Bot nicht. Produktive Regeländerungen benötigen eine neue Freigabe.
+Im pausierten Bot über **Version wiederherstellen** eine frühere Versionsnummer und die Begründung angeben. Das Ereignisjournal bewahrt die alten Einstellungen. Die Anwendung prüft die Kompatibilität mit offenen Positionen und blockiert Änderungen bei offenen Aufträgen. Eine Wiederherstellung erzeugt eine neue Konfiguration und startet den Bot nicht. Für Änderungen ist eine aktuelle Eigentümer-MFA erforderlich.
 
 Normale Limitorders unterstützen GTC bis zum Storno, IOC mit sofortigem Verfall des ungefüllten Rests und FOK mit vollständiger Sofortausführung oder Verfall. Schutzorders verwenden ausschliesslich STOP_LOSS_LIMIT mit GTC. Aufträge mit unterschiedlichen Gültigkeiten lassen sich nicht zusammenfassen. Eine Freigabe an der echten Testbörse ist ausstehend.
 

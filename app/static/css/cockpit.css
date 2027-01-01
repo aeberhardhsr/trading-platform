@@ -78,11 +78,11 @@
 .legend {border-top: 1px solid var(--border);padding-top: 14px;gap: 8px 18px;color: var(--sub);font-size: 12px;flex-wrap: wrap}
 .blank {display: grid;place-items: center;min-height: 210px;color: var(--sub);text-align: center}
 .composition {display: flex;flex-direction: column}
-.ring {width: min(90%,225px);margin: auto;display: grid;padding: 20px 0}
-.ring>* {grid-area: 1/1}
-.ring>div {align-self: center;justify-self: center;text-align: center;max-width: 70%;overflow-wrap: anywhere}
-.ring b {display: block;font-size: 19px;letter-spacing: -.04em}
-.ring svg {width: 100%}
+.asset-ring {width: min(90%,225px);margin: auto;display: grid;padding: 20px 0}
+.asset-ring>* {grid-area: 1/1}
+.asset-ring>div {align-self: center;justify-self: center;text-align: center;max-width: 70%;overflow-wrap: anywhere}
+.asset-ring b {display: block;font-size: 19px;letter-spacing: -.04em}
+.asset-ring svg {width: 100%}
 .slice-1 {color: var(--plot)}
 .slice-2 {color: #28b7a0}
 .slice-3 {color: #9d85ee}
@@ -100,7 +100,7 @@
     .charts {grid-template-columns: minmax(0,1fr)}
     .composition {display: grid;grid-template-columns: 1fr 1fr;align-items: center}
     .composition h2 {grid-column: 1/-1}
-    .ring {grid-row: 2/span 5}
+    .asset-ring {grid-row: 2/span 5}
 }
 @container (max-width: 540px) {
     .tiles,.insights,.charts {gap: 10px}
@@ -110,8 +110,38 @@
     .kpi svg {display: none}
     .insights {grid-template-columns: minmax(0,1fr)}
     .composition {display: flex;align-items: stretch}
-    .ring {width: 180px}
+    .asset-ring {width: 180px}
     .axis span:nth-child(even) {display: none}
     .chart-frame {gap: 8px}
     .legend span:last-child {margin: 0}
 }
+
+.line-art {cursor: crosshair; touch-action: pan-y}
+.line-art:focus-visible {outline: 2px solid var(--plot); outline-offset: 5px}
+.line-art svg {display: block}
+.cursor-line, .chart-tip {position: absolute; pointer-events: none}
+.cursor-line {inset-block: 0; border-left: 1px dashed var(--sub)}
+.cursor-line i {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2px solid var(--panel);
+    background: var(--plot);
+    transform: translate(-55%, -50%);
+}
+.chart-tip {
+    inset-block-start: 4px;
+    width: max-content;
+    max-width: 100%;
+    padding: 9px 12px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--sub);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 3px 14px rgb(0 0 0 / 12%);
+}
+.chart-tip.below {inset-block: auto 4px}
+.chart-tip strong {display: block; color: var(--ink); font-size: 14px; margin-top: 3px}

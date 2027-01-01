@@ -12,7 +12,7 @@ def main():
     browser = {"test-e2e", "qa-down"}
     if cmd not in lab | browser | {"test-integration", "test-restore"}:
         raise SystemExit("Unbekannte Testsuite")
-    project = "tplab27" if cmd in lab else "tpe2e28" if cmd in browser else "tpqa27"
+    project = "tplab29" if cmd in lab else "tpe2e29" if cmd in browser else "tpqa29"
     folder = Path(".secrets") / project
     os.environ.update(
         APP_HOST="127.0.0.1",

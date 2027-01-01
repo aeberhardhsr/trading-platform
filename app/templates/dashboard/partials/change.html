@@ -1,0 +1,3 @@
+{% macro change(value, unit='') -%}
+    <span class="{{ 'gain' if value and value>0 else 'drop' if value and value<0 else '' }}">{{ '+' if value and value>0 else '' }}{{ value|money }}{{ unit if value is not none else '' }}</span>
+{%- endmacro %}

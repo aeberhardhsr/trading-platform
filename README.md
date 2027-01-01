@@ -1,8 +1,10 @@
 # Alpina · Trading-Plattform
 
-Lokales deutschsprachiges Cockpit für Binance Spot mit virtueller Buchhaltung, neun Strategievorlagen, Risikogruppen, Quellenarchiv und Labor. **Auslieferung in PAPER. Keine Freigabe für Echtgeld.** Den genauen Abnahmestand zeigen [Status](docs/implementation/STATUS.md), [Prüfmatrix](docs/implementation/TRACEABILITY.md) und [Testbericht](docs/implementation/ACCEPTANCE_REPORT.md).
+Lokales deutschsprachiges Cockpit für Binance Spot mit Testnet und Livenet, neun Strategievorlagen, Risikogruppen, Quellenarchiv und Labor. **Erststart in TESTNET mit pausiertem Handel.** Die [lokalen Tests](docs/implementation/ACCEPTANCE_REPORT.md) verwenden isolierte Gegenstellen.
 
 ## Lokal starten
+
+Dieser Stand setzt ein **leeres PostgreSQL-Volume** voraus. Beim geplanten Neuaufbau mit dem bisherigen Projektnamen entfernt `docker compose down --volumes --remove-orphans` auch alle bisherigen Daten und ausgemusterte Dienste. Die Schlüssel im Bind-Mount bleiben erhalten.
 
 Docker mit Linux-Containern und Compose sowie eine TOTP-App genügen. Beim ersten Build braucht Docker Zugriff auf die Images und die festgelegten Python-Pakete. Im Projektverzeichnis starten.
 
@@ -14,12 +16,12 @@ Für den Hintergrundbetrieb `docker compose up --build -d --wait` verwenden. [Al
 
 1. **Eigentümer einrichten** direkt auf dem Rechner öffnen. Benutzername und ein eigenes Passwort mit mindestens 14 Zeichen wählen.
 2. **QR-Code anzeigen** wählen und den Code mit der Authenticator-App scannen. Alternativ den Schlüssel unter dem Bild manuell eingeben. Den sechsstelligen Code innerhalb von fünf Minuten bestätigen und den einmal angezeigten Wiederherstellungscode getrennt offline sichern.
-3. Unter **Paper Trading** virtuelles Guthaben einzahlen oder **Demo laden** wählen. Für eine Wiederholung eine neue Sitzung anlegen. Die bisherigen Sitzungen bleiben erhalten. Der öffentliche Kursstream ist optional.
-4. Unter **Bots** einen Entwurf erstellen, einer aktiven Risikogruppe zuordnen und starten. Im Cockpit Entscheidungen und Aufträge kontrollieren. **Betrieb** zeigt den Zustand der Dienste und das Datenalter.
+3. Unter **Einstellungen → Zeitzone** die persönliche Anzeige wählen, etwa Europe/Zurich. Unter **Verbindungen** die Testnet-Zugangsdaten speichern und prüfen.
+4. Unter **Risikogruppen** Kursstream einschalten, Kontolimiten festlegen und eine aktive Gruppe erstellen. Unter **Bots** einen Entwurf erstellen. Nach erfolgreichem Kontenabgleich unter **Einstellungen → Notfall → Wiederanlauf** den Handel bewusst freigeben und den Bot starten.
 
 ## Konfiguration und zentraler Proxy
 
-Die Datei [`.env.example`](.env.example) enthält alle Compose-Standardwerte für den Betrieb. Für Änderungen als `.env` kopieren und `docker compose up -d` ausführen. `APP_HOST=127.0.0.1` und `APP_PORT=8000` halten den Dienst lokal. Den bestehenden Projektnamen `tpdesk27` beibehalten, damit Compose das vorhandene Volume und die passenden Schlüssel in `.secrets/tpdesk27` verwendet.
+Die Datei [`.env.example`](.env.example) enthält alle Compose-Standardwerte für den Betrieb. Für Änderungen als `.env` kopieren und `docker compose up -d` ausführen. `APP_HOST=127.0.0.1` und `APP_PORT=8000` halten den Dienst lokal. Bei bestehenden Installationen den bisherigen `COMPOSE_PROJECT_NAME` beibehalten. Er bestimmt das Volume und das Schlüsselverzeichnis `.secrets/<Projektname>`. Der Standard für neue Installationen ist `tpdesk27`.
 
 Zuerst den Eigentümer lokal anlegen. Anschliessend für den zentralen Proxy `PUBLIC_ORIGIN` auf die externe HTTPS-Adresse ohne Pfad setzen. Den ursprünglichen Host weiterreichen und für `/api/v1/stream` die Pufferung ausschalten. Bei einem entfernten Proxy die private Bindung und Zugriffsbeschränkung nach dem [Betriebsbuch](docs/operations/RUNBOOK.md) einrichten.
 
@@ -34,10 +36,12 @@ docker compose down
 
 ## Umschalten im laufenden Betrieb
 
-**Einstellungen → PAPER / LIVE** gilt für die gesamte Installation. Der Eigentümer wechselt ohne Neustart. PAPER und LIVE nutzen dasselbe Compose-Projekt und getrennte Datenbanken. Der Wechsel entwertet unversendete Einstiege. Bei der Börse offene Orders und Bestände bleiben bestehen und können weiter zu Ausführungen führen. Abgleich und Schutzüberwachung bleiben zuständig. Pause, gezieltes Storno und Bestandsabbau sind getrennte Aktionen. Zurück zu LIVE nur mit frischer MFA, freigegebenem Pilotprofil, Kontenabgleich und ohne Sperren. Stand der Lieferung bleibt LIVE blockiert. [Entscheidung zur Trennung](docs/architecture/decisions/001-modus.md)
+**Einstellungen → Betriebsmodus** wechselt global zwischen Testnet und Livenet. Der Eigentümer bestätigt den Wechsel mit aktueller MFA. Beide Umgebungen nutzen eigene Konten, Datenbanken, Bots und Limiten. Neue Einstiege bleiben bis zum Wiederanlauf pausiert. Offene Börsenaufträge können weiterhin ausgeführt werden. Schutz und Abgleich bleiben aktiv. [Details zur Trennung](docs/architecture/decisions/001-modus.md)
 
 ## Bedienung
 
+- Im Vermögensverlauf zeigt die vertikale Linie den nächsten Messpunkt der gewählten Kurve mit Zeit und USDT-Wert. Nach dem Fokussieren der Grafik wechseln die Pfeiltasten zwischen Messpunkten. Pos1 und Ende springen an die Ränder.
+- Die persönliche Zeitzone gilt für Anzeigen und Eingaben in beiden Umgebungen. Interne Zeitstempel, Berichtsgrenzen und CSV-Dateien bleiben in UTC.
 - Auf dem Cockpit ist **Handel** geöffnet. Auf Unterseiten öffnet sich zusätzlich die aktive Gruppe. Die Titel klappen die Gruppen ein und aus. Der Browser merkt sich die kompakte Symbolansicht der Seitenleiste.
 - Über die User-Pill oben rechts lassen sich Hell- und Dunkelmodus, Einstellungen und Abmeldung aufrufen.
 - Die Tabellensuche reagiert nach 250 ms. Status, Kategorie, Sortierung und Seitengrösse wirken sofort. Zum Aufheben einer Suche das Suchfeld leeren und den jeweiligen Filter auf «Alle» stellen. Das Drei-Punkte-Menü der jeweiligen Zeile bündelt Details und verfügbare Aktionen.
@@ -59,7 +63,7 @@ docker compose down
 
 ## Lokale Qualitätssicherung
 
-Die Testbefehle verwenden eigene Datenbanken in `tpqa27`, `tpe2e28` und `tplab27` und setzen die Testdaten zurück. Diese Namen für Tests reservieren. Der Browserlauf verwendet Port 18444. In einer virtuellen Python-Umgebung mit Python 3.12 ausführen.
+Die Testbefehle verwenden eigene Datenbanken in `tpqa29`, `tpe2e29` und `tplab29` und setzen die Testdaten zurück. Diese Namen für Tests reservieren. Der Browserlauf verwendet Port 18444. In einer virtuellen Python-Umgebung mit Python 3.12 ausführen.
 
 ```powershell
 python -m pip install -r requirements-dev.txt

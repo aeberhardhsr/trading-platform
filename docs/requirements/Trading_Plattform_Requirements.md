@@ -55,7 +55,6 @@ Ausführungsumgebung und Entscheidungsweg bilden zwei getrennte Merkmale. Eine i
 | Umgebung | Daten und Ausführung | Zulässige Entscheidungen |
 |---|---|---|
 | BACKTEST | Versionierte historische Daten, simulierte Zeit und Ausführung | Regeln und markierte KI-Experimente |
-| PAPER | Laufende Kurse, lokaler Broker mit virtuellem Guthaben | Regeln, KI-Experimente, automatische Vergleichsläufe |
 | TESTNET | Separater Binance-Testzugang und virtuelle Bestände | Integrationstests der Order- und Fehlerpfade |
 | LIVE / RULES | Reale Börse, vorab freigegebene deterministische Regeln | Automatik innerhalb des genehmigten Auftrags |
 | LIVE / REVIEW | Reale Börse, befristeter Einzelvorschlag | Menschliche Prüfung des konkreten Vorgangs vor erneuter Risikoprüfung |
@@ -66,12 +65,12 @@ Je produktiver Strategieinstanz ist genau ein Entscheidungsweg aktiv. Alle Wege 
 
 | ID | Anforderung | Abnahmekriterium |
 |---|---|---|
-| MOD-001 | Eine Neuinstallation startet in PAPER ohne aktive Börsen- oder Modellschlüssel. | Nach dem ersten Start zeigt das Cockpit null aktive Liveinstanzen. Ausgehende Aufrufe an private Live-Endpunkte bleiben aus. |
-| MOD-002 | Umgebung, Konto und Version gehören zu jedem fachlichen Datensatz, Auftrag und Ereignis, soweit kontoabhängig. | Ein PAPER-Auftrag mit einer LIVE-Konto-ID wird vor jeder externen Verbindung abgelehnt. |
-| MOD-003 | Liveaktivierung erfordert eine dokumentierte Prüfliste, frische MFA, Kontokennung, freigegebene Symbole, absolute Kapitalgrenze und eine gültige Regelversion. | Bei einem fehlenden Feld nennt die Oberfläche die Sperrursache. Die API liefert denselben Entscheid. |
+| MOD-001 | Eine Neuinstallation startet in TESTNET ohne aktive Börsen- oder Modellschlüssel. | Nach dem ersten Start zeigt das Cockpit null aktive Liveinstanzen. Ausgehende Aufrufe an private Live-Endpunkte bleiben aus. |
+| MOD-002 | Umgebung, Konto und Version gehören zu jedem fachlichen Datensatz, Auftrag und Ereignis, soweit kontoabhängig. | Ein TESTNET-Auftrag mit einer LIVE-Konto-ID wird vor jeder externen Verbindung abgelehnt. |
+| MOD-003 | Der globale Moduswechsel ist dem Eigentümer mit aktueller MFA vorbehalten. | Der Wechsel allein aktiviert keine neuen Einstiege. |
 | MOD-004 | Die Zustände STARTING, SYNCING, READY, PAUSED, BLOCKED und RECOVERING müssen mit Beginn, Ursache und erlaubten Aktionen gespeichert werden. | Nach Neustart gelangt ein zuvor gesperrtes Konto über SYNCING zurück nach BLOCKED. Ein Neustart hebt keine Sperre auf. |
 | MOD-005 | Nur READY darf neue Risiken erzeugen. In anderen Zuständen bleiben Abgleich, Warnungen und explizit sichere Reduktionspfade verfügbar, sofern ihre Voraussetzungen erfüllt sind. | Ein pausiertes Konto lehnt den Kauf ab und lässt einen vollständig gedeckten, geprüften Ausstieg zu. |
-| MOD-006 | Ein Wechsel der Ausführungsumgebung erfolgt über eine neue Instanz mit separater Konfiguration. | Klonen übernimmt keine Positionen, Freigaben, Schlüssel, Aufträge oder Kontostände. |
+| MOD-006 | Umgebungen haben eigene Konten und Konfigurationen. | Der Wechsel übernimmt keine Positionen, Freigaben, Schlüssel, Aufträge oder Kontostände. |
 
 <a id="architektur"></a>
 
@@ -422,11 +421,11 @@ Bei fehlendem Kurs, leerem Portfolio oder Nenner null wird eine unbestimmbare Ke
 
 ## 10. Simulation, Validierung und Freigabe
 
-### 10.1 Backtesting und Paper Trading
+### 10.1 Backtesting
 
 | ID | Anforderung | Abnahmekriterium |
 |---|---|---|
-| SIM-001 | Gemeinsame Strategie-, Portfolio-, Risiko- und Buchungslogik in historischen, virtuellen und produktiven Läufen verwenden. Uhr und Broker müssen austauschbar sein. | Mit identischen Eingaben und simuliertem Broker erzeugen Replay und Paper dieselben Zielmengen. |
+| SIM-001 | Historische Läufe und Börsenhandel verwenden dieselbe Strategielogik. | Bei identischen Daten und Beständen stimmen die Strategieziele überein. |
 | SIM-002 | Datenstand, Codeversion, Parameter, Startkapital, Gebühren, Zufallsstartwert, Zeitraum, Vergleichsmassstab und Zeitzone je Lauf einfrieren. | Wiederholung mit den gespeicherten Eingaben reproduziert die Abschlusssalden. Modellantworten werden für das Replay gespeichert, soweit zulässig. |
 | SIM-003 | Zukunftsinformationen ausschliessen. Nur abgeschlossene Kerzen und bis zur Entscheidung bekannte Meldungsversionen verwenden. | Eine nachträgliche Kurs- oder Textänderung darf frühere Entscheidungen nicht beeinflussen. Der erste Fill liegt nach dem auslösenden Schlussereignis. |
 | SIM-004 | Geld- und Briefkurse, Latenz, Slippage, Gebühren, Liquidität, Teilausführungen, Nichtausführung, Storno und Handelsunterbrechungen modellieren. | Eine Limitberührung ohne verfügbare Menge erzwingt keine vollständige Ausführung. Eingerechnete Spreads werden nicht doppelt berechnet. |
@@ -434,18 +433,18 @@ Bei fehlendem Kurs, leerem Portfolio oder Nenner null wird eine unbestimmbare Ke
 | SIM-006 | Entwicklungs-, Prüf- und unangetasteten Abschlusstest zeitlich trennen. Rollende Tests und mehrere Marktphasen unterstützen. | Überlappende unzulässige Zeitfenster werden abgelehnt. Nach Nutzung des Abschlusstests für Optimierung verliert er den Status unangetastet. |
 | SIM-007 | Jede Variante mit Halten, unverändertem Guthaben und der entsprechenden Strategie ohne KI bei gleichen Kapitalflüssen vergleichen. | Der Bericht zeigt Nettorendite, Drawdown, Erholungszeit, Kapitalbindung, Umsatz, Anzahl Entscheidungen, Kosten und Differenz zum Vergleich. |
 | SIM-008 | Historische KI-Tests mit möglichem späterem Modellwissen markieren und durch laufende Vorwärtstests ergänzen. | Nur rückwirkend klassifizierte Nachrichten reichen nicht für eine positive Liveempfehlung. |
-| SIM-009 | Paper-Bestände frei initialisieren und Einzahlungen, Netzwerkfehler, Preisbewegungen, Teilausführungen und Neustarts reproduzierbar simulieren. | Ein Testszenario läuft ohne reale Börsenschlüssel. Zurücksetzen startet eine neue Sitzung und erhält vorherige Berichte. |
-| SIM-010 | Livepilot optional mit parallelem Simulationslauf vergleichen. | Derselbe Signalstand lässt reale und simulierte Kosten, Mengen und Latenzen nebeneinander erkennen. Die Simulation erzeugt keine zweite Börsenorder. |
+| SIM-009 | Marktdaten nach einem Testnet-Reset sauber trennen. | Im neuen Lauf sind keine vorherigen Kurse als aktuelle Daten sichtbar. |
+| SIM-010 | Ausführungen im Livenet mit einem Referenzpreis vergleichen. | Der Vergleich zeigt die Mengen und Kosten, ohne eine zweite Order zu senden. |
 
 ### 10.2 Freigabeverfahren
 
 | ID | Anforderung | Abnahmekriterium |
 |---|---|---|
-| REL-001 | Für jede Strategie die Stufen Entwurf, historisch geprüft, Paper-Prüfung, Pilotfreigabe, produktiv, suspendiert und archiviert dokumentieren. | Eine fehlende Prüfstufe verhindert die Aktivierung. Jede Entscheidung enthält Person, Zeit, Begründung und Nachweise. |
-| REL-002 | Vor Auswertung Mindestdauer, Mindestzahl unabhängiger Entscheidungen, Verlustgrenze, Kostenstress und Vergleichskriterien verbindlich erfassen. | Fehlende oder verfehlte Kriterien zeigen den Status nicht freigabefähig. Positive Rendite allein genügt nicht. |
+| REL-001 | Nach dem Wechsel bleiben neue Einstiege deaktiviert. | Das System wartet auf einen ausdrücklich angeforderten Wiederanlauf. |
+| REL-002 | Beim Wiederanlauf Zugang, Kontenabgleich, Limiten und Schutzdeckung prüfen. | Fehlende Kontolimiten verhindern den Start. |
 | REL-003 | Mit separater, technischer Testnet-Prüfung den verwendeten Börsenadapter und die aktivierten Ordertypen nachweisen. | Eine für das Symbol ungeprüfte Schutzkombination kann nicht produktiv eingeschaltet werden. |
-| REL-004 | Ersten Pilot auf eine Strategie, ein Symbol und eine eigene absolute Obergrenze begrenzen. | Eine zweite Strategie oder eine Budgeterhöhung verlangt eine neue begründete Freigabe und aktuelle Risikovorschau. |
-| REL-005 | Produktive Parameter, Signalregeln und risikorelevante Softwareänderungen auf betroffene Freigaben prüfen. | Eine geänderte Regelversion erbt keine Genehmigung. Beim Rückwechsel werden offene Orders nicht erneut ausgesendet. |
+| REL-004 | Die Schutzdeckung je Bot und Handelspaar überwachen. | Bei fehlender Deckung entstehen getrennte Schutzaufträge und eine Einstiegssperre. |
+| REL-005 | Bei Strategieänderungen bestehende Bestände und offene Aufträge berücksichtigen. | Änderungen an Paar oder Strategie werden bei offenen Positionen abgewiesen. |
 
 <a id="web"></a>
 
@@ -457,7 +456,7 @@ Die folgenden Ansichten sind im vollständigen Produkt über stabile URLs erreic
 
 | Route | Inhalte und Aktionen |
 |---|---|
-| /dashboard | Vermögen, Einzahlung, Nettoergebnis, Drawdown, gebundene Mittel, Reserve, Risikoauslastung, aktuelle Marktphase, Datenalter, Störungen und Not-Aus |
+| /dashboard | Vermögen, Verlauf mit vertikaler Linie und Zeit und USDT-Wert am nächsten Messpunkt, Nettoergebnis, Drawdown, gebundene Mittel, Reserve, Risikoauslastung, aktuelle Marktphase, Datenalter, Störungen und Not-Aus |
 | /portfolio | Positionen und Anschaffungskosten, freie und gesperrte Beträge, Gruppenzuordnung, Kapitalflüsse und Konzentration |
 | /bots und /bots/{id} | Instanzen, Status, Konfiguration, letzte Signale, Ablehnungen, aktueller Bestand und Lebenszyklusaktionen |
 | /master | Marktphasen, Faktoren, Zielverteilung, Verrechnung, Konflikte, Historie und Vorschau |
@@ -466,7 +465,7 @@ Die folgenden Ansichten sind im vollständigen Produkt über stabile URLs erreic
 | /sources und /news | Quellentest, Abrufzustand, Meldungen, Originalbelege, Filter, Korrekturen und Duplikate |
 | /intelligence | Zeitachse der Ereignisse, Zuordnungen, Qualität, Gegenbelege und offene Bewertungen |
 | /research | Hypothesen, Vergleichsläufe, Rechenbudget, Varianten und verworfene Ergebnisse |
-| /backtesting und /paper-trading | Laufassistent, Datensätze, Kostenannahmen, Fortschritt, Abbruch, neue Sitzung und Vergleiche |
+| /backtesting | Datensätze, Kostenannahmen, Fortschritt, Abbruch und Vergleiche |
 | /approvals | Konkrete Entscheidungen, Auswirkungen, Ablauf, Nachweise, Freigabe und Ablehnung |
 | /orders und /orders/{id} | Aufträge, Historie, Fills, Gebühren, Storno, Risikoprüfung und vollständige Herkunft |
 | /ledger und /reconciliation | Buchungen, Einzahlungen, externe Vorgänge, Abgleich, Differenzen und dokumentierte Korrekturen |
@@ -474,7 +473,7 @@ Die folgenden Ansichten sind im vollständigen Produkt über stabile URLs erreic
 | /models | Provider, Modellprofile, Prompts, Tests, Kosten, Laufzeiten, Qualität und Datenfreigaben |
 | /alerts und /audit | Alarmverlauf, Quittierung, Änderungsverlauf, Filter und Detailansicht |
 | /operations | Streams, Worker, Warteschlangen, API-Nutzung, Speicher, Backup, Wiederherstellung und externe Überwachung |
-| /settings | Benutzer, MFA, Rollen, Börsenkonten, Secret-Referenzen, Zeitzone, Berichtswährung und Alarmkanäle |
+| /settings | Testnet oder Livenet, persönliche Anzeigezeitzone mit Sommerzeit, Benutzer, MFA, Rollen, Börsenkonten und Alarmkanäle |
 
 ### 11.2 Bedien- und Darstellungsregeln
 
@@ -524,7 +523,8 @@ Präfix `/api/v1`. Für Auflistungen gelten einheitliche Zeit-, Umgebungs- und K
 | GET und POST /strategies, /risk-groups, /sources, /models | Katalog und Entwürfe, Änderung über PATCH der Ressource |
 | POST /sources/{id}/test, /models/{id}/test | Berechtigungs- und Funktionstest ohne Secret-Ausgabe |
 | GET /news, /events, /hypotheses, /model-runs | Herkunft, Bewertungen und Kosten |
-| POST /hypotheses, /backtests, /paper-sessions | Hypothese, historischen Lauf oder virtuelle Sitzung erstellen |
+| POST /hypotheses, /backtests | Hypothese oder historischen Lauf erstellen |
+| POST /settings/mode, /settings/timezone | Globale Umgebung und persönliche Zeitzone getrennt wählen |
 | GET /jobs/{id}, POST /jobs/{id}/cancel | Fortschritt und kontrollierter Abbruch |
 | GET /approvals, POST /approvals/{id}/decision | Befristete Entscheidung zu einer bestimmten Version |
 | GET /orders, /orders/{id}, /fills, /ledger | Ausschliesslich lesender Zugriff auf Handelshistorie |
@@ -545,8 +545,8 @@ Das Beispiel dokumentiert einen simulierten Auftrag vor der Risikoprüfung. Es i
   "schema_version": 1,
   "correlation_id": "cycle-000041",
   "occurred_at": "2027-01-01T10:00:01Z",
-  "environment": "PAPER",
-  "account_id": "paper-01",
+  "environment": "TESTNET",
+  "account_id": "testnet-01",
   "payload": {
     "intent_id": "intent-000012",
     "symbol": "ASSETQUOTE",
@@ -598,7 +598,7 @@ Weitere interne Ereignisse umfassen `market.candle.closed`, `news.event.revised`
 
 | ID | Anforderung | Abnahmekriterium |
 |---|---|---|
-| OPS-001 | Versionierte Docker-Compose-Konfiguration, Beispielumgebung ohne Geheimnisse, Healthchecks, persistente Volumes und reproduzierbare Builds liefern. | Ein Neuaufbau auf leerer Ubuntu-VM startet die dokumentierte PAPER-Demo ohne private API-Schlüssel. |
+| OPS-001 | Versionierte Docker-Compose-Konfiguration, Beispielumgebung ohne Geheimnisse, Healthchecks, persistente Volumes und reproduzierbare Builds liefern. | Ein Neuaufbau auf leerer Ubuntu-VM startet die Anwendung im Testnet ohne private API-Schlüssel. |
 | OPS-002 | Alembic-Migrationen einmalig und kontrolliert ausführen. Vor risikoreichen Änderungen Backup, Sperre und Wiederherstellungsweg nachweisen. | Bei fehlgeschlagener Migration startet kein Sender gegen ein inkompatibles Schema. |
 | OPS-003 | Konfiguration, Datenbank und notwendige Versionsartefakte verschlüsselt ausserhalb der VM sichern. Secret-Wiederherstellung separat dokumentieren. | Isolierter Restore rekonstruiert Journal, offene Verpflichtungen und Sperren. Netzwerkzugriff zur Livebörse ist im Test deaktiviert. |
 | OPS-004 | Nach Wiederherstellung zuerst Kontostand, externe Orders und Ausführungen abgleichen. Unklare Outbox-Einträge gesondert behandeln. | Der Restore eines Stands vor einer realen Ausführung sendet die alte Absicht nicht erneut. |
@@ -607,7 +607,7 @@ Weitere interne Ereignisse umfassen `market.candle.closed`, `news.event.revised`
 | OPS-007 | Einen unabhängigen Heartbeat-Empfänger ausserhalb der VM einrichten. | Ein vollständiger VM-Stopp erzeugt auch bei ausgefallenem internem Watchdog einen externen Alarm. |
 | OPS-008 | Datenaufbewahrung je Kategorie und Lizenz konfigurieren. Löschläufe protokollieren und vorab im Vorschaumodus ausführen. | Abgelaufene Rohtexte werden entfernt. Finanzbuchungen, offene Prüfbelege und referenzierte Nachweise werden gemäss festgelegtem Schutzprofil behandelt. |
 | OPS-009 | Schwere Forschungsjobs mit getrennten Ressourcenlimits und Warteschlangen betreiben. | Bei ausgelastetem Labor bleiben Abgleich, Risiko und Schutzüberwachung innerhalb der Zielwerte. |
-| OPS-010 | Ein Betriebsbuch für Installation, Upgrade, Rückkehr zur Vorversion, Börsenausfall, kompromittierte Zugänge, offene Differenzen und Datenwiederherstellung liefern. | Eine zweite Testinstallation lässt sich anhand der Anleitung wiederherstellen und in PAPER betreiben. |
+| OPS-010 | Ein Betriebsbuch für Installation, Upgrade, Rückkehr zur Vorversion, Börsenausfall, kompromittierte Zugänge, offene Differenzen und Datenwiederherstellung liefern. | Eine zweite Testinstallation lässt sich anhand der Anleitung wiederherstellen und in TESTNET betreiben. |
 
 ### 13.3 Messbare Zielwerte
 
@@ -623,7 +623,7 @@ Referenzlast für die Abnahme ist eine VM mit 8 vCPU, 16 GB RAM und SSD, 20 Mär
 | NFR-004 | Im Normalbetrieb alle 60 Sekunden einen Kontenabgleich anstossen. Bei fehlendem erfolgreichen Abgleich nach 120 Sekunden neue Risiken sperren. | Eine unterbrochene Abfrage führt innerhalb der festgelegten Frist zu einer sichtbaren Sperre. |
 | NFR-005 | Interne kritische Alarme spätestens 30 Sekunden nach Erkennung an den konfigurierten Kanal übergeben. Externe Ausfälle innerhalb von 120 Sekunden erkennen. | Zeitmessung endet beim bestätigten Versandversuch. Kanalfehler erscheinen im alternativen Überwachungsweg. |
 | NFR-006 | Für die Betriebsdaten maximal fünf Minuten Wiederherstellungslücke und maximal 60 Minuten bis zum wiederhergestellten gesperrten System vorsehen. | Ein protokollierter Restore misst beide Werte. Der Livehandel bleibt bis zur Klärung sämtlicher Differenzen gesperrt. |
-| NFR-007 | Mindestens 72 Stunden stabilen Paper-Dauerbetrieb einschliesslich Verbindungswechseln nachweisen. | Keine doppelten Buchungen, unbemerkten Lücken, verlorenen Sperren oder unkontrolliert wachsenden Warteschlangen. |
+| NFR-007 | Mindestens 72 Stunden stabilen Testnet-Dauerbetrieb einschliesslich Verbindungswechseln nachweisen. | Keine doppelten Buchungen, unbemerkten Lücken, verlorenen Sperren oder unkontrolliert wachsenden Warteschlangen. |
 
 <a id="abnahme"></a>
 
@@ -635,7 +635,7 @@ Alle Szenarien laufen zunächst gegen Simulatoren oder isolierte Testzugänge. F
 
 | Test | Ausgangslage und Aktion | Erwarteter Nachweis | Bezug |
 |---|---|---|---|
-| AT-01 | Frische Installation ohne Schlüssel, PAPER-Bot anlegen und starten | Nur virtuelle Buchungen, keine privaten Liveanfragen | MOD-001, OPS-001 |
+| AT-01 | Testnet-Bot mit lokaler Börsengegenstelle starten | Testbuchungen im Testnet, keine privaten Liveanfragen | MOD-001, OPS-001 |
 | AT-02 | Einzahlung 5’000 auf 10’000 bei Limit 8’000 während Sperre doppelt zustellen | Endwert 15’000, Limit 8’000, Handelsergebnis null, Sperre aktiv | PF-001, PF-002, RSK-007 |
 | AT-03 | Kaufwunsch 600 und Verkaufswunsch 250 bei Asset-Restlimit 200 | Interner Übertrag 250, externe Verpflichtung höchstens 200, keine Doppelgebühren | PF-007, FIN-004 |
 | AT-04 | Zwei Worker beanspruchen gleichzeitig je 80 aus verfügbaren 100 | Gesamtreservierung höchstens 100, beide Entscheidungen nachvollziehbar | RSK-002, ARC-003 |
@@ -651,10 +651,10 @@ Alle Szenarien laufen zunächst gegen Simulatoren oder isolierte Testzugänge. F
 | AT-14 | Backup vor einem Fill einspielen und simulierte Börsenhistorie nachladen | Fehlender Fill einmal ergänzt, kein zweiter Kauf, Freigabe erst nach Abgleich | OPS-003, OPS-004, REC-002 |
 | AT-15 | VM stoppen, unabhängigen Alarm prüfen und isoliert wiederherstellen | Zeiten für Alarm und Restore dokumentiert, kein aktiver Live-Sender im Restore-Test | OPS-007, NFR-005, NFR-006 |
 | AT-16 | Historische Nachricht nach Testbeginn korrigieren und Test wiederholen | Älterer Lauf bleibt reproduzierbar, Korrektur wirkt erst ab Verfügbarkeit | NEWS-004, SIM-002, SIM-003 |
-| AT-17 | Erfolgversprechende, aber unzureichend getestete Strategie als Livebot aktivieren | Aktivierung blockiert, fehlende Mindestnachweise werden genannt | REL-001, REL-002 |
+| AT-17 | Wechsel zum Livenet ohne aktuelle MFA anfordern | Wechsel blockiert, Testnet bleibt aktiv | MOD-003, REL-001 |
 | AT-18 | Drittasset-Gebühr, interne Umbuchung und Teilfüllung gemeinsam importieren | Alle Mengen je Asset stimmen, interner Umsatz und Gebühren werden nicht doppelt gezählt | PF-009, FIN-002, FIN-004 |
 | AT-19 | Leser ruft Schreib-API auf, Operator versucht eine Limiterhöhung | Beide Aktionen abgelehnt und im Audit sichtbar | ARC-001, SEC-008 |
-| AT-20 | Testnet wird zurückgesetzt, parallel läuft ein PAPER-Konto | Neue Testnet-Sitzung, unverändertes Paper-Journal und keine Livebuchung | MOD-002, REC-005 |
+| AT-20 | Testnet wird zurückgesetzt | Neue Testnet-Sitzung, unverändertes bisheriges Journal und keine Livebuchung | MOD-002, REC-005 |
 | AT-21 | Filteränderung zwischen Genehmigung und Versand, neuer Mindestwert über Restbudget | Auftrag verfällt ohne Aufrundung, Ursache in Orderansicht sichtbar | MKT-001, RSK-004 |
 | AT-22 | Zwei Sender starten gleichzeitig, alter Sender verliert die Zuständigkeit | Genau ein aktiver Sender, ungeklärte Aufträge werden vor Übernahme geprüft | ARC-004, EXE-003 |
 | AT-23 | Historischen Lauf mit und ohne Nachrichtenfilter vergleichen | Gleiche Zahlungsströme, Kosten und Unterschiede nachvollziehbar, kein automatischer Produktivwechsel | SIM-007, LAB-004 |
@@ -669,16 +669,14 @@ Alle Szenarien laufen zunächst gegen Simulatoren oder isolierte Testzugänge. F
 | C · Börsenadapter | Testnet, Storno, Schutzaufträge, Abgleich und Fehlerbehandlung | Technische Vertragstests sowie AT-08, AT-12, AT-20 bis AT-22 bestanden |
 | D · Vollständiges Labor | Alle Vorlagen, News, Quality Bot, beide Modelladapter, Backtests, Kosten und Freigaben | AT-09 bis AT-11, AT-16, AT-17 und AT-23 bestanden |
 | E · Betriebsreife | Alle Ansichten, Monitoring, Sicherheit, Backup, Lasttest, Wiederherstellung und Betriebsbuch | Alle Anforderungen einzeln abgenommen, alle 24 Szenarien ausgeführt und bestanden |
-| F · Begrenzter Pilot | Separate Eigentümerentscheidung mit festgelegtem Konto, Budget, Paar, Strategie, Laufzeit und Abbruchgrenzen | Freigabeprotokoll liegt vor. Eine Erweiterung ist eine eigene Entscheidung |
 
-**Planungsannahme aus dem Konzept.** Die dort geschätzten 11–17 Entwicklungswochen beziehen sich auf einen technisch prüfbaren Pilotumfang. Der vollständige Katalog mit neun Vorlagen, allen Ansichten und den Betriebsnachweisen ist separat zu schätzen. Für laufende Simulation sind zunächst 6–12 Wochen vorgesehen. Die notwendige Stichprobengrösse und beobachteten Marktphasen können eine längere Laufzeit erfordern.
 
 ### 14.3 Definition of Done
 
 - [ ] Für jede Anforderungs-ID sind Implementierung, verantwortlicher Test, Ergebnis und Beleg dokumentiert.
 - [ ] Unit-, Integrations-, Vertrags-, UI-, Last- und Wiederherstellungstests sind ausgeführt. CI nutzt keine produktiven Schlüssel.
 - [ ] Keine offene Abweichung mit möglicher Doppelorder, ungedeckter Position, Limitumgehung, falschem Saldo oder unbefugtem Zugriff.
-- [ ] Installation, Konfiguration, Seed-Daten für PAPER, Migration, Upgrade und Rückkehr zur Vorversion sind reproduzierbar.
+- [ ] Installation, Konfiguration und Betrieb mit frischem Datenvolume sind reproduzierbar.
 - [ ] OpenAPI-Vertrag, Ereigniskatalog, Datenmodell, Betriebsbuch, Alarmierungsplan und Anleitungen für Eigentümer sind ausgeliefert.
 - [ ] Für jede produktive Strategie liegen belastbare Prüf- und Kostenvergleiche vor. Die Softwareabnahme alleine schaltet kein Echtgeld frei.
 
@@ -696,7 +694,7 @@ Alle Szenarien laufen zunächst gegen Simulatoren oder isolierte Testzugänge. F
 | Datenqualität und Ausführung | Keine pauschale Freigabe | Maximales Kursalter, Spread, Preisabweichung, gültige Fristen und Mengentoleranzen je Markt |
 | KI, Nachrichtenquellen und Kosten | Externe Übertragung und kostenpflichtige Aufrufe deaktiviert | Anbieterrechte, Datenklassen, Providerliste, Preisprofile und Kostenobergrenzen |
 | Validierung | Keine freigegebene Strategie | Mindestzahl unabhängiger Entscheidungen, Marktphasen, Testdauer und messbare Erfolgskriterien |
-| Betrieb und Notfall | Pilot gesperrt | Alarmziel, Rufbereitschaft, Wiederanlaufplan, Aufbewahrung, Backup und geprüfter Notzugang |
+| Betrieb und Notfall | Echtbetrieb ausstehend | Alarmziel, Rufbereitschaft, Wiederanlaufplan, Aufbewahrung, Backup und geprüfter Notzugang |
 
 ### 15.2 Technische Referenzen
 

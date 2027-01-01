@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block actions %}
-    {% if u.role!="reader" %}
+    {% if u.role=="owner" %}
         {{ open('+ Neuer Eintrag', 'create', 'primary') }}
     {% endif %}
 {% endblock %}

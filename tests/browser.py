@@ -11,7 +11,7 @@ import zxingcpp
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-folder = Path(".secrets/tpe2e28")
+folder = Path(".secrets/tpe2e29")
 credentials = folder / "browser"
 url = "http://127.0.0.1:18444"
 out = Path("test-results")
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
                 "docker",
                 "compose",
                 "-p",
-                "tpe2e28",
+                "tpe2e29",
                 "exec",
                 "-T",
                 "db",
@@ -51,7 +51,7 @@ with sync_playwright() as pw:
                 "-U",
                 "postgres",
                 "-d",
-                "paper",
+                "testnet",
                 "-v",
                 "ON_ERROR_STOP=1",
                 "-c",
@@ -71,6 +71,24 @@ with sync_playwright() as pw:
     def fill(name, v):
         page.locator(f'[name="{name}"]:visible').first.fill(v)
 
+    subprocess.run(
+        [
+            "docker",
+            "compose",
+            "-p",
+            "tpe2e29",
+            "run",
+            "--no-deps",
+            "--rm",
+            "-e",
+            "ISOLATED=1",
+            "migrate",
+            "python",
+            "-m",
+            "tests.browser_data",
+        ],
+        check=True,
+    )
     goto("login")
     assert page.locator("link[rel=icon]").get_attribute("href") == "/static/favicon.svg"
     first = page.locator("[data-op=setup]").count()
@@ -89,6 +107,7 @@ with sync_playwright() as pw:
         assert seed == page.locator("#key").text_content()
         credentials.write_text(json.dumps([password, seed]))
     else:
+        age_test_mfa()
         password, seed = json.loads(credentials.read_text())
         fill("name", "Browser")
     fill("password", password)
@@ -106,7 +125,7 @@ with sync_playwright() as pw:
     click("Seitenleiste ausklappen")
     goto("settings?tab=connections")
     assert page.locator("details[open] .sidebar-link-active").count() == 1
-    assert page.locator(".tabs a").count() == 5
+    assert page.locator(".tabs a").count() == 6
     click("Benutzermenü öffnen")
     page.locator("[data-theme-choice=dark]").click()
     page.reload()
@@ -186,22 +205,32 @@ with sync_playwright() as pw:
         click("Bestätigen")
     toast.filter(has_text="Verbindung entfernt").wait_for()
     goto("settings")
-    click("Pilot konfigurieren")
-    assert page.locator("dialog[open] [name=account]").input_value().startswith("testnet-")
-    page.locator("dialog[open] [name=mode]").select_option("LIVE")
-    assert page.locator("dialog[open] [name='criteria.min_days']").is_visible()
-    assert page.locator("dialog[open] .primary").is_disabled()
-    page.keyboard.press("Escape")
-    goto("paper-trading")
-    click("Neue Sitzung")
+    assert page.get_by_role("switch").get_attribute("aria-checked") == "false"
+    goto("settings?tab=timezone")
+    page.locator("[name=timezone]").select_option("Europe/Zurich")
     with page.expect_navigation():
-        click("Bestätigen")
-    click("Demo laden")
-    with page.expect_navigation():
-        click("Bestätigen")
-    page.wait_for_timeout(4500)
+        click("Zeitzone speichern")
+    assert page.locator("body").get_attribute("data-timezone") == "Europe/Zurich"
+    assert page.evaluate("deskTime.utc('2026-07-01T12:00')") == "2026-07-01T10:00:00.000Z"
+    assert page.evaluate("deskTime.utc('2026-01-01T12:00')") == "2026-01-01T11:00:00.000Z"
     goto("dashboard")
-    assert "10’" in page.locator("main").inner_text(), page.locator("main").inner_text()[:400]
+    chart = page.locator(".line-art")
+    chart.hover(position=dict(x=2, y=50))
+    chart.locator(".cursor-line").wait_for()
+    assert "9’876.00 USDT" in chart.locator(".chart-tip").inner_text()
+    page.evaluate(
+        "document.querySelector('main').replaceWith(document.querySelector('main').cloneNode(true))"
+    )
+    chart.hover(position=dict(x=chart.bounding_box()["width"] - 1, y=70))
+    assert "10’000.00 USDT" in chart.locator(".chart-tip").inner_text()
+    chart.press("End")
+    assert "10’000.00 USDT" in chart.locator(".chart-tip").inner_text()
+    chart.press("Home")
+    chart.press("ArrowRight")
+    assert "10’200.00 USDT" in chart.locator(".chart-tip").inner_text()
+    page.screenshot(path=out / "chart.png")
+    page.mouse.move(1, 1)
+    chart.locator(".cursor-line").wait_for(state="hidden")
     page.set_viewport_size(dict(width=2300, height=1080))
     goto("models")
     assert page.url.endswith("/settings?tab=models")
@@ -296,9 +325,9 @@ with sync_playwright() as pw:
         if width == 360:
             click("Menü")
         pages = page.locator("#sidebar-navigation a").evaluate_all("els=>els.map(e=>e.getAttribute('href'))")
-        assert "/models" not in pages and len(pages) == 21
+        assert "/models" not in pages and len(pages) == 20
         for path in pages + [
-            "/settings?tab=" + t for t in ("security", "models", "emergency", "connections")
+            "/settings?tab=" + t for t in ("security", "models", "emergency", "timezone", "connections")
         ]:
             goto(path[1:])
             assert page.locator("h1").count() == 1, path
@@ -320,18 +349,12 @@ with sync_playwright() as pw:
         assert page.locator("#user-menu").is_visible()
         page.screenshot(path=out / f"account-{width}.png")
         page.keyboard.press("Escape")
-        page.get_by_role("switch").click()
-        click("Bestätigen")
-        error = page.locator(".toast-error").filter(has_text="Freigabe fehlt")
-        error.wait_for()
-        assert error.locator(".toast-title").inner_text() == "Fehler"
-        assert error.locator(".toast-icon").inner_text() == "!"
-        bounds = error.bounding_box()
-        assert bounds["width"] == min(416, width - 32)
-        assert width - bounds["x"] - bounds["width"] == (16 if width == 360 else 20)
-        error.get_by_role("button", name="Benachrichtigung schliessen").click()
-        error.wait_for(state="detached", timeout=1000)
-        assert page.locator("header .badge").inner_text() == "PAPER"
+        for target in ("LIVE", "TESTNET"):
+            page.get_by_role("switch").click()
+            with page.expect_navigation():
+                click("Bestätigen")
+            assert page.locator("header .badge").inner_text() == target
+            assert page.locator(".state").inner_text() != "READY"
         goto("bots")
         click("+ Bot erstellen")
         close = page.locator("dialog[open] .modal-close")
@@ -370,13 +393,14 @@ with sync_playwright() as pw:
     assert page.locator("tbody tr").count() == 2
     with page.expect_navigation():
         click("■ Not-Aus")
-    assert page.locator(".state").inner_text() == "PAUSED"
+    assert page.locator(".state").inner_text() == "BLOCKED"
     goto("settings?tab=emergency")
     click("Wiederanlauf")
     fill("reason", "Test abgeschlossen")
-    with page.expect_navigation():
+    with page.expect_response(lambda r: r.url.endswith("/safety/resume")) as denied:
         click("Bestätigen")
-    assert page.locator(".state").inner_text() == "READY"
+    assert denied.value.status == 409
+    page.keyboard.press("Escape")
     goto("settings?tab=security")
     age_test_mfa()
     page.locator(".row-toggle").first.click()
@@ -419,7 +443,8 @@ with sync_playwright() as pw:
                 connection_cycle=True,
                 isolated_connection_check=True,
                 ollama_connection=True,
-                settings_tabs=["mode", "connections", "models", "security", "emergency"],
+                chart_cursor=True,
+                settings_tabs=["mode", "timezone", "connections", "models", "security", "emergency"],
                 modal_close_centered=True,
                 mfa_step_up=True,
                 device_change=True,

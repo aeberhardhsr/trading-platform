@@ -6,6 +6,14 @@ from pydantic import AwareDatetime, Field, model_validator
 from app.core.domain import Strict
 
 
+class ModeSelection(Strict):
+    mode: Literal["TESTNET", "LIVE"]
+
+
+class TimezoneSelection(Strict):
+    timezone: str = Field(min_length=1, max_length=128, description="IANA-Zeitzone, z. B. Europe/Zurich")
+
+
 class Intent(Strict):
     intent_id: str
     symbol: str
@@ -25,7 +33,7 @@ class Event(Strict):
     schema_version: Literal[1]
     correlation_id: str
     occurred_at: AwareDatetime
-    environment: Literal["BACKTEST", "PAPER", "TESTNET", "LIVE"]
+    environment: Literal["BACKTEST", "TESTNET", "LIVE"]
     account_id: str
     payload: dict
 

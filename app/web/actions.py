@@ -18,10 +18,9 @@ from app.core.db import (
     uid,
 )
 from app.core.domain import TEMPLATES, Bot, Group, Params, group_limit
-from app.modules.operations.demo import seed
-from app.modules.operations.release import build_identity, checks, new_run
+from app.modules.operations.release import build_identity, checks
 from app.modules.research.research import CATEGORIES, TASKS, Profile, Source
-from app.modules.trading.book import book, cancel_entries, invalidate, pause, pending, permit, snapshot, state
+from app.modules.trading.book import cancel_entries, invalidate, pause, pending, permit, snapshot, state
 
 RESOURCES = ["bots", "risk-groups", "strategies", "sources", "models", "hypotheses"]
 OPERATIONS = [
@@ -37,19 +36,13 @@ OPERATIONS = [
 def permission(c, a, user, path, data):
     parts = path.split("/")
     op = parts[0]
-    operator = (
-        path in OPERATIONS
-        or op == "alerts"
-        or (op in ("orders", "jobs") and parts[-1] == "cancel")
-        or (op in ("bots", "strategies", "sources") and a["mode"] == "PAPER")
-    )
+    operator = path in OPERATIONS or op == "alerts" or (op in ("orders", "jobs") and parts[-1] == "cancel")
     allowed = user["role"] == "owner" or (user["role"] == "operator" and operator)
     require(allowed, "Berechtigung fehlt", 403)
     # Reading a preview and ordinary research work cannot activate trading.
     routine = (
         op in {"events", "news", "models"}
-        or (a["mode"] == "PAPER" and parts[-1] == "analyse" and op in ("hypotheses", "reports", "backtests"))
-        or path in {"demo", "paper-sessions", "settings/pilot-preview", "safety/reduce-preview"}
+        or path in {"safety/reduce-preview"}
         or (path == "policy" and data.get("preview") is True)
         or (op == "risk-groups" and parts[-1] == "preview")
     )
@@ -65,7 +58,7 @@ def validate(c, a, kind, data, i):
             g and b.symbol in g["body"]["symbols"] and b.strategy in g["body"]["strategies"],
             "Unzulässige Gruppe, Strategie oder Paar",
         )
-        require(a["mode"] == "PAPER" or b.profile != "LAB", "Laborprofil gesperrt")
+        require(b.profile != "LAB", "Laborprofil gesperrt")
         return b.model_dump()
     if kind == "risk-groups":
         group = Group(**data)
@@ -113,38 +106,13 @@ def action(c, a, user, path, data, method):
     kind = parts[0]
     key = parts[1] if len(parts) > 1 else ""
     sub = parts[2] if len(parts) > 2 else None
-    if path in ("paper-cloud/grant", "paper-cloud/revoke"):
-        from app.modules.research.paper_cloud import decide
-
-        return decide(c, a, user, key, data)
-    if path in ("settings/pilot-preview", "settings/pilot-approve"):
-        from app.modules.operations.pilot import approve, stage
-
-        require(a["mode"] == "PAPER", "Zum Einrichten in PAPER wechseln")
-        return (stage if path.endswith("preview") else approve)(user, data)
     if kind == "events" and sub == "evaluate":
         from app.modules.research.quality import evaluate
 
         return evaluate(c, a, key, data, user["name"])
-    if sub == "analyse" and kind in ("hypotheses", "backtests", "reports"):
-        from app.modules.research.paper_models import enqueue
-
-        require(
-            a["mode"] == "PAPER" and set(data) == {"profile"} and isinstance(data["profile"], str),
-            "Nur ein PAPER-Modellprofil angeben",
-        )
-        return enqueue(c, a, kind, key, data["profile"])
     if kind == "news" and sub == "analyse":
         from app.modules.research.quality import analyse
 
-        if a["mode"] == "PAPER":
-            require(
-                set(data) <= {"profile", "counter"}
-                and isinstance(data.get("profile"), str)
-                and isinstance(data.get("counter", ""), str),
-                "Ungültige Analyseanforderung",
-            )
-            return analyse(c, a, key, data["profile"], data.get("counter") or None)
         return analyse(c, a, key, data["profile"])
     if path == "fx":
         from app.modules.portfolio.analytics import rate
@@ -158,21 +126,6 @@ def action(c, a, user, path, data, method):
         from app.modules.research.review import propose
 
         return propose(c, a, data)
-    if path == "demo":
-        return {"id": seed(c)["id"]}
-    if path == "paper-sessions":
-        require(a["mode"] == "PAPER", "PAPER erforderlich")
-        a = new_run(c, a, "Neue Simulation")
-        amount = dec(data["amount"])
-        require(amount >= 0, "Startkapital ungültig")
-        if amount:
-            book(c, a, uid(), "USDT", amount, "flow", other="external")
-        return {"id": a["id"]}
-    if path == "deposit":
-        require(a["mode"] == "PAPER" and dec(data["amount"]) > 0, "Nur virtuelle Einzahlung")
-        return {
-            "booked": book(c, a, data["reference"], "USDT", dec(data["amount"]), "flow", other="external")
-        }
     if path == "safety/pause":
         pause(c, a, "Manueller Stopp")
     elif path == "safety/resume":
@@ -184,14 +137,11 @@ def action(c, a, user, path, data, method):
             "Behebung oder Abgleich fehlt",
             409,
         )
-        require(not checks(dict(a, hard=False), now()), "Pilotnachweise fehlen")
-        if a["mode"] != "PAPER":
-            from app.modules.trading.protection import uncovered
+        from app.modules.trading.protection import gaps
 
-            require(
-                uncovered(snapshot(c, a), a["policy"]["bot"], a["policy"]["symbol"]) <= 0,
-                "Schutzdeckung fehlt",
-            )
+        errors = checks(dict(a, hard=False), now())
+        require(not errors, ", ".join(errors), 409)
+        require(not gaps(snapshot(c, a)), "Schutzdeckung fehlt", 409)
         state(c, a, "READY", data["reason"])
         sql(c, "update accounts set enabled=true where current_run")
     elif path == "safety/cancel-entries":
@@ -248,8 +198,8 @@ def action(c, a, user, path, data, method):
         return {"jobs": cancel_entries(c, a, key)}
     elif path == "policy":
         require(
-            a["mode"] == "PAPER" and data.get("version") == a["version"],
-            "Versionskonflikt oder Liveprofil",
+            data.get("version") == a["version"],
+            "Versionskonflikt",
             409,
         )
         policy = a["policy"].copy()
@@ -259,18 +209,16 @@ def action(c, a, user, path, data, method):
         for k in ("cap", "reserve", "loss", "asset", "cluster", "buffer", "drawdown"):
             if k in data:
                 require(
-                    dec(data[k]) >= 0 and (k not in ("loss", "drawdown") or dec(data[k]) > 0),
+                    dec(data[k]) >= 0 and (k != "drawdown" or dec(data[k]) < 1),
                     "Grenzwert ungültig",
                 )
                 policy[k] = data[k]
-        if data.get("preview"):
+        if data.get("preview") is True:
             return snapshot(c, a, policy)
         invalidate(c, a, "Limitänderung")
         sql(c, "update accounts set policy=:p,version=version+1 where current_run", p=enc(policy))
         event(c, a, "policy.changed", dict(before=a["policy"], after=policy))
     elif kind in RESOURCES or kind in ("alerts", "approvals"):
-        if a["mode"] != "PAPER" and kind in ("bots", "risk-groups") and sub != "actions":
-            raise Problem("Pilotprofil nur über neue Freigabe ändern", 409)
         old = doc(c, a, kind, key) if key else {}
         require(not key or old, "Eintrag fehlt", 404)
         if kind == "alerts" and sub == "resolve":
@@ -297,16 +245,13 @@ def action(c, a, user, path, data, method):
                 c, a, kind, key, proposal, "ACCEPTED" if data["approve"] else "REJECTED", old["version"]
             )
         if sub == "test" and kind in ("sources", "models"):
-            if kind == "models" and a["mode"] == "PAPER":
-                require(old, "Modellprofil fehlt")
-                return {"id": job(c, a, "model", dict(id=key, test=True, version=old["version"]))}
             return {"id": job(c, a, "feed" if kind == "sources" else "model", dict(id=key, test=True))}
         if sub == "actions" and kind == "bots":
             op = data["action"]
             if op == "rollback":
                 require(
-                    a["mode"] == "PAPER" and old["state"] in ("PAUSED", "DRAFT"),
-                    "Rückkehr nur im pausierten PAPER-Entwurf",
+                    old["state"] in ("PAUSED", "DRAFT"),
+                    "Rückkehr nur bei pausiertem Bot oder Entwurf",
                     409,
                 )
                 require(
@@ -340,7 +285,6 @@ def action(c, a, user, path, data, method):
                 )
                 return restored
             if op == "clone":
-                require(a["mode"] == "PAPER", "Pilot auf eine Instanz begrenzt")
                 body = Bot(**dict(old["body"], name=data["name"])).model_dump()
                 return put(c, a, kind, uid(), body, "DRAFT")
             allowed = {
@@ -360,8 +304,6 @@ def action(c, a, user, path, data, method):
                 )
             if op == "start":
                 permit(a, now())
-                if a["mode"] != "PAPER":
-                    require(a["policy"].get("bot") == key, "Keine Pilotfreigabe")
             else:
                 invalidate(c, a, "Bot angehalten", key)
             return put(
@@ -389,7 +331,6 @@ def action(c, a, user, path, data, method):
                 require(
                     old["state"] in ("DRAFT", "PAUSED") and status == old["state"], "Bot zuerst pausieren"
                 )
-                require(a["mode"] == "PAPER", "Geänderte Pilotregeln benötigen eine neue Pilotfreigabe", 409)
                 positions = snapshot(c, a)
                 require(
                     not any(key in order["plan"]["parts"] for order in positions["orders"]),
@@ -454,7 +395,6 @@ def action(c, a, user, path, data, method):
                 old
                 and any(
                     r["body"].get("test")
-                    and (a["mode"] != "PAPER" or r["body"].get("contract") == "paper-v1")
                     and r["body"]["profile"]["id"] == key
                     and r["body"]["profile"]["body"] == json.loads(enc(obj))
                     for r in docs(c, a, "model-runs")

@@ -10,14 +10,12 @@ def upgrade():
  create index event_time on events(aid,created desc);
  create index ledger_time on ledger(aid,created desc);
  create index events_scope on events(aid,seq desc);
- create table pilot_drafts(id text primary key, digest text, mode text, created timestamptz default now(), body jsonb, actor text);
- grant select,insert on pilot_drafts to web;
  create function enforce_doc_role() returns trigger language plpgsql as $$
  begin
  if current_user='postgres' then return new; end if;
  if tg_op='UPDATE' and (new.kind<>old.kind or new.aid<>old.aid or new.id<>old.id) then raise exception 'immutable identity';end if;
  if new.kind='alerts'
- or current_user='web' and new.kind in ('risk-groups','bots','strategies','sources','hypotheses','models','demo','approvals','events','releases','review','labels')
+ or current_user='web' and new.kind in ('risk-groups','bots','strategies','sources','hypotheses','models','approvals','events','review','labels')
  or current_user='portfolio' and new.kind in ('targets','bots','phase')
  or current_user='risk' and new.kind in ('performance','protections')
  or current_user='execution' and new.kind in ('performance','reconciliation','protections','shadow')
@@ -33,9 +31,9 @@ def upgrade():
  if current_user='postgres' then return new;end if;
  if tg_op='INSERT' then
  if new.task='notify' or
- current_user='web' and new.task in ('model','replay','sync','cancel','feed','risk','article','cycle') or
+ current_user='web' and new.task in ('model','replay','sync','cancel','feed','risk','article') or
  current_user='market' and new.task='cycle' or current_user='portfolio' and new.task='risk' or
- current_user='execution' and new.task='protect' or current_user='scheduler' and new.task in ('feed','replay','model') then return new;
+ current_user in ('execution','risk') and new.task='protect' or current_user='scheduler' and new.task in ('feed','replay','model') then return new;
  end if;
  elsif new.task=old.task and new.body=old.body and new.aid=old.aid and new.id=old.id and (
  current_user='web' and new.status='CANCELED' or current_user='risk' and new.task in ('risk','protect') or

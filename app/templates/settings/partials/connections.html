@@ -14,7 +14,7 @@
     <div class="integration">
         <div>
             <strong>{{ title }}{% if alias %} · {{ alias }}{% endif %}</strong>
-            <p class="muted">{{ 'Gespeichert · ' ~ saved.changed.strftime("%d.%m.%Y") if saved.configured else 'Noch nicht eingerichtet' }}</p>
+            <p class="muted">{{ 'Gespeichert · ' ~ saved.changed|local_time(u.timezone,"%d.%m.%Y") if saved.configured else 'Noch nicht eingerichtet' }}</p>
         </div>
         <p class="check-help">{{ check_help[provider] }}</p>
         <div class="row">
@@ -31,7 +31,7 @@
         {% call dialog('connect-' ~ name,title ~ (' · ' ~ alias if alias else ''),'settings/connections') %}
             <input type="hidden" name="provider" value="{{ provider }}">
             <input type="hidden" name="version" value="{{ saved.version or 0 }}">
-            {% if worker=="execution" %}<p>Nur Spot ohne Auszahlungsrechte. Änderungen setzen eine erneute Pilotprüfung voraus. Eine Speicherung aktiviert keinen Handel.</p>{% endif %}
+            {% if worker=="execution" %}<p>Nur Spot ohne Auszahlungsrechte. Nach Änderungen wird das Konto erneut abgeglichen. Eine Speicherung aktiviert keinen Handel.</p>{% endif %}
             {% if provider=="feed" %}
                 <label>Kennung<input name="alias"
                                      required

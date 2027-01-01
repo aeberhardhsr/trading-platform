@@ -3,6 +3,7 @@
 from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal as D
+from zoneinfo import ZoneInfo
 
 from app.core.db import allrows, dec, now, one
 
@@ -46,7 +47,7 @@ def history(c, aid, since, until, metric):
     )
 
 
-def chart(rows):
+def chart(rows, zone="UTC"):
     if len(rows) < 2 or rows[-1][0] <= rows[0][0]:
         return None
     start, end = rows[0][0], rows[-1][0]
@@ -59,7 +60,11 @@ def chart(rows):
     fmt = "%H:%M" if duration < timedelta(days=1) else "%d.%m."
     return dict(
         points=" ".join(f"{x:.2f},{y:.2f}" for x, y in coords),
-        labels=[(start + duration * i / 4).strftime(fmt) for i in range(5)],
+        samples=[
+            (round(x, 2), round(float(y), 2), t.isoformat(), str(value))
+            for (x, y), (t, value) in zip(coords, rows)
+        ],
+        labels=[(start + duration * i / 4).astimezone(ZoneInfo(zone)).strftime(fmt) for i in range(5)],
         ticks=[high - (high - low) * i / 4 for i in range(5)],
         last=rows[-1][1],
         first=rows[0][1],
@@ -142,7 +147,7 @@ def market_rows(c, aid, quotes, instant, max_age):
     return rows
 
 
-def overview(c, a, s, assets, metrics, query):
+def overview(c, a, s, assets, metrics, query, zone="UTC"):
     instant = now()
     span = query.get("span", "1d")
     if span not in SPANS:
@@ -172,7 +177,8 @@ def overview(c, a, s, assets, metrics, query):
         span=span,
         spans=SPANS,
         metric=metric,
-        curve=chart(rows),
+        curve=chart(rows, zone),
+        day_start=instant.replace(hour=0, minute=0, second=0, microsecond=0),
         today=day,
         stats=stats,
         allocation=allocation(s, quotes),

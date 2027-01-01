@@ -1,15 +1,19 @@
 {% extends "base.html" %}
+{% block styles %}<link rel="stylesheet" href="/static/css/cockpit.css">{% endblock %}
+{% block scripts %}<script defer src="/static/js/chart.js"></script>{% endblock %}
 {% block actions %}
     <a class="button" href="/api/v1/export">CSV exportieren ↓</a>
 {% endblock %}
 {% block content %}
     {% include "partials/account_cards.html" %}
-    {% include "dashboard/partials/summary.html" %}
+    {% set d = cockpit %}
+    {% from "dashboard/partials/change.html" import change %}
+    <div class="cockpit">{% include "dashboard/partials/summary.html" %}</div>
     {% include "portfolio/partials/costs.html" %}
     <section>
         <h2>CHF-Anzeige</h2>
         {% if conversion %}
-            <p>CHF {{ conversion.value|money }} · {{ conversion.source }} · {{ conversion.asof }} · {{ conversion.age }} s</p>
+            <p>CHF {{ conversion.value|money }} · {{ conversion.source }} · {{ conversion.asof|local_time(u.timezone,"%d.%m.%Y %H:%M %Z") }} · {{ conversion.age }} s</p>
         {% else %}
             <p>Kein CHF-Kurs verfügbar. Originalbeträge bleiben in USDT.</p>
         {% endif %}
@@ -20,12 +24,7 @@
     {% call dialog('fx','CHF pro USDT','fx') %}
         {{ input('Kurs', 'rate') }}
         {{ input('Quelle', 'source') }}
-        {{ input('Zeitpunkt mit Zeitzone', 'asof') }}
+        {{ input('Zeitpunkt (' ~ u.timezone ~ ')', 'asof', '', 'datetime-local') }}
     {% endcall %}
-    {% if a.mode=="PAPER" and u.role=="owner" and report_day %}
-        {% with kind="reports", id=report_day.id, label="Tagesbericht erläutern · "+report_day.id %}
-            {% include "partials/paper_analysis.html" %}
-        {% endwith %}
-    {% endif %}
     {% include "partials/table.html" %}
 {% endblock %}

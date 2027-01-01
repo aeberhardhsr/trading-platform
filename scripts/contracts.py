@@ -3,12 +3,10 @@ import re
 import sys
 from pathlib import Path
 
-from app.core.contracts import Event, Intent
+from app.core.contracts import Event, Intent, ModeSelection, TimezoneSelection
 from app.core.domain import Bot, Group
 from app.main import app
-from app.modules.operations.pilot import Pilot
 from app.modules.research.lab import Experiment
-from app.modules.research.paper_cloud import Grant, Revoke
 from app.modules.research.quality import Evaluation
 from app.modules.research.research import Profile, Source
 from app.modules.research.review import Proposal
@@ -42,12 +40,9 @@ def generate(write=False):
                         for k in ("X-CSRF", "X-Mode", "X-Generation", "X-Account", "Idempotency-Key")
                     ]
                 )
-    data["paths"]["/api/v1/paper-cloud/{kind}/{id}"]["get"]["parameters"].append(
-        {"name": "profile", "in": "query", "required": True, "schema": {"type": "string"}}
-    )
     for url, model in {
-        "/paper-cloud/grant": Grant,
-        "/paper-cloud/revoke": Revoke,
+        "/settings/mode": ModeSelection,
+        "/settings/timezone": TimezoneSelection,
         "/bots": Bot,
         "/hypotheses": Experiment,
         "/discrepancies/cash": CashEvidence,
@@ -58,7 +53,6 @@ def generate(write=False):
         "/events/{id}/evaluate": Evaluation,
         "/safety/reduce": Reduction,
         "/safety/reduce-preview": Reduction,
-        "/settings/pilot-preview": Pilot,
     }.items():
         path_schema = model.model_json_schema(ref_template="#/components/schemas/{model}")
         definitions = data.setdefault("components", {}).setdefault("schemas", {})
@@ -71,7 +65,7 @@ def generate(write=False):
         "openapi": data,
         **{
             obj.__name__: obj.model_json_schema()
-            for obj in (Bot, Group, Pilot, Source, Profile, Event, Intent, Reduction, Proposal, Evaluation)
+            for obj in (Bot, Group, Source, Profile, Event, Intent, Reduction, Proposal, Evaluation)
         },
     }.items():
         file = path / (name + ".json")

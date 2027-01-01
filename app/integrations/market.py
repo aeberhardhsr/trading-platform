@@ -125,6 +125,16 @@ def backfill(c, s, f, rows, clock):
     return complete(history(c, s, f, utc(clock)), f)
 
 
+def subscriptions(c):
+    from app.core.db import docs
+
+    a = account(c, False)
+    if not a["policy"].get("public"):
+        return []
+    symbols = {row["body"]["symbol"] for row in docs(c, a, "bots") if row["state"] != "ARCHIVED"}
+    return sorted(symbols or {"BTCUSDT", "ETHUSDT"})
+
+
 def public(mode, symbols, **options):
     with engine(mode).begin() as c:
         run = account(c, False)["id"]
@@ -175,9 +185,9 @@ def _stream(
         end = time.time() + 900 + random.random() * 60
         check_at = time.time() + 3
         while time.time() < end:
-            if mode == "PAPER" and time.time() >= check_at:
+            if time.time() >= check_at:
                 with engine(mode).begin() as c:
-                    if not account(c, False)["policy"].get("public"):
+                    if subscriptions(c) != symbols:
                         return
                 check_at = time.time() + 3
             data = json.loads(ws.recv(timeout=45))["data"]

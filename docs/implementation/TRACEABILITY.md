@@ -3,11 +3,11 @@
 ID | Stand | Prüfung | Test | Kriterium | Offen
 ---|---|---|---|---|---
 MOD-001 | IMPLEMENTIERT | BESTANDEN | tests/test_more.py::test_live_guard | Nach dem ersten Start zeigt das Cockpit null aktive Liveinstanzen. Ausgehende Aufrufe an private Live-Endpunkte bleiben aus. |
-MOD-002 | IMPLEMENTIERT | BESTANDEN | tests/test_more.py::test_runner_isolation | Ein PAPER-Auftrag mit einer LIVE-Konto-ID wird vor jeder externen Verbindung abgelehnt. |
-MOD-003 | IMPLEMENTIERT | BESTANDEN | tests/test_switch_api.py::test_ui_switch | Bei einem fehlenden Feld nennt die Oberfläche die Sperrursache. Die API liefert denselben Entscheid. |
+MOD-002 | IMPLEMENTIERT | BESTANDEN | tests/test_more.py::test_runner_isolation | Ein TESTNET-Auftrag mit einer LIVE-Konto-ID wird vor jeder externen Verbindung abgelehnt. |
+MOD-003 | IMPLEMENTIERT | BESTANDEN | tests/test_switch_api.py::test_ui_switch | Der Wechsel allein aktiviert keine neuen Einstiege. |
 MOD-004 | IMPLEMENTIERT | BESTANDEN | tests/test_balance.py::test_recovery | Nach Neustart gelangt ein zuvor gesperrtes Konto über SYNCING zurück nach BLOCKED. Ein Neustart hebt keine Sperre auf. |
 MOD-005 | IMPLEMENTIERT | BESTANDEN | tests/test_safety.py::test_paused_exit | Ein pausiertes Konto lehnt den Kauf ab und lässt einen vollständig gedeckten, geprüften Ausstieg zu. |
-MOD-006 | IMPLEMENTIERT | BESTANDEN | tests/test_modes.py::test_mode_switch | Klonen übernimmt keine Positionen, Freigaben, Schlüssel, Aufträge oder Kontostände. |
+MOD-006 | IMPLEMENTIERT | BESTANDEN | tests/test_modes.py::test_mode_switch | Der Wechsel übernimmt keine Positionen, Freigaben, Schlüssel, Aufträge oder Kontostände. |
 ARC-001 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_at19 | Ein Leser erhält bei direktem POST auf eine Pause 403. Kein Folgeauftrag wird erzeugt. |
 ARC-002 | IMPLEMENTIERT | BESTANDEN | tests/test_core.py::test_outbox | Bei Rollback bleiben beide aus. Ein Absturz nach Commit lässt den Folgeauftrag wiederauffindbar. |
 ARC-003 | IMPLEMENTIERT | BESTANDEN | tests/test_safety.py::test_task_failure | Eine abgelaufene Bearbeitung kann übernommen werden. Ein doppeltes Ereignis hat nur eine Buchungswirkung. |
@@ -85,7 +85,7 @@ STOP-003 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_reduction | Ein n
 STOP-004 | TEILWEISE | BLOCKIERT | tests/test_more.py::test_protection | Eine fehlende erforderliche Deckung alarmiert und sperrt weitere Einstiege. Eine doppelte Bindung derselben Menge ist ausgeschlossen. | Lokale Schutzprüfung vorhanden. Nachführung bei Teilfüllungen am Testnet offen.
 STOP-005 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at13 | Weder Tageswechsel noch Neustart oder Alarmquittierung löschen die Sperre. |
 STOP-006 | IMPLEMENTIERT | BLOCKIERT | tests/test_acceptance.py::test_at15 | Ein Test zeigt den externen Alarm, den direkten Zugriff auf die Börse, die Prüfung der Schutzorders und den kontrollierten Wiederanlauf. | Notfallweg dokumentiert. Unabhängiger Alarm und direkter Börsenzugang nicht geprüft.
-EXE-001 | TEILWEISE | NICHT_GEPRUEFT | tests/test_contracts.py::test_rest | Simulator, Testnet und Liveadapter bestehen dieselben Vertragstests für gemeinsam unterstützte Funktionen. | PAPER simuliert Fills. Kein vollständiger identischer Brokervertrag für alle Betriebsarten.
+EXE-001 | TEILWEISE | NICHT_GEPRUEFT | tests/test_contracts.py::test_rest | Simulator, Testnet und Liveadapter bestehen dieselben Vertragstests für gemeinsam unterstützte Funktionen. | Kein vollständiger identischer Brokervertrag für alle Betriebsarten.
 EXE-002 | IMPLEMENTIERT | BESTANDEN | tests/test_hardening.py::test_validity | Die Maske zeigt nur erlaubte Typen. Ein direkter Aufruf mit ungültigem Typ wird ebenfalls abgelehnt. |
 EXE-003 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at06 | Ein Absturz direkt nach Versand lässt eine eindeutige Suche anhand lokaler und externer Kennungen zu. |
 EXE-004 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at06 | Ein simulierter Timeout nach erfolgreicher Annahme erzeugt keine zweite Order. Eine einzelne negative Abfrage löst keine automatische Wiederholung aus. |
@@ -107,7 +107,7 @@ FIN-005 | IMPLEMENTIERT | BESTANDEN | tests/test_core.py::test_math | Anfang 10�
 FIN-006 | IMPLEMENTIERT | BESTANDEN | tests/test_laboratory.py::test_chf | Fehlt der Wechselkurs, bleibt der Originalbetrag erhalten. Die CHF-Anzeige zeigt eine Datenlücke. |
 FIN-007 | TEILWEISE | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at10 | Ohne KI entsteht derselbe Zahlenteil. Ein verspäteter Fill erzeugt eine nachvollziehbare Berichtskorrektur. | Abschluss mit Revisionen vorhanden. Zuordnung nachgemeldeter Fills zu früheren Tagen unvollständig.
 FIN-008 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_csv | Ein Export mit Sonderzeichen und negativem Ergebnis lässt sich ohne Verfälschung der Zahlen wieder einlesen. |
-SIM-001 | TEILWEISE | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at01 | Mit identischen Eingaben und simuliertem Broker erzeugen Replay und Paper dieselben Zielmengen. | Gemeinsame Ziellogik und Fills. Replay verwendet noch eigene Salden und vereinfachte Limits.
+SIM-001 | TEILWEISE | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at01 | Bei identischen Daten und Beständen stimmen die Strategieziele überein. | Gemeinsame Ziellogik und Fills. Replay verwendet noch eigene Salden und vereinfachte Limits.
 SIM-002 | IMPLEMENTIERT | BESTANDEN | tests/test_laboratory.py::test_experiment | Wiederholung mit den gespeicherten Eingaben reproduziert die Abschlusssalden. Modellantworten werden für das Replay gespeichert, soweit zulässig. |
 SIM-003 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at16 | Eine nachträgliche Kurs- oder Textänderung darf frühere Entscheidungen nicht beeinflussen. Der erste Fill liegt nach dem auslösenden Schlussereignis. |
 SIM-004 | IMPLEMENTIERT | BESTANDEN | tests/test_hardening.py::test_latency | Eine Limitberührung ohne verfügbare Menge erzwingt keine vollständige Ausführung. Eingerechnete Spreads werden nicht doppelt berechnet. |
@@ -115,20 +115,20 @@ SIM-005 | IMPLEMENTIERT | BESTANDEN | tests/test_hardening.py::test_replay_micro
 SIM-006 | IMPLEMENTIERT | BESTANDEN | tests/test_laboratory.py::test_holdout | Überlappende unzulässige Zeitfenster werden abgelehnt. Nach Nutzung des Abschlusstests für Optimierung verliert er den Status unangetastet. |
 SIM-007 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at23 | Der Bericht zeigt Nettorendite, Drawdown, Erholungszeit, Kapitalbindung, Umsatz, Anzahl Entscheidungen, Kosten und Differenz zum Vergleich. |
 SIM-008 | TEILWEISE | NICHT_GEPRUEFT | tests/test_laboratory.py::test_experiment | Nur rückwirkend klassifizierte Nachrichten reichen nicht für eine positive Liveempfehlung. | Rückschau markiert. Verbindlicher Vorwärtstest fehlt.
-SIM-009 | IMPLEMENTIERT | BESTANDEN | tests/test_more.py::test_dataset_isolation | Ein Testszenario läuft ohne reale Börsenschlüssel. Zurücksetzen startet eine neue Sitzung und erhält vorherige Berichte. |
-SIM-010 | IMPLEMENTIERT | BESTANDEN | tests/test_laboratory.py::test_shadow | Derselbe Signalstand lässt reale und simulierte Kosten, Mengen und Latenzen nebeneinander erkennen. Die Simulation erzeugt keine zweite Börsenorder. |
-REL-001 | TEILWEISE | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at17 | Eine fehlende Prüfstufe verhindert die Aktivierung. Jede Entscheidung enthält Person, Zeit, Begründung und Nachweise. | Profil und Prüfkriterien vorhanden. Vollständiger Lebenszyklus mit überprüfbaren Belegreferenzen fehlt.
-REL-002 | IMPLEMENTIERT | BESTANDEN | tests/test_modes.py::test_pilot_limits | Fehlende oder verfehlte Kriterien zeigen den Status nicht freigabefähig. Positive Rendite allein genügt nicht. |
-REL-003 | TEILWEISE | BLOCKIERT | tests/test_modes.py::test_pilot_limits | Eine für das Symbol ungeprüfte Schutzkombination kann nicht produktiv eingeschaltet werden. | Kein autorisiertes Testnet-Konto. Externer Ordertyp- und Schutztest offen.
-REL-004 | IMPLEMENTIERT | BESTANDEN | tests/test_modes.py::test_pilot_limits | Eine zweite Strategie oder eine Budgeterhöhung verlangt eine neue begründete Freigabe und aktuelle Risikovorschau. |
-REL-005 | IMPLEMENTIERT | BESTANDEN | tests/test_modes.py::test_build_change | Eine geänderte Regelversion erbt keine Genehmigung. Beim Rückwechsel werden offene Orders nicht erneut ausgesendet. |
+SIM-009 | IMPLEMENTIERT | BESTANDEN | tests/test_more.py::test_dataset_isolation | Im neuen Lauf sind keine vorherigen Kurse als aktuelle Daten sichtbar. |
+SIM-010 | IMPLEMENTIERT | BESTANDEN | tests/test_laboratory.py::test_shadow | Der Vergleich zeigt die Mengen und Kosten, ohne eine zweite Order zu senden. |
+REL-001 | IMPLEMENTIERT | BESTANDEN | tests/test_modes.py::test_mode_switch | Das System wartet auf einen ausdrücklich angeforderten Wiederanlauf. |
+REL-002 | IMPLEMENTIERT | BESTANDEN | tests/test_modes.py::test_access_and_resume | Fehlende Kontolimiten verhindern den Start. |
+REL-003 | TEILWEISE | BLOCKIERT | tests/test_contracts.py::test_rest | Eine für das Symbol ungeprüfte Schutzkombination kann nicht produktiv eingeschaltet werden. | Kein autorisiertes Testnet-Konto. Externer Ordertyp- und Schutztest offen.
+REL-004 | IMPLEMENTIERT | BESTANDEN | tests/test_modes.py::test_multi_bot_protection | Bei fehlender Deckung entstehen getrennte Schutzaufträge und eine Einstiegssperre. |
+REL-005 | IMPLEMENTIERT | BESTANDEN | tests/test_workers.py::test_bot_compatibility | Änderungen an Paar oder Strategie werden bei offenen Positionen abgewiesen. |
 UI-001 | IMPLEMENTIERT | BESTANDEN | tests/test_switch_api.py::test_ui_switch | Auch ohne Farberkennung ist LIVE in Kopfbereich und Bestätigungsdialog eindeutig zu unterscheiden. |
 UI-002 | TEILWEISE | NICHT_GEPRUEFT | tests/test_more.py::test_lifecycle | Abbrechen speichert nichts. Erfolgreiches Speichern erhält Suche, Seite und Sortierung. | Dialoge vorhanden. Tastaturnachweis und Feldvalidierung für alle Kopier- und Archivaktionen fehlen.
 UI-003 | IMPLEMENTIERT | BESTANDEN | tests/test_switch_api.py::test_pages | Der Aufruf von Seite drei lädt nur die angeforderte Menge. Zurücknavigation stellt den vorherigen Filter wieder her. |
 UI-004 | IMPLEMENTIERT | BESTANDEN | tests/test_switch_api.py::test_ui_switch | Nach Streamverlust erscheint eine Warnung. Nach Wiederverbindung stimmen die Daten mit einem neuen Snapshot überein. |
 UI-005 | IMPLEMENTIERT | BESTANDEN | tests/test_hardening.py::test_missing_valuation | Ein fehlender Kurs zeigt keinen fiktiven Totalverlust. Die Ursache ist erreichbar. |
 UI-006 | TEILWEISE | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at12 | Eine doppelte Betätigung erzeugt höchstens einen Befehl. Eine Pause ist auch bei Ausfall des KI-Dienstes bedienbar. | Not-Aus und Bestätigungen vorhanden. Höchstbetrag und Restbestand noch nicht in jedem Dialog.
-UI-007 | IMPLEMENTIERT | BESTANDEN | tests/test_switch_api.py::test_pages | Kernaktionen sind bei 360 und 1440 Pixeln erreichbar. Breite Tabellen scrollen innerhalb ihres Bereichs. |
+UI-007 | IMPLEMENTIERT | BESTANDEN | tests/test_cockpit.py::test_timezone | Kernaktionen sind bei 360 und 1440 Pixeln erreichbar. Breite Tabellen scrollen innerhalb ihres Bereichs. |
 API-001 | TEILWEISE | NICHT_GEPRUEFT | tests/test_api.py::test_api_contract | Die CI validiert Beispielnachrichten und erkennt nicht kompatible Änderungen vor Auslieferung. | Schemavergleich vorhanden. Fachliche Kompatibilität aller Ereignisse und Beispiele nicht abgenommen.
 API-002 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_api_contract | Derselbe Schlüssel mit gleicher Nutzlast liefert die vorhandene Referenz. Eine andere Nutzlast ergibt 409. |
 API-003 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_api_contract | Ein veralteter PATCH liefert einen Konflikt mit aktueller Version, ohne aktive Einstellungen zu überschreiben. |
@@ -138,14 +138,14 @@ API-006 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_api_contract | Ein
 SEC-001 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_mfa | Ein frisches System fordert die Einrichtung des Eigentümers an. Privilegierte Aktionen sind ohne abgeschlossene MFA-Einrichtung gesperrt. |
 SEC-002 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_api_contract | Ein fremder Schreibrequest ohne gültigen CSRF-Nachweis wird abgewiesen. Abmeldung entwertet das alte Sitzungstoken. |
 SEC-003 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_mfa | Ein älterer Nachweis führt vor der Aktion zu erneuter Authentifizierung. |
-SEC-004 | IMPLEMENTIERT | BLOCKIERT | tests/test_modes.py::test_pilot_limits | Eine dokumentierte Berechtigungsprüfung und IP-Beschränkung liegen vor Aktivierung vor. Ungeprüfte Zugänge bleiben deaktiviert. | Berechtigungsprüfung implementiert. Keine externe Rechte- und IP-Bestätigung.
+SEC-004 | IMPLEMENTIERT | BLOCKIERT | tests/test_api.py::test_exchange_keys | Eine dokumentierte Berechtigungsprüfung und IP-Beschränkung liegen vor Aktivierung vor. Ungeprüfte Zugänge bleiben deaktiviert. | Berechtigungsprüfung implementiert. Keine externe Rechte- und IP-Bestätigung.
 SEC-005 | TEILWEISE | NICHT_GEPRUEFT | tests/test_more.py::test_live_guard | Ein ungültiger neuer Schlüssel führt zu einer Sperre. Ein Testcontainer kann den produktiven Schlüssel nicht lesen. | Schlüsseltrennung zwischen Testprojekten vorhanden. Vollständige Rotation und getrennte Lesekennung nicht abgenommen.
 SEC-006 | TEILWEISE | BLOCKIERT | tests/test_api.py::test_proxy_login | Kernseiten funktionieren ohne CDN. Datenbank-, Modell- und interne Worker-Ports sind nicht öffentlich erreichbar. | Lokale Assets, CSP und Loopback geprüft. TLS und privater Zugang am zentralen Betreiberproxy sind noch zu prüfen.
 SEC-007 | IMPLEMENTIERT | BESTANDEN | tests/test_contracts.py::test_feeds | Ein externer Feed kann weder Skripte ausführen noch über Redirect auf interne Dienste zugreifen. Das lokale Ollama-Ziel ist separat freigegeben. |
 SEC-008 | TEILWEISE | NICHT_GEPRUEFT | tests/test_more.py::test_audit | Anwendungsrollen können alte Einträge weder löschen noch überschreiben. Unabhängige Kopie und Integritätsprüfung sind nachgewiesen. | DB-Rollen und Prüfkette geprüft. Unabhängige unveränderliche Kopie fehlt.
 SEC-009 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_redaction | Markierte Testgeheimnisse sind nach Fehlerfällen in keinem dieser Ausgabekanäle enthalten. |
 SEC-010 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_mfa | Ein Wiederherstellungstest entwertet verbrauchte Recovery-Codes und hebt keine Handelssperre auf. |
-OPS-001 | IMPLEMENTIERT | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at01 | Ein Neuaufbau auf leerer Ubuntu-VM startet die dokumentierte PAPER-Demo ohne private API-Schlüssel. | Lokaler Compose-Start geprüft. Keine frische Ubuntu-VM.
+OPS-001 | IMPLEMENTIERT | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at01 | Ein Neuaufbau auf leerer Ubuntu-VM startet die Anwendung im Testnet ohne private API-Schlüssel. | Lokaler Compose-Start geprüft. Keine frische Ubuntu-VM.
 OPS-002 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_roles | Bei fehlgeschlagener Migration startet kein Sender gegen ein inkompatibles Schema. |
 OPS-003 | TEILWEISE | BLOCKIERT | tests/test_acceptance.py::test_at14 | Isolierter Restore rekonstruiert Journal, offene Verpflichtungen und Sperren. Netzwerkzugriff zur Livebörse ist im Test deaktiviert. | Lokale verschlüsselte Sicherung geprüft. Kein unabhängiges Sicherungsziel ausserhalb der VM.
 OPS-004 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at14 | Der Restore eines Stands vor einer realen Ausführung sendet die alte Absicht nicht erneut. |
@@ -154,7 +154,7 @@ OPS-006 | IMPLEMENTIERT | BESTANDEN | tests/test_more.py::test_alerts | Gleichar
 OPS-007 | TEILWEISE | BLOCKIERT | tests/test_acceptance.py::test_at15 | Ein vollständiger VM-Stopp erzeugt auch bei ausgefallenem internem Watchdog einen externen Alarm. | Heartbeat-Programm vorhanden. Unabhängiger Empfänger und VM-Stopp fehlen.
 OPS-008 | TEILWEISE | NICHT_GEPRUEFT | tests/test_laboratory.py::test_retention | Abgelaufene Rohtexte werden entfernt. Finanzbuchungen, offene Prüfbelege und referenzierte Nachweise werden gemäss festgelegtem Schutzprofil behandelt. | Rohtexte mit Vorschau und Belegschutz. Regeln für weitere Kategorien fehlen.
 OPS-009 | TEILWEISE | NICHT_GEPRUEFT | tests/test_laboratory.py::test_experiment | Bei ausgelastetem Labor bleiben Abgleich, Risiko und Schutzüberwachung innerhalb der Zielwerte. | Getrennte Limits und Queues. Kein Lastnachweis bei gleichzeitig gesättigtem Labor.
-OPS-010 | IMPLEMENTIERT | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at15 | Eine zweite Testinstallation lässt sich anhand der Anleitung wiederherstellen und in PAPER betreiben. | Anleitung und isolierter Restore vorhanden. Kein vollständiges Wiederanlaufen auf einem zweiten Host.
+OPS-010 | IMPLEMENTIERT | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at15 | Eine zweite Testinstallation lässt sich anhand der Anleitung wiederherstellen und in TESTNET betreiben. | Anleitung und isolierter Restore vorhanden. Kein vollständiges Wiederanlaufen auf einem zweiten Host.
 NFR-001 | IMPLEMENTIERT | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at01 | Mindestens 1’000 gemischte Lesezugriffe je geprüfter Endpunktklasse mit dokumentierten Perzentilen durchführen. | Verkürzte Messung. Referenz-VM, zehn Minuten Aufwärmen und volle Stunde fehlen.
 NFR-002 | TEILWEISE | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at05 | Mindestens 1’000 simulierte Signale inklusive gleichzeitig schliessender Märkte messen. | Abweichende Vorprüfungen. Referenzlauf und vollständige Prozesskette fehlen.
 NFR-003 | TEILWEISE | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at12 | Eine Lastprüfung bestätigt die Sperre erst nach Wirksamkeit. Nicht erreichbare Komponenten werden als ungeklärt ausgewiesen. | Lokale Kontosperre gemessen. Verteilte Prüfung aller Sender unter Referenzlast fehlt.
@@ -162,7 +162,7 @@ NFR-004 | IMPLEMENTIERT | BESTANDEN | tests/test_more.py::test_sync_gate | Eine 
 NFR-005 | TEILWEISE | BLOCKIERT | tests/test_acceptance.py::test_at15 | Zeitmessung endet beim bestätigten Versandversuch. Kanalfehler erscheinen im alternativen Überwachungsweg. | Nur lokaler Telegram-Vertrag. Externe Ausfallerkennung und alternativer Kanal offen.
 NFR-006 | TEILWEISE | NICHT_GEPRUEFT | tests/test_acceptance.py::test_at14 | Ein protokollierter Restore misst beide Werte. Der Livehandel bleibt bis zur Klärung sämtlicher Differenzen gesperrt. | Lokaler Restore gemessen. Dauerhafter Nachweis des Sicherungsintervalls fehlt.
 NFR-007 | TEILWEISE | BLOCKIERT | tests/test_acceptance.py::test_at05 | Keine doppelten Buchungen, unbemerkten Lücken, verlorenen Sperren oder unkontrolliert wachsenden Warteschlangen. | Kein 72-Stunden-Lauf auf der Referenzumgebung.
-AT-01 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at01 | Nur virtuelle Buchungen, keine privaten Liveanfragen |
+AT-01 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at01 | Testbuchungen im Testnet, keine privaten Liveanfragen |
 AT-02 | IMPLEMENTIERT | BESTANDEN | tests/test_core.py::test_at02 | Endwert 15’000, Limit 8’000, Handelsergebnis null, Sperre aktiv |
 AT-03 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at03 | Interner Übertrag 250, externe Verpflichtung höchstens 200, keine Doppelgebühren |
 AT-04 | IMPLEMENTIERT | BESTANDEN | tests/test_core.py::test_at04 | Gesamtreservierung höchstens 100, beide Entscheidungen nachvollziehbar |
@@ -178,10 +178,10 @@ AT-13 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at13 | Zahlun
 AT-14 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at14 | Fehlender Fill einmal ergänzt, kein zweiter Kauf, Freigabe erst nach Abgleich |
 AT-15 | TEILWEISE | BLOCKIERT | tests/test_acceptance.py::test_at15 | Zeiten für Alarm und Restore dokumentiert, kein aktiver Live-Sender im Restore-Test | Alarmfrist lokal getestet. Kein vollständiger VM-Stopp mit unabhängigem Empfänger.
 AT-16 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at16 | Älterer Lauf bleibt reproduzierbar, Korrektur wirkt erst ab Verfügbarkeit |
-AT-17 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at17 | Aktivierung blockiert, fehlende Mindestnachweise werden genannt |
+AT-17 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at17 | Wechsel blockiert, Testnet bleibt aktiv |
 AT-18 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at18 | Alle Mengen je Asset stimmen, interner Umsatz und Gebühren werden nicht doppelt gezählt |
 AT-19 | IMPLEMENTIERT | BESTANDEN | tests/test_api.py::test_at19 | Beide Aktionen abgelehnt und im Audit sichtbar |
-AT-20 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at20 | Neue Testnet-Sitzung, unverändertes Paper-Journal und keine Livebuchung |
+AT-20 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at20 | Neue Testnet-Sitzung, unverändertes bisheriges Journal und keine Livebuchung |
 AT-21 | IMPLEMENTIERT | BESTANDEN | tests/test_core.py::test_at21 | Auftrag verfällt ohne Aufrundung, Ursache in Orderansicht sichtbar |
 AT-22 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at22 | Genau ein aktiver Sender, ungeklärte Aufträge werden vor Übernahme geprüft |
 AT-23 | IMPLEMENTIERT | BESTANDEN | tests/test_acceptance.py::test_at23 | Gleiche Zahlungsströme, Kosten und Unterschiede nachvollziehbar, kein automatischer Produktivwechsel |

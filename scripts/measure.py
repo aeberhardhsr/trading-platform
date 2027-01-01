@@ -32,6 +32,10 @@ def measure(mode):
         sql(c, "update jobs set status='CANCELED' where status in ('PENDING','WORKING')")
         sql(c, "truncate ticks")
         a = new_run(c, account(c), "Referenzlast")
+        from tests.conftest import defaults
+
+        defaults(c, a)
+        a = one(c, "update accounts set state='READY',sync=now(),enabled=true where current_run returning *")
         book(c, a, "start", "USDT", D(10000), "flow")
         sql(
             c,

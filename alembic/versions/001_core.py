@@ -8,15 +8,19 @@ down_revision = None
 
 def upgrade():
     mode = os.environ["TARGET_DB"]
-    assert mode in ("PAPER", "TESTNET", "LIVE")
+    assert mode in ("TESTNET", "LIVE")
     op.execute(f"""
  create extension if not exists timescaledb;
- create table accounts(id text primary key,mode text not null check(mode='{mode}'), current_run bool default true,enabled bool default false,version int default 1, state text default 'STARTING',reason text default 'Erststart',since timestamptz default now(), hard bool default false,policy jsonb default '{{}}',sync timestamptz, sender bigint default 0);
+ create table accounts(id text primary key,mode text not null check(mode='{mode}'), current_run bool default true,enabled bool default false,version int default 1, state text default 'STARTING',reason text default 'Erststart',since timestamptz default now(), hard bool default false,policy jsonb not null default '{{
+   "cap":"0","reserve":"0","percent":"0","buffer":"0","asset":"0","cluster":"0",
+   "fee":"0.001","deviation":"0.01","max_age": 60,"filter_age": 86400,"spread":"0.01",
+   "drift": 2,"loss":"0","drawdown":"0","protection":"STOP_LOSS_LIMIT","public": false
+ }}',sync timestamptz, sender bigint default 0);
  create unique index current_account on accounts(current_run) where current_run;
- insert into accounts(id,mode,enabled,state,reason,sync) values('{mode.lower()}-01','{mode}',{str(mode == "PAPER")},'{"READY" if mode == "PAPER" else "BLOCKED"}','{"Virtuelles Konto" if mode == "PAPER" else "Keine Freigabe"}',{"now()" if mode == "PAPER" else "null"});
- create table control(singleton boolean primary key check(singleton),mode text default 'PAPER',generation bigint default 1);
+ insert into accounts(id,mode,state,reason) values('{mode.lower()}-01','{mode}','PAUSED','Zugang und Kontolimiten einrichten');
+ create table control(singleton boolean primary key check(singleton),mode text not null default 'TESTNET' check(mode in ('TESTNET','LIVE')),generation bigint default 1);
  insert into control(singleton) values(true);
- create table users(name text primary key,role text not null,password text not null,mfa text not null,recovery text,enabled boolean default true,last_step bigint default 0);
+ create table users(name text primary key,role text not null,password text not null,mfa text not null,recovery text,enabled boolean default true,last_step bigint default 0,timezone text not null default 'UTC');
  create table sessions(token text primary key,name text references users,csrf text,mfa_at timestamptz default now(),expires timestamptz default now()+interval '8 hours');
  create table failures(ip text,created timestamptz default now());
  create table commands(scope text primary key,hash text,response jsonb);
@@ -58,10 +62,6 @@ def upgrade():
  grant insert on fills to execution;
  grant insert on ledger to execution,risk;
  """)
-    if mode == "PAPER":
-        op.execute(
-            "grant insert on ledger to web; grant insert,update on markets to web; grant insert on ticks to web"
-        )
 
 
 def downgrade():

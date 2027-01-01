@@ -14,9 +14,9 @@ from pydantic import Field, ValidationError
 
 from app.core.db import Problem, dec, digest, doc, docs, enc, now, put, require, secret, sql
 from app.core.domain import Strict, capacity, floor, performance, size, target
-from app.integrations.broker import virtual
 from app.integrations.connections import read_connection
 from app.integrations.ollama import endpoint as ollama_endpoint
+from app.modules.portfolio.analytics import reference_fills
 
 CATEGORIES = [
     "Krypto",
@@ -170,14 +170,11 @@ def article(c, a, data):
     text = re.sub(r"<[^>]*>", " ", data.get("text", ""))[:20000]
     normalized = " ".join(text.lower().split())
     key = digest([data["source"], data.get("external") or url or normalized])
-    paper = a["mode"] == "PAPER"
-    if paper:
-        # Serialize duplicate deliveries and retractions, including concurrent first inserts.
-        sql(c, "select pg_advisory_xact_lock(740513,hashtext(:key))", key=key)
+    sql(c, "select pg_advisory_xact_lock(740513,hashtext(:key))", key=key)
     old = doc(c, a, "news", key)
     fingerprint = digest(normalized)
     license = data.get("license", "META")
-    if paper and old:
+    if old:
         if old["state"] == "RETRACTED":
             return old
         # A delayed feed delivery is not an authorisation to restore withdrawn rights.
@@ -187,7 +184,7 @@ def article(c, a, data):
             min(previous, license, key=rights.index) if previous in rights and license in rights else "META"
         )
     if old and old["body"]["hash"] == fingerprint and not data.get("retracted") and not data.get("disputed"):
-        if paper and license != old["body"].get("license"):
+        if license != old["body"].get("license"):
             # A rights change is not new evidence and must not refresh the publication time.
             body = dict(old["body"], license=license)
             if license == "META":
@@ -305,27 +302,9 @@ def quality(labels, cost):
 
 def model_request(p, item):
     require(item["license"] in ("LOCAL", "CLOUD") and p.task in TASKS, "Datenklasse gesperrt")
-    paper = "inputs" in item
     response: type[Strict] = Analysis
     instruction = p.prompt
-    if paper:
-        from app.modules.research.paper_models import TASKS as paper_tasks
-
-        _, _, response, task_prompt = paper_tasks[p.task]
-        instruction = (
-            p.prompt + "\n" if p.prompt != Profile.model_fields["prompt"].default else ""
-        ) + task_prompt
-        instruction += " Gib alle reference-Werte unverändert und in Reihenfolge als sources aus."
-        text = enc(item["inputs"])
-        require(
-            not re.search(
-                r"(?i)(?:\bBearer\s+|\bsk-[a-z0-9_-]{8,}|(?:api[_-]?key|password|secret|token)\s*[:=]|-----BEGIN .*PRIVATE KEY)",
-                text + " " + instruction,
-            ),
-            "Sensible Eingabedaten gesperrt",
-        )
-    else:
-        text = enc({"reference": item["id"], "text": item["text"]})
+    text = enc({"reference": item["id"], "text": item["text"]})
     require(len(text) + len(instruction) <= p.context, "Kontextlimit")
     messages = [
         dict(
@@ -336,21 +315,17 @@ def model_request(p, item):
         dict(role="user", content=text),
     ]
     schema = response.model_json_schema()
-    if paper:
-        require(len(enc([messages, schema]).encode()) <= 4 * p.context + 8192, "Kontextlimit")
+    require(len(enc([messages, schema]).encode()) <= 4 * p.context + 8192, "Kontextlimit")
     return messages, response, schema
 
 
-def model(profile, item, client, key=None, ollama=None, *, before_send=None):
+def model(profile, item, client, key=None, ollama=None):
     p = profile
-    paper = "inputs" in item
     messages, response, schema = model_request(p, item)
     options = {} if p.temperature is None else {"temperature": p.temperature}
     try:
         if p.provider == "Ollama":
             url, request_options = ollama_endpoint(ollama or {"host": "ollama"}, "chat")
-            if before_send is not None:
-                before_send()
             r = client.post(
                 url,
                 **request_options,
@@ -367,27 +342,9 @@ def model(profile, item, client, key=None, ollama=None, *, before_send=None):
             data = r.json()
             require(data.get("done_reason") != "length", "Ausgabe abgeschnitten")
             raw = data["message"]["content"]
-            if paper:
-                require(
-                    data.get("done_reason") in (None, "stop")
-                    and not data["message"].get("tool_calls")
-                    and not data["message"].get("refusal"),
-                    "Ungültige Modellantwort",
-                )
-                require(
-                    all(
-                        type(n) is int and n >= 0
-                        for n in (data.get("eval_count"), data.get("prompt_eval_count", 0))
-                    )
-                    and data["eval_count"] <= p.output
-                    and data.get("prompt_eval_count", 0) <= p.context,
-                    "Ungültiger Tokenverbrauch",
-                )
             tokens = data.get("eval_count", 0) + data.get("prompt_eval_count", 0)
         else:
             require(p.cloud and item["license"] == "CLOUD" and key and p.price is not None, "Cloud gesperrt")
-            if before_send is not None:
-                before_send()
             r = client.post(
                 "https://api.openai.com/v1/responses",
                 headers={"Authorization": "Bearer " + key},
@@ -413,50 +370,22 @@ def model(profile, item, client, key=None, ollama=None, *, before_send=None):
             require(data["status"] == "completed", "Ausgabe abgeschnitten")
             parts = [x for o in data["output"] for x in o.get("content", [])]
             require(parts and parts[0]["type"] == "output_text", "Modell hat abgelehnt")
-            if paper:
-                require(
-                    len(parts) == 1
-                    and all(o.get("type", "message") in ("message", "reasoning") for o in data["output"]),
-                    "Mehrdeutige Modellantwort",
-                )
             raw = parts[0]["text"]
             tokens = data["usage"]["total_tokens"]
-        if paper:
-            require(isinstance(raw, str), "Ungültige Modellantwort")
-            require(
-                type(tokens) is int and 0 < tokens <= 4 * p.context + 8192 + p.output,
-                "Ungültiger Tokenverbrauch",
-            )
-            result = response.model_validate_json(raw, strict=True)
-            require(result.sources == [x["reference"] for x in item["inputs"]], "Unbekannter Beleg")
-            if p.task == "Entitäten":
-                entities = [x.casefold() for x in result.entities]
-                require(
-                    len(set(entities)) == len(entities)
-                    and all(x in item["inputs"][0]["data"]["text"].casefold() for x in entities),
-                    "Nicht belegte Entität",
-                )
-        else:
-            result = Analysis.model_validate_json(raw)
-            require(result.sources == [item["id"]], "Unbekannter Beleg")
+        result = Analysis.model_validate_json(raw)
+        require(result.sources == [item["id"]], "Unbekannter Beleg")
         return result.model_dump(), tokens
     except httpx.TimeoutException:
         raise Problem("Modell-Zeitlimit", 503) from None
     except ValidationError:
         raise Problem("Ungültiges Antwortschema") from None
     except (TypeError, AttributeError):
-        if not paper:
-            raise
         raise Problem("Ungültige Modellantwort") from None
     except (httpx.HTTPError, KeyError, ValueError):
         raise Problem("Modell nicht verfügbar", 503) from None
 
 
 def budget(c, a, p, key):
-    if a["mode"] == "PAPER":
-        from app.modules.research.paper_budget import reserve
-
-        return reserve(c, a, p, key)
     estimate = (p.context + p.output) * (p.price or 0)
     require(p.provider == "Ollama" or (p.price is not None and p.cloud), "Preis oder Freigabe fehlt")
     rows = docs(c, a, "costs")
@@ -562,7 +491,7 @@ def replay(bot, bars, capital, fee, events=None, execution=None):
         if active and i + 1 >= active["due"]:
             ask = dec(bar.get("ask", bar["close"]))
             bid = dec(bar.get("bid", bar["close"]))
-            fills = virtual(
+            fills = reference_fills(
                 active,
                 dict(
                     status=bar.get("status", "TRADING") if 0 < bid <= ask else "INVALID",

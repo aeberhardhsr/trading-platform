@@ -46,7 +46,10 @@ def test_pagination(db):
     from app.integrations.broker import reconcile
 
     class Broker:
-        mode = "PAPER"
+        mode = "TESTNET"
+
+        def call(self, *args):
+            return {"uid": "test"}
 
         def opened(self):
             return []
@@ -120,14 +123,14 @@ def test_runner_isolation(db):
 
 
 def test_live_guard(db):
-    from app.modules.operations.demo import seed
     from app.modules.operations.release import switch
 
-    with pytest.raises(Problem):
-        switch("LIVE", 1, "owner", True)
+    switch("LIVE", 1, "owner", True)
     with engine("LIVE").begin() as c:
         with pytest.raises(Problem):
-            seed(c)
+            action(
+                c, account(c), dict(role="owner", mfa_at=now()), "safety/resume", dict(reason="test"), "POST"
+            )
         assert not snapshot(c, account(c))["positions"]
 
 

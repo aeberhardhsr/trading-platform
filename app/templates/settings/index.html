@@ -8,13 +8,28 @@
     </nav>
     {% if tab=="mode" %}
         {% include "settings/partials/mode.html" %}
+    {% elif tab=="timezone" %}
+        <section>
+            <h2>Zeitzone</h2>
+            <p>Deine Auswahl gilt für Testnet und Livenet. Sommer- und Winterzeit werden automatisch berücksichtigt. Tagesabschlüsse und CSV-Exporte bleiben in UTC.</p>
+            <form data-path="settings/timezone" class="zone-form">
+                <label>
+                    Zeitzone für Anzeige und Eingaben
+                    <select name="timezone" required>
+                        {% for zone in zones %}
+                            <option value="{{ zone }}" {% if zone==u.timezone %}selected{% endif %}>{{ zone }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button type="submit" class="primary">Zeitzone speichern</button>
+            </form>
+        </section>
     {% elif tab=="connections" %}
         {% include "settings/partials/connections.html" %}
     {% elif tab=="models" %}
         {% with page="models" %}
             {% include "partials/create_modal.html" %}
             {% include "partials/table.html" %}
-            {% include "settings/partials/cloud_grants.html" %}
         {% endwith %}
     {% elif tab=="security" %}
         {% include "settings/partials/security.html" %}

@@ -1,5 +1,4 @@
 import json
-import os
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
@@ -8,13 +7,12 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import APP_DIR, local_setup
 from app.core.db import Problem, account, allrows, doc, engine, now, one, require
 from app.core.domain import TEMPLATES
-from app.core.partition import release_key
 from app.integrations.connections import PROVIDERS, ollama_form, summary
 from app.modules.operations.release import checks
 from app.modules.trading.book import snapshot
 from app.web.forms import LABELS, MODELS, describe
-from app.web.partition import verify_account
 from app.web.routers.api import context, query
+from app.web.timezones import local_time, zones
 
 router = APIRouter()
 templates = Jinja2Templates(directory=APP_DIR / "templates")
@@ -30,7 +28,6 @@ pages = {
     "intelligence": "Ereignisse",
     "research": "Forschung",
     "backtesting": "Backtests",
-    "paper-trading": "Paper Trading",
     "approvals": "Freigaben",
     "orders": "Aufträge",
     "ledger": "Journal",
@@ -56,7 +53,6 @@ sections = {
         ("intelligence", "magnifying-glass"),
         ("research", "code-bracket"),
         ("backtesting", "clock"),
-        ("paper-trading", "cube"),
         ("approvals", "check"),
     ],
     "Finanzen": [
@@ -78,7 +74,6 @@ mapping = {
     "intelligence": "events",
     "research": "hypotheses",
     "backtesting": "jobs",
-    "paper-trading": "performance",
     "reconciliation": "discrepancies",
     "operations": "pulses",
     "portfolio": "ledger",
@@ -94,6 +89,7 @@ def fmt(x):
 
 
 templates.env.filters["money"] = fmt
+templates.env.filters["local_time"] = local_time
 
 
 @router.get("/")
@@ -130,7 +126,7 @@ def view(request: Request, page: str, item: str = ""):
         return RedirectResponse("/login")
     names = u["name"].replace(".", " ").split()
     initials = (names[0][0] + names[-1][0] if len(names) > 1 else u["name"][:2]).upper()
-    tabs = {"mode": "Betriebsmodus"}
+    tabs = {"mode": "Betriebsmodus", "timezone": "Zeitzone"}
     if u["role"] == "owner":
         tabs.update(connections="Verbindungen", models="Modelle")
     tabs["security"] = "Benutzer & Sicherheit" if u["role"] == "owner" else "Sicherheit"
@@ -144,17 +140,14 @@ def view(request: Request, page: str, item: str = ""):
     listing: dict = {}
     connections = {}
     ollama = {}
-    pilot_accounts = {}
     with engine(ctl["mode"]).begin() as c:
         a = account(c, False)
-        verify_account(request, ctl, c, a)
         path = mapping.get(list_page, list_page)
         if path == "users" and tab != "security":
-            if u["role"] == "owner" and tab in ("mode", "connections"):
+            if u["role"] == "owner" and tab == "connections":
                 with engine().begin() as identities:
                     connections = summary(identities)
-                    if tab == "connections":
-                        ollama = ollama_form(identities)
+                    ollama = ollama_form(identities)
             rows = []
         else:
             if path == "users":
@@ -196,61 +189,25 @@ def view(request: Request, page: str, item: str = ""):
                     trade["slippage_usdt"] = (trade["price"] - Decimal(order["plan"]["reference"])) * (
                         1 if order["side"] == "BUY" else -1
                     )
-        from app.modules.research.paper_models import TASKS as paper_tasks
         from app.modules.research.research import CATEGORIES
 
         profiles = {}
-        cloud_profiles = {}
-        cloud_grants = []
-        report_day = None
-        input_kind = {
-            "news": "news",
-            "research": "hypotheses",
-            "backtesting": "backtests",
-            "performance": "reports",
-        }.get(page)
-        paper_owner = a["mode"] == "PAPER" and u["role"] == "owner"
-        if paper_owner and tab == "models":
-            from app.modules.research.paper_cloud import outstanding
-
-            cloud_grants = outstanding(c, a, u)
-        if page == "news" or (paper_owner and input_kind):
-            for row in allrows(
-                c,
-                """select id, body->>'name' as name,body->>'task' as task,
-                                    body->>'provider' as provider,body->'cloud' as cloud from docs
-                                    where aid=:a and kind='models' and state='ACTIVE' order by name""",
-                a=a["id"],
-            ):
-                if a["mode"] != "PAPER":
-                    profiles[row["id"]] = row["name"]
-                elif (
-                    paper_owner
-                    and row["task"] in paper_tasks
-                    and paper_tasks[row["task"]][0] == input_kind
-                    and (
-                        input_kind == "news"
-                        or row["provider"] == "Ollama"
-                        or (row["provider"] == "OpenAI" and row["cloud"] is True)
-                    )
-                ):
-                    profiles[row["id"]] = f"{row['task']} · {row['name']} ({row['provider']})"
-                    if input_kind != "news" and row["provider"] == "OpenAI":
-                        cloud_profiles[row["id"]] = profiles[row["id"]]
-            if paper_owner and page == "performance":
-                report_day = one(
+        if page == "news":
+            profiles = {
+                row["id"]: row["name"]
+                for row in allrows(
                     c,
-                    "select id from docs where aid=:a and kind='reports' and state='CLOSED' order by id desc limit 1",
+                    """select id,body->>'name' as name from docs
+                   where aid=:a and kind='models' and state='ACTIVE' order by name""",
                     a=a["id"],
                 )
+            }
         list_context = dict(
             profiles=profiles,
-            cloud_profiles=cloud_profiles,
             page=list_page,
             rows=rows,
             item=item,
             listing=listing,
-            paper_release=release_key() if os.getenv("WEB_SCOPE") == "paper" else "",
             categories=CATEGORIES,
             tab=tab,
             a=a,
@@ -278,10 +235,12 @@ def view(request: Request, page: str, item: str = ""):
         )
         assets = allrows(c, "select * from quotes_current order by symbol")
         cockpit = None
-        if page == "dashboard":
+        if page in ("dashboard", "performance"):
             from app.modules.portfolio.cockpit import overview
 
-            cockpit = overview(c, a, s, assets, latest["body"] if latest else {}, request.query_params)
+            cockpit = overview(
+                c, a, s, assets, latest["body"] if latest else {}, request.query_params, u["timezone"]
+            )
         details = (
             allrows(
                 c,
@@ -299,22 +258,13 @@ def view(request: Request, page: str, item: str = ""):
             if page in ("approvals", "research", "backtesting")
             else []
         )
-    schema_key = "pilot" if tab == "mode" else list_page
-    schema = describe(schema_key, groups, bots) if schema_key in MODELS else []
-    errors = []
+    schema = describe(list_page, groups, bots) if list_page in MODELS else []
+    errors = checks(a, now()) if tab == "mode" else []
     standby = {}
-    if tab == "mode" and u["role"] == "owner":
-        for mode in ("TESTNET", "LIVE"):
-            with engine(mode).begin() as target:
-                pilot_accounts[mode] = dict(
-                    account=account(target, False)["id"],
-                    fingerprint=connections.get(mode.lower(), {}).get("fingerprint") or "",
-                )
     if tab == "mode":
         with engine("LIVE").begin() as c:
             real = account(c, False)
-            errors = checks(real, now())
-            if real["policy"] and a["mode"] != "LIVE":
+            if real["policy"].get("fingerprint") and a["mode"] != "LIVE":
                 standby = dict(
                     id=real["id"],
                     state=real["state"],
@@ -335,15 +285,12 @@ def view(request: Request, page: str, item: str = ""):
         request,
         f"{page}/index.html",
         dict(
-            paper_release=release_key() if os.getenv("WEB_SCOPE") == "paper" else "",
             categories=CATEGORIES,
             pages=pages,
             tabs=tabs,
+            zones=zones() if tab == "timezone" else (),
             initials=initials,
             profiles=profiles,
-            cloud_profiles=cloud_profiles,
-            cloud_grants=cloud_grants,
-            report_day=report_day,
             bot_names={b["id"]: b["body"]["name"] for b in bots},
             sections=sections,
             schema=schema,
@@ -353,7 +300,6 @@ def view(request: Request, page: str, item: str = ""):
             providers=PROVIDERS,
             ollama=ollama,
             connections=connections,
-            pilot_accounts=pilot_accounts,
             page=page,
             rows=rows,
             item=item,

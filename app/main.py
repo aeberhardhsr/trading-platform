@@ -7,10 +7,9 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.core.config import APP_DIR, LOCAL_HOSTS, PUBLIC_ORIGIN
 from app.core.db import Problem, StepUpRequired, uid
-from app.web.partition import lifespan, route
 from app.web.routers import api, pages
 
-app = FastAPI(lifespan=lifespan, title="Alpina · Spot", version="1.0", docs_url=None, redoc_url=None)
+app = FastAPI(title="Alpina · Spot", version="1.0", docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 
 
@@ -25,7 +24,7 @@ async def headers(request, call_next):
             )
             if origin is not None and (not expected or origin != expected):
                 raise Problem("Unzulässiger Ursprung", 403)
-        r = await route(request, call_next)
+        r = await call_next(request)
     except Exception as e:
         r = failure(request, e)
     r.headers.update(

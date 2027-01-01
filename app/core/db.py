@@ -9,7 +9,7 @@ from pathlib import Path
 
 from sqlalchemy import URL, create_engine, text
 
-MODES = ("PAPER", "LIVE", "TESTNET")
+MODES = ("TESTNET", "LIVE")
 
 
 def now():
@@ -32,14 +32,9 @@ def secret(k):
     return (Path(os.getenv("SECRET_DIR", "/run/keys")) / k).read_text().strip()
 
 
-def engine(mode="PAPER"):
-    from app.core.partition import PARTITIONED, modes
-
+# TESTNET also holds the installation-wide users, connections and mode selector.
+def engine(mode="TESTNET"):
     user = os.environ["DB_ROLE"]
-    if user in PARTITIONED:
-        require(mode in modes(user), "Datenbank ausserhalb des Betriebsbereichs", 503)
-    if user == "web" and os.getenv("WEB_SCOPE") == "paper":
-        require(mode == "PAPER", "Nur PAPER erlaubt", 503)
     require(mode in (*MODES, "postgres"), "Unbekannte Datenbank", 503)
     return _engine(user, mode)
 
@@ -123,11 +118,6 @@ def event(c, a, kind, data, ref=None, actor=None):
 
 
 def job(c, a, task, data, key=None):
-    if a["mode"] == "PAPER" and os.getenv("DB_ROLE") in ("web", "scheduler"):
-        from app.core.partition import TASKS, require_open
-
-        if task in TASKS:
-            require_open(c)
     key = key or uid()
     sql(
         c,
@@ -198,7 +188,7 @@ def put(c, a, kind, i, data, state="ACTIVE", version=None):
         b=enc(data),
         s=state,
     )
-    if kind == "model-runs" and a["mode"] == "PAPER":
+    if kind == "model-runs":
         # Translations and summaries may contain source text. Keep them out of the audit stream.
         data = {k: v for k, v in data.items() if k not in ("profile", "result")}
         if prev:

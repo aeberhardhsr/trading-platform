@@ -2,10 +2,9 @@
     <div class="form-grid">
         {% for f in specs %}
             {% set key = prefix ~ f.name %}
-            {% set live = key in ['testnet','paper','history','criteria'] %}
             {% if f.section %}<h3 class="wide field-section">{{ f.section }}</h3>{% endif %}
             {% if f.type == "group" %}
-                <fieldset class="wide group" {% if live %}data-live{% endif %}>
+                <fieldset class="wide group">
                     <legend>{{ f.label }}</legend>
                     {{ render(f.children, key ~ '.') }}
                 </fieldset>
@@ -20,10 +19,10 @@
                                 {{ render(f.children) }}
                             {% elif f.type=="periods" %}
                                 <label>
-                                    Beginn (UTC)<input type="datetime-local" name="from" required>
+                                    Beginn ({{ u.timezone }})<input type="datetime-local" name="from" required>
                                 </label>
                                 <label>
-                                    Ende (UTC)<input type="datetime-local" name="to" required>
+                                    Ende ({{ u.timezone }})<input type="datetime-local" name="to" required>
                                 </label>
                             {% else %}
                                 {% if f.name=="phase_factors" %}
@@ -49,9 +48,8 @@
                                             type="checkbox"
                                             {% if f.value %}checked{% endif %}>{{ f.label }}</label>
             {% else %}
-                <label {% if f.type in ['memo','multiple','list'] %}class="wide"{% endif %}
-                       {% if live %}data-live{% endif %}>
-                    {{ f.label }}{% if f.type=="datetime-local" %} (UTC){% endif %}
+                <label {% if f.type in ['memo','multiple','list'] %}class="wide"{% endif %}>
+                    {{ f.label }}{% if f.type=="datetime-local" %} ({{ u.timezone }}){% endif %}
                     {% if f.type in ["select","multiple"] %}
                         <select name="{{ key }}"
                                 {% if f.type=='multiple' %}multiple{% endif %}

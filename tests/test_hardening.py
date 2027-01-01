@@ -26,8 +26,9 @@ def test_validity(db, term, expected):
             quote(c, "BTCUSDT", dict(data, liquidity="10"))
             assert not reserve(c, dict(intent(db, "invalid"), versions={"b": 2}, timeInForce="BAD"))
             oid = reserve(c, dict(intent(db), versions={"b": 2}))["id"]
-            put(c, db, "demo", "seed", {})
-        execute(c, oid, 0)
+        from conftest import FillBroker
+
+        execute(c, oid, 0, FillBroker(expected))
         o = one(c, "select * from orders where id=:i", i=oid)
         assert o["state"] == "FINAL" and o["filled"] == expected and not o["reserved"]
 
@@ -94,7 +95,7 @@ def test_standalone(db):
             update_order(c, o["id"], "PARTIAL", [dict(id=1, qty=4, price="10", fee=0, asset="USDT")], 4)
             sql(c, "set role execution")
         tick(c, 0)
-        assert snapshot(c, db)["invested"] == 100 and not snapshot(c, db)["orders"]
+        assert snapshot(c, db)["invested"] == 40 and snapshot(c, db)["orders"][0]["state"] == "PARTIAL"
         c.detach()
 
 
@@ -126,7 +127,10 @@ def test_group_pause(db):
 
 def test_foreign(db):
     class Broker:
-        mode = "PAPER"
+        mode = "TESTNET"
+
+        def call(self, *args):
+            return {"uid": "test"}
 
         def opened(self):
             return [{"clientOrderId": "foreign"}]

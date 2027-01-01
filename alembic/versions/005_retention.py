@@ -14,7 +14,7 @@ def upgrade():
  """)
     op.execute("""do $$ declare definition text;begin
  select pg_get_functiondef('enforce_doc_role()'::regprocedure) into definition;
- execute replace(definition,'''releases'',''review'',''labels''','''releases'',''review'',''labels'',''fx'',''news''');
+ execute replace(definition,'''review'',''labels''','''review'',''labels'',''fx'',''news''');
  end $$""")
 
 

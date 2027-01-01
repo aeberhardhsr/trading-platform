@@ -48,7 +48,7 @@ def current(request, c):
     sid = digest(request.cookies.get("session", ""))
     u = one(
         c,
-        "select s.*,u.role from sessions s join users u using(name) where token=:t and expires>now() and enabled",
+        "select s.*,u.role,u.timezone from sessions s join users u using(name) where token=:t and expires>now() and enabled",
         t=sid,
     )
     require(u, "Bitte anmelden", 401)
@@ -153,10 +153,6 @@ def auth(request, response, op, data):
             if op == "factor":
                 return factor(data["name"].strip(), "setup")
             result["recovery"] = enroll(c, data, "owner", "setup")
-            from app.modules.operations.release import defaults
-
-            if not a["policy"]:
-                defaults(c, a)
         elif op in ("device-factor", "change-device"):
             u = current(request, c)
             result = change_device(c, a, u, op, data)

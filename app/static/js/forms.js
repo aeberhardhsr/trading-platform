@@ -39,7 +39,7 @@ const editor = (() => {
             if (field.type === "checkbox") field.checked = value;
             else if (field.multiple)
                 for (const o of field.options) o.selected = value.includes(o.value);
-            else if (field.type === "datetime-local") field.value = new Date(value).toISOString().slice(0, 16);
+            else if (field.type === "datetime-local") field.value = deskTime.input(value);
             else if (field.hasAttribute("data-list")) field.value = value.join("\n");
             else field.value = value;
         }
@@ -54,7 +54,7 @@ const editor = (() => {
             if (field.type === "checkbox") value = field.checked;
             else if (field.multiple) value = Array.from(field.selectedOptions, x => x.value);
             else if (field.hasAttribute("data-list")) value = text.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
-            else if (field.type === "datetime-local" && text) value = new Date(text + "Z").toISOString();
+            else if (field.type === "datetime-local" && text) value = deskTime.utc(text);
             else if (field.type === "number" && !text) value = null;
             else if (field.name === "version") value = Number(text);
             else if (!text && field.name === "predecessor") value = null;
@@ -71,31 +71,6 @@ const editor = (() => {
             set(result, group.dataset.collection, value);
         }
         return result;
-    }
-
-    function pilot(form) {
-        const area = form.querySelector("[data-pilot-form]");
-        const mode = form.elements.namedItem("mode").value;
-        const target = JSON.parse(area.dataset.accounts)[mode];
-        for (const field of ["account", "fingerprint"]) {
-            const input = form.elements.namedItem(field);
-            input.value = target[field];
-            input.readOnly = Boolean(target[field]);
-        }
-        for (const block of area.querySelectorAll("[data-live]")) {
-            block.hidden = mode !== "LIVE";
-            for (const el of block.querySelectorAll("input,select,textarea")) {
-                el.disabled = block.hidden;
-                el.required = !block.hidden;
-            }
-        }
-    }
-
-    function invalidate(form) {
-        if (!form?.querySelector("[data-pilot-form]")) return;
-        delete form.approval;
-        form.querySelector("output").textContent = "";
-        form.querySelector(".primary").disabled = true;
     }
 
     function prepare(dialog, data) {
@@ -130,24 +105,13 @@ const editor = (() => {
                 state: data.state
             });
         }
-        if (area || ["judge", "pilot", "proposal"].includes(data.open)) fill(form, values);
-        if (data.open === "pilot") {
-            pilot(form);
-            invalidate(form);
-        }
+        if (area || ["judge","proposal"].includes(data.open)) fill(form, values);
     }
     document.addEventListener("click", e => {
         const b = e.target.closest("[data-add],[data-drop]");
         if (!b) return;
-        invalidate(b.form);
         if (b.hasAttribute("data-add")) append(b.closest("[data-collection]"));
         else b.closest(".collection-item").remove();
-    });
-    document.addEventListener("input", e => invalidate(e.target.form));
-    document.addEventListener("change", e => {
-        if (!e.target.closest("[data-pilot-form]")) return;
-        invalidate(e.target.form);
-        if (e.target.name === "mode") pilot(e.target.form);
     });
     return {
         prepare,

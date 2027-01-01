@@ -8,7 +8,10 @@ from app.modules.trading.book import positions, prepare
 
 
 class History:
-    mode = "PAPER"
+    mode = "TESTNET"
+
+    def call(self, *args):
+        return {"uid": "restored"}
 
     def opened(self):
         return []
@@ -29,7 +32,7 @@ def probe():
     assert os.environ["ISOLATED"] == "1"
     with engine().begin() as c:
         a = account(c)
-        assert a["id"] == "paper-restore-probe" and a["hard"] and not a["enabled"]
+        assert a["id"] == "testnet-restore-probe" and a["hard"] and not a["enabled"]
         assert not prepare(c, "restore-probe", a["sender"])
         assert reconcile(c, History())
         assert reconcile(c, History())

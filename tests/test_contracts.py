@@ -89,7 +89,7 @@ def test_rest(mode, server):
     assert b.status(order)["orderId"] == 33 and len(list(b.trades("BTCUSDT", 33))) == 1001
     assert b.cancel(order)["status"] == "CANCELED"
     with pytest.raises(Problem):
-        b.send(dict(order, aid="paper-01"))
+        b.send(dict(order, aid="other-01"))
     with pytest.raises(Problem):
         b.send(dict(order, plan={"intent": {"mode": mode, "type": "MARKET"}}))
     assert sum(r[0] == "POST" for r in requests) == 1
@@ -168,7 +168,7 @@ def test_telegram(server):
     from app.workers.tasks import telegram
 
     client, requests = server
-    telegram(client, "dummy", "local", "PAPER", "CRITICAL")
+    telegram(client, "dummy", "local", "TESTNET", "CRITICAL")
     assert len(requests) == 1 and requests[0][2] == dict(
-        chat_id="local", text="Alpina PAPER CRITICAL – Cockpit prüfen"
+        chat_id="local", text="Alpina TESTNET CRITICAL – Cockpit prüfen"
     )

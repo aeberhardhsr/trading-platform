@@ -24,18 +24,17 @@ Rebalancing | balance | Innerhalb des Bandes und Rückführung
 
 Route | Gegenstand
 ---|---
-/dashboard | Virtuelles Vermögen, Alarm, Not-Aus und Kopfzeile
+/dashboard | Vermögensverlauf mit Messpunkten, Alarm, Not-Aus und Kopfzeile
 /portfolio | Bestand, Kosten und Reservierung über test_at18
 /bots | Erstellen, Abbrechen, Escape und gespeicherter Name. Rückkehr mit test_bot_compatibility
 /master | Nettoziele über test_at03 und test_at05
 /risk-groups | Phasenfaktoren anlegen und bearbeiten. Vorschau und Pause über test_group_pause
 /strategies | Vorlagen und Versionsvergleich über test_bot_compatibility
 /sources | Acht Kategorien, separater Abrufstatus, Wartezeit und Rückstau mit test_feed_backlog
-/news | Doppelte Demo-Nachricht und Korrektur
+/news | Zwei Testmeldungen
 /intelligence | Bestätigung und Widerruf über test_evidence
 /research | Varianten in Modalformularen, eingefrorene Hypothese mit Vorgänger
 /backtesting | Variantengrenze über test_experiment und Abschlussfenster über test_holdout
-/paper-trading | Neue Sitzung und expliziter Seed
 /approvals | Widerruf über test_decision_revocation
 /orders | Teilfüllung, Verkaufsvorschau und neu geladener Snapshot bei Streamverlust
 /ledger | Seitenwechsel, Filter, Export
@@ -47,7 +46,8 @@ Route | Gegenstand
 /operations | Lokale Live-Suche, Suchfeld leeren und Messwerte über test_pages
 /settings?tab=security | QR-Gerätewechsel mit bisherigem und neuem Faktor, Sitzungswechsel und eigener Menüaktion über test_change_authenticator, test_security_own_row und Browserlauf
 /settings?tab=connections | Rollen der Prüfaufträge, simulierte Antworten aller sieben Verbindungsarten und redigierte Fehler über test_probes.py und test_connection_check
-/settings | Tabs, Zugänge, MFA-Sperre, Modellprofile, gesperrter Wechsel, Wiederanlauf, zusätzlich isolierter Wechsel mit Rückkehr über test_ui_switch
+/settings?tab=timezone | Speicherung und Zeitumrechnung im Sommer und Winter
+/settings | Tabs, Zugänge, MFA-Sperre, Modellprofile, Moduswechsel, gesperrter Wiederanlauf, zusätzlich isolierter Wechsel mit Rückkehr über test_ui_switch
 
 ## Schnittstellen
 
@@ -79,10 +79,10 @@ Bereinigung markierter Daten | test_redaction
 
 ## Betrieb
 
-- [x] Erstzugang, Demo, Rollen und Ports in [README](../../README.md).
+- [x] Erstzugang, Testnet, Rollen und Ports in [README](../../README.md).
 - [x] Datenmodell, Dienstgrenzen und Ereignisse in [Architektur](../architecture/ARCHITECTURE.md).
 - [x] Backup, gesperrter Restore, Notfall, Schlüssel, Upgrade und Rückkehr im [Betriebsbuch](../operations/RUNBOOK.md).
 - [x] Lokale Messungen und Reproduktion im [Testbericht](ACCEPTANCE_REPORT.md).
 - [ ] Offsite-Sicherung, zweiter Host, separater Alarmempfänger und realer VM-Ausfall.
 - [ ] Referenzlast und 72 Stunden Dauerbetrieb.
-- [ ] Gesonderter Pilotentscheid nach dokumentierter Prüfung aller offenen Sicherheits- und Freigabepunkte.
+- [ ] Entscheid zum Echtbetrieb nach dokumentierter Prüfung aller offenen Sicherheits- und Freigabepunkte.
