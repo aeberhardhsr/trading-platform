@@ -38,7 +38,18 @@ def user_stream(mode, broker, epoch):
             time.sleep(10)
 
 
+def check_sync(c, mode, uptime):
+    # On a cold start PAPER first rebuilds its virtual snapshot. Order checks
+    # continue to reject stale snapshots during this first watchdog interval.
+    if mode == "PAPER" and uptime < 10:
+        return
+    a = account(c)
+    if a["enabled"] and (not a["sync"] or now() - a["sync"] >= timedelta(seconds=120)):
+        pause(c, a, "Abgleich älter als 120 s", True)
+
+
 def run(role, mode):
+    started = time.monotonic()
     while True:
         try:
             with engine(mode).connect() as c:
@@ -85,12 +96,8 @@ def run(role, mode):
                             a = account(c, False)
                             if role == "scheduler":
                                 schedule(c, a)
-                            if (
-                                role == "watchdog"
-                                and a["enabled"]
-                                and (not a["sync"] or now() - a["sync"] >= timedelta(seconds=120))
-                            ):
-                                pause(c, account(c), "Abgleich älter als 120 s", True)
+                            if role == "watchdog":
+                                check_sync(c, mode, time.monotonic() - started)
                             pulse(
                                 c,
                                 role,
