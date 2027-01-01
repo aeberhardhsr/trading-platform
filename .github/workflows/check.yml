@@ -1,0 +1,40 @@
+name: Local contracts and isolated acceptance
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: npm ci --ignore-scripts && npm run build
+      - run: git diff --exit-code -- app/static
+      - run: ruff format --check app scripts alembic tests && ruff check app scripts alembic tests && mypy app
+      - run: djlint app/templates --profile=jinja --check --indent 4
+      - run: python -m scripts.contracts && python -m scripts.trace
+      - run: python -m scripts.qa test-integration --cov=app --cov-report=xml:/results/coverage.xml
+      - run: python -m scripts.trace --current
+      - run: python -m scripts.qa test-restore
+      - run: python -m scripts.qa test-e2e
+      - run: python -m scripts.qa preflight
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-results
+          path: test-results/
+  completion:
+    if: github.event_name == 'workflow_dispatch'
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m scripts.trace --complete

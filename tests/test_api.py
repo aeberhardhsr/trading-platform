@@ -1,0 +1,281 @@
+import secrets
+
+import pyotp
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.db import account, engine, sql, uid
+from app.main import app
+from app.web.routers.api import safe_cell
+
+
+@pytest.fixture
+def api(db, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    key = Fernet.generate_key().decode()
+    monkeypatch.setattr("app.auth.service.secret", lambda k: key)
+    client = TestClient(app, base_url="https://localhost")
+    client.headers.update(
+        {
+            "X-Requested-With": "desk",
+            "X-Mode": "PAPER",
+            "X-Account": db["id"],
+            "X-Generation": "1",
+            "Idempotency-Key": uid(),
+        }
+    )
+    challenge = client.post("/api/v1/auth/factor", json={"name": "Owner"}).json()
+    data = dict(
+        name="Owner",
+        password=secrets.token_hex(16),
+        otp=pyotp.TOTP(challenge["key"]).now(),
+        challenge=challenge["challenge"],
+    )
+    res = client.post("/api/v1/auth/setup", json=data)
+    assert res.status_code == 200
+    client.headers["X-CSRF"] = res.json()["csrf"]
+    client.recovery = res.json()["recovery"]
+    return client
+
+
+def test_at19(api):
+    for role, path in [("reader", "safety/pause"), ("operator", "policy")]:
+        with engine().begin() as c:
+            sql(c, "update users set role=:r", r=role)
+        r = api.post("/api/v1/" + path, json={"cap": 10000, "version": 1})
+        assert r.status_code == 403
+    with engine().begin() as c:
+        assert sql(c, "select count(*) from events where kind='command.denied'").scalar() == 2
+        a = account(c)
+        assert a["state"] == "READY" and a["policy"]["cap"] == "8000"
+
+
+def test_api_contract(api):
+    path = "/api/v1/bots"
+    data = dict(name="Bot1", strategy="trend", group="safe", symbol="BTCUSDT", budget=100, stop=".05")
+    assert api.post(path, json=data, headers={"X-CSRF": "bad"}).status_code == 403
+    assert api.post(path, json=data, headers={"X-Generation": "0"}).status_code == 409
+    r = api.post(path, json=data)
+    assert r.status_code == 200 and api.post(path, json=data).json() == r.json()
+    assert api.post(path, json=dict(data, budget=999)).status_code == 409
+    item = path + "/" + r.json()["id"]
+    assert api.patch(item, json=dict(version=1, budget=50)).status_code == 200
+    api.headers["Idempotency-Key"] = uid()
+    assert api.patch(item, json=dict(version=1, budget=1)).status_code == 409
+    assert api.get(item).json()["body"]["budget"] == "50"
+    assert api.post("/api/v1/orders", json={"side": "BUY"}).status_code in (404, 405)
+    assert api.post(path, json=dict(data, symbol="X")).status_code == 422
+    assert api.post("/api/v1/auth/logout", json={}).status_code == 200
+    assert api.get(path).status_code == 401
+
+
+def test_repeated_job(api):
+    path = "/api/v1/reconciliations"
+    first = api.post(path, json={})
+    second = api.post(path, json={})
+    assert first.status_code == second.status_code == 202 and first.json()["id"] == second.json()["id"]
+    assert api.post(path, json={"another": True}).status_code == 409
+    with engine().begin() as c:
+        assert sql(c, "select count(*) from jobs where id=:j", j=first.json()["id"]).scalar() == 1
+
+
+def test_mfa(api):
+    with engine().begin() as c:
+        sql(c, "update sessions set mfa_at=now()-interval '301 seconds'")
+        sql(c, "update accounts set hard=true,state='BLOCKED',reason='test' where current_run")
+    assert api.post("/api/v1/settings/mode", json={"mode": "LIVE"}).status_code == 403
+    password = secrets.token_hex(20)
+    data = dict(name="Owner", password=password, recovery=api.recovery)
+    assert "key" in api.post("/api/v1/auth/recover", json=data).json()
+    assert api.post("/api/v1/auth/recover", json=data).status_code == 403
+    assert api.get("/api/v1/dashboard").status_code == 401
+
+    with engine().begin() as c:
+        assert account(c)["hard"] and account(c)["state"] == "BLOCKED"
+
+
+def test_categories(api):
+    from app.core.db import put
+    from app.modules.research.research import CATEGORIES
+
+    with engine().begin() as c:
+        for cat in CATEGORIES:
+            put(c, account(c), "sources", cat, dict(name=cat, category=cat), "DRAFT")
+    assert len(CATEGORIES) == 8
+    for cat in CATEGORIES:
+        items = api.get("/api/v1/sources", params={"category": cat}).json()
+        assert len(items) == 1 and items[0]["id"] == cat and items[0]["state"] == "DRAFT"
+
+
+def test_dataset_export(api):
+    from app.core.db import now
+    from app.integrations.market import candle
+
+    with engine().begin() as c:
+        t = now()
+        for price in (10, 11):
+            candle(c, "BTCUSDT", "15m", t, dict(close=price, closed=True), True)
+    data = api.get("/api/v1/datasets").json()
+    assert data["filters"] and data["timestamp"]
+    assert [(r["revision"], r["body"]["close"]) for r in data["candles"]] == [(1, 10), (2, 11)]
+
+
+def test_reduction(api, db):
+    from decimal import Decimal
+
+    from app.core.db import doc, one, put
+    from app.modules.trading.book import book
+    from app.workers.tasks import work
+
+    with engine().begin() as c:
+        bot = doc(c, db, "bots", "b")
+        put(c, db, "bots", "other", dict(bot["body"], name="Other", symbol="ETHUSDT"), "PAUSED")
+        for name, asset in [("b", "BTC"), ("other", "ETH")]:
+            book(c, db, name, asset, Decimal(5), "fill", name)
+    path = "/api/v1/safety/reduce"
+    data = dict(items=[dict(bot="b", quantity="3", price="10"), dict(bot="other", quantity=1, price="10")])
+    reply = api.post(path + "-preview", json=data)
+    assert reply.status_code == 200, reply.text
+    preview = reply.json()
+    assert [r["status"] for r in preview["rows"]] == ["PRÜFBAR", "OFFEN"]
+    assert Decimal(preview["rows"][0]["remaining"]) == 2 and Decimal(preview["rows"][1]["remaining"]) == 5
+    data.update(preview=preview["preview"], confirm=db["id"])
+    data["items"][0]["quantity"] = "1"
+    assert api.post(path, json=data).status_code == 409
+    data["items"][0]["quantity"] = "3"
+    with engine().begin() as c:
+        assert not one(c, "select * from jobs where task='risk'")
+        sql(c, "update sessions set mfa_at=now()-interval '310 seconds'")
+    assert api.post(path, json=data).status_code == 403
+    with engine().begin() as c:
+        sql(c, "update sessions set mfa_at=now()")
+    first = api.post(path, json=data)
+    assert first.status_code == 202 and first.json()["rows"][0]["job"]
+    assert first.json() == api.post(path, json=data).json()
+    assert api.post(path, json=data, headers={"Idempotency-Key": uid()}).status_code == 409
+    with engine().connect() as c:
+        assert work(c, "risk")
+        orders = sql(c, "select side,symbol,qty from orders").all()
+        assert orders == [("SELL", "BTCUSDT", 3)]
+
+
+def test_redaction(api, db, capsys):
+    import httpx
+
+    from app.core.db import Problem
+    from app.modules.research.research import Profile, article, model
+    from app.workers.tasks import telegram
+
+    marker = "private-" + secrets.token_hex(12)
+    response = api.post("/api/v1/auth/login", json={"name": "Owner", "password": marker, "otp": "000000"})
+    assert response.status_code == 401 and marker not in response.text
+    with engine().begin() as c:
+        item = article(c, db, dict(source="local", text=marker, license="META"))
+        assert item["body"]["text"] is None
+    captured = []
+
+    def sink(request):
+        captured.append(request.content.decode())
+        return httpx.Response(200, json={"ok": True})
+
+    with httpx.Client(transport=httpx.MockTransport(sink)) as client:
+        with pytest.raises(Problem):
+            model(
+                Profile(name="Test", task="Bericht", provider="OpenAI", model="Test"),
+                dict(id="t", text=marker, license="META"),
+                client,
+                marker,
+            )
+        assert not captured
+        telegram(client, marker, "synthetic", "PAPER", "CRITICAL")
+    for path in ("news", "audit", "export", "ledger", "model-runs", "alerts"):
+        result = api.get("/api/v1/" + path)
+        assert result.status_code == 200 and all(
+            private not in result.text for private in (marker, api.recovery, *api.cookies.values())
+        )
+    assert len(captured) == 1 and marker not in captured[0]
+    stdout, stderr = capsys.readouterr()
+    assert marker not in stdout + stderr
+
+
+def test_csv(api):
+    assert safe_cell(" =1") == "' =1" and safe_cell(-35) == -35
+    assert "10000" in api.get("/api/v1/export").text
+
+
+def test_roles(db):
+    from sqlalchemy.exc import ProgrammingError
+
+    for role, query in (
+        ("web", "delete from ledger"),
+        ("research", "update orders set qty=1"),
+        ("risk", "update accounts set policy='{}'"),
+        ("execution", "delete from events"),
+        ("gateway", "update docs set state='RUNNING' where kind='bots'"),
+    ):
+        with pytest.raises(ProgrammingError), engine().begin() as c:
+            sql(c, "set local role " + role)
+            sql(c, query)
+
+
+def test_initial_setup(db, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    from app.auth.service import crypt
+
+    key = Fernet.generate_key().decode()
+    monkeypatch.setattr("app.auth.service.secret", lambda k: key)
+    client = TestClient(app, base_url="http://127.0.0.1:8000", headers={"X-Requested-With": "desk"})
+    factor_url = "/api/v1/auth/factor"
+    setup_url = "/api/v1/auth/setup"
+    name = {"name": "Test"}
+    assert client.post(factor_url, json=name, headers={"Origin": "https://example.org"}).status_code == 403
+    assert client.post(factor_url, json=name, headers={"X-Forwarded-For": "127.0.0.1"}).status_code == 403
+    assert client.post(factor_url, json=name, headers={"Host": "desk.example.org"}).status_code == 403
+    with monkeypatch.context() as m:
+        m.setenv("APP_HOST", "0.0.0.0")
+        assert client.post(factor_url, json=name).status_code == 403
+    challenge = client.post(factor_url, json=name).json()
+    assert challenge["qr"].startswith("data:image/png;base64,")
+    assert challenge["key"] != client.post(factor_url, json=name).json()["key"]
+    code = pyotp.TOTP(challenge["key"]).now()
+    data = dict(**name, password=secrets.token_hex(20), otp=code, challenge=challenge["challenge"])
+    expired = crypt().encrypt_at_time(crypt().decrypt(data["challenge"].encode()), current_time=1).decode()
+    for change in [{"name": "Other"}, {"challenge": "invalid"}, {"challenge": expired}, {"otp": "invalid"}]:
+        assert client.post(setup_url, json={**data, **change}).status_code == 403
+    response = client.post(setup_url, json=data, headers={"Origin": "http://127.0.0.1:8000"})
+    assert response.status_code == 200 and "HttpOnly" in response.headers["set-cookie"]
+    assert "Secure" not in response.headers["set-cookie"]
+    assert client.post(setup_url, json=data).status_code == 403
+    assert client.post(factor_url, json=name).status_code == 403
+    assert "QR-Code anzeigen" not in client.get("/login").text
+
+
+def test_proxy_login(api, monkeypatch):
+    monkeypatch.setattr("app.main.PUBLIC_ORIGIN", "https://desk.example.org")
+    password = secrets.token_hex(20)
+    key = api.post(
+        "/api/v1/auth/recover", json=dict(name="Owner", password=password, recovery=api.recovery)
+    ).json()["key"]
+    response = api.post(
+        "http://desk.example.org/api/v1/auth/login",
+        headers={"Origin": "https://desk.example.org"},
+        json=dict(name="Owner", password=password, otp=pyotp.TOTP(key).now()),
+    )
+    assert response.status_code == 200
+    assert "Secure" in response.headers["set-cookie"] and "HttpOnly" in response.headers["set-cookie"]
+
+
+def test_invite_factor(api):
+    name = {"name": "Second"}
+    factor = api.post("/api/v1/auth/user-factor", json=name).json()
+    data = dict(
+        **name,
+        password=secrets.token_hex(20),
+        otp=pyotp.TOTP(factor["key"]).now(),
+        challenge=factor["challenge"],
+        role="reader",
+    )
+    assert api.post("/api/v1/auth/add-user", json=data).status_code == 200
+    assert api.post("/api/v1/auth/user-factor", json=name).status_code == 409

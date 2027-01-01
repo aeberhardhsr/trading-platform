@@ -15,7 +15,8 @@
         {% endif %}
         <select aria-label="Sortierung" name="sort">
             <option value="desc">Neueste</option>
-            <option value="asc" {{ 'selected' if request.query_params.get("sort")=='asc'}}>Älteste</option>
+            <option value="asc"
+                    {{ 'selected' if request.query_params.get("sort")=='asc'}}>Älteste</option>
         </select>
         <button>Filtern</button>
     </form>
