@@ -109,6 +109,8 @@ def test_saved_feed_check(db, monkeypatch):
         put(c, db, "sources", "free", source, "ACTIVE")
         put(c, db, "sources", "paid", dict(source, cost=1), "ACTIVE")
         put(c, db, "sources", "old", source, "ARCHIVED")
+    # The worker reads committed credentials on a separate connection.
+    with engine().begin() as c:
         job = dict(created=probes.now(), attempts=1, body=dict(name="feed-wire", version=1))
         monkeypatch.setenv("ISOLATED", "0")
         monkeypatch.setenv("DB_ROLE", "news")
@@ -116,9 +118,11 @@ def test_saved_feed_check(db, monkeypatch):
         monkeypatch.setattr(
             probes, "public_request", lambda client, url, hosts, token: sent.append((url, hosts, token))
         )
-        assert probes.run_check(c, db, job)["ok"]
+        result = probes.run_check(c, db, job)
+        assert result["ok"], result
         assert sent == [(source["url"], ["news.example.org"], "secret")]
         connections.save_connection(c, user, dict(feed, token="changed", version=1))
+    with engine().begin() as c:
         assert not probes.run_check(c, db, job)["ok"]
         assert len(sent) == 1
 

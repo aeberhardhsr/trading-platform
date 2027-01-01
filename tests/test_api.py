@@ -1,4 +1,5 @@
 import secrets
+import time
 
 import pyotp
 import pytest
@@ -26,6 +27,11 @@ def api(db, monkeypatch):
         }
     )
     challenge = client.post("/api/v1/auth/factor", json={"name": "Owner"}).json()
+    # Allow the initial password hash and login to complete in the same TOTP interval.
+    interval = pyotp.TOTP(challenge["key"]).interval
+    remaining = interval - time.time() % interval
+    if remaining < 1:
+        time.sleep(remaining + 0.05)
     data = dict(
         name="Owner",
         password=secrets.token_hex(16),
