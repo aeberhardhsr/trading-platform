@@ -1,15 +1,19 @@
 <aside>
     <div class="brand">
-        <i>Λ</i> Alpina
-        <button id="hide" aria-label="Navigation schliessen">×</button>
+        <i>Λ</i> Alpina<button id="hide" aria-label="Navigation schliessen">×</button>
     </div>
-    <nav>
-        {% for key,label in pages.items() %}
-            {% if key in ["dashboard","sources","orders","alerts"] %}
-                <small>{{ {'dashboard':'Handel','sources':'Labor','orders':'Finanzen','alerts':'System'}[key] }}</small>
-            {% endif %}
-            <a href="/{{ key }}"
-               class="{{'active' if key==page}}"><span aria-hidden="true">{{'◫◉◇◎▥⊞◈▤◌△▦◧✓⇄≡⊙↗◍△▧⊕⚙'[loop.index0]}}</span>{{ label }}</a>
+    <nav aria-label="Navigation">
+        {% for title, links in sections.items() %}
+            <button type="button"
+                    class="section-toggle"
+                    aria-expanded="{{ 'true' if loop.first else 'false' }}"
+                    aria-controls="nav-{{ loop.index }}">{{ title }} <span>⌄</span></button>
+            <div id="nav-{{ loop.index }}" {% if not loop.first %}hidden{% endif %}>
+                {% for key, icon in links %}
+                    <a href="/{{ key }}"
+                       {% if key==page %}class="active" aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span>{{ pages[key] }}</a>
+                {% endfor %}
+            </div>
         {% endfor %}
     </nav>
 </aside>

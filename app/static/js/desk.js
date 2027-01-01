@@ -1,69 +1,74 @@
 "use strict";
 const $ = s => document.querySelector(s);
 const ctx = document.body.dataset;
-const examples = {
-    sources: {
-        name: "Meldungen",
-        category: "Krypto",
-        url: "https://example.org/rss",
-        type: "RSS",
-        license: "META"
-    },
-    models: {
-        name: "Analyse",
-        provider: "Ollama",
-        model: "",
-        task: "Klassifikation"
-    },
-    strategies: {
-        name: "Variante",
-        strategy: "trend",
-        params: {
-            fast: 5,
-            window: 20
-        },
-        rollback: "v1"
-    },
-    research: {
-        name: "Versuch",
-        assumption: "",
-        success: "",
-        abort: "",
-        baseline: "Halten",
-        dataset: "",
-        bot: "",
-        variants: [{
-            fast: 5,
-            window: 20
-        }],
-        periods: [],
-        final_test: false,
-        execution: {
-            latency_bars: 1,
-            slippage: "0",
-            cancel_after: 1
-        },
-        max_runs: 1,
-        capital: "10000",
-        seconds: 30,
-        max_cost: 0,
-        scheduled: new Date().toISOString()
-    },
-    "risk-groups": {
-        name: "Gruppe",
-        weight: 0,
-        limit: 0,
-        positions: 1,
-        asset: 100,
-        risk: 5,
-        loss: 10,
-        drawdown: 0.05,
-        turnover: 100,
-        cooldown: 60,
-        symbols: ["BTCUSDT"],
-        strategies: ["trend"]
+
+function showDetails(value) {
+    const modal = $("#details");
+
+    function render(obj) {
+        if (obj === null || typeof obj !== "object") return document.createTextNode(obj == null ? "–" : String(obj));
+        const dl = document.createElement("dl");
+        for (const [key, v] of Object.entries(obj)) {
+            const term = document.createElement("dt"),
+                entry = document.createElement("dd");
+            term.textContent = key;
+            entry.append(render(v));
+            dl.append(term, entry);
+        }
+        return dl;
     }
-};
+    modal.querySelector("[data-details]").replaceChildren(render(value));
+    modal.showModal();
+}
+
+function applyTheme(mode) {
+    document.documentElement.dataset.theme = mode;
+    document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === mode)));
+}
+if (ctx.csrf) {
+    applyTheme(document.documentElement.dataset.theme);
+    const storageKey = "alpina.nav." + ctx.user;
+
+    function expand(btn, expanded) {
+        btn.setAttribute("aria-expanded", String(expanded));
+        document.getElementById(btn.getAttribute("aria-controls")).hidden = !expanded;
+    }
+    const sections = Array.from(document.querySelectorAll(".section-toggle"));
+    let saved;
+    try {
+        saved = JSON.parse(localStorage.getItem(storageKey));
+    } catch {}
+    sections.forEach((button, i) => {
+        if (Array.isArray(saved)) expand(button, Boolean(saved[i]));
+        button.addEventListener("click", () => {
+            expand(button, button.getAttribute("aria-expanded") !== "true");
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(sections.map(b => b.getAttribute("aria-expanded") === "true")));
+            } catch {}
+        });
+    });
+    // Native popovers keep the menu outside scrolling table boundaries.
+    document.addEventListener("beforetoggle", e => {
+        if (!e.target.matches(".popover")) return;
+        const box = e.target;
+        const trigger = document.querySelector('[popovertarget="' + box.id + '"]');
+        const opening = e.newState === "open";
+        trigger?.setAttribute("aria-expanded", String(opening));
+        if (!trigger || !opening) return;
+        const rect = trigger.getBoundingClientRect();
+        box.style.left = Math.max(8, rect.right - Math.min(242, innerWidth - 16)) + "px";
+        const above = rect.bottom > innerHeight * 0.55;
+        box.style.top = above ? "auto" : rect.bottom + 6 + "px";
+        box.style.bottom = above ? innerHeight - rect.top + 6 + "px" : "auto";
+        box.style.maxHeight = Math.max(80, (above ? rect.top : innerHeight - rect.bottom) - 16) + "px";
+    }, true);
+    document.addEventListener("scroll", e => {
+        if (!e.target.closest?.(".popover")) document.querySelector(".popover:popover-open")?.hidePopover();
+    }, true);
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && !document.querySelector("dialog[open],:popover-open")) $("aside").classList.remove("show");
+    });
+}
 
 function clearFactor() {
     if (!$("#factor")) return;
@@ -77,6 +82,7 @@ document.addEventListener("input", e => {
     if (e.target.name === "name" && e.target.form?.querySelector("#factor")) clearFactor();
 });
 document.addEventListener("close", e => {
+    if (e.target.querySelector?.("form[data-path='settings/connections']")) e.target.querySelector("form").reset();
     if (e.target.id === "account") {
         clearFactor();
         e.target.querySelector("form").reset();
@@ -111,11 +117,16 @@ function fields(form) {
             confirm: form.elements.namedItem("confirm").value
         }
     }
-    const data = Object.fromEntries(new FormData(form));
-    if (data.json) {
-        Object.assign(data, JSON.parse(data.json));
-        delete data.json
+    if (form.dataset.path === "settings/pilot-approve") {
+        if (!form.approval) throw new Error("Zuerst Auswirkung prüfen");
+        return form.approval;
     }
+    if (form.querySelector("[data-editor]") || ["judge", "proposal"].includes(form.closest("dialog")?.id)) {
+        const obj = editor.read(form);
+        if (form.dataset.version) obj.version = Number(form.dataset.version);
+        return obj;
+    }
+    const data = Object.fromEntries(new FormData(form));
     if (data.version) data.version = Number(data.version);
     return data
 }
@@ -173,6 +184,14 @@ async function execute(path, data, method, el) {
 }
 document.addEventListener("submit", e => {
     const form = e.target;
+    if (form.hasAttribute("data-display")) {
+        e.preventDefault();
+        const dlg = form.closest("dialog");
+        dlg.close();
+        dlg.confirmAction?.();
+        delete dlg.confirmAction;
+        return;
+    }
     if (!form.dataset.path && !form.dataset.op) return;
     e.preventDefault();
     try {
@@ -185,10 +204,40 @@ document.addEventListener("click", async e => {
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;
+    if (d.themeChoice) {
+        applyTheme(d.themeChoice);
+        try {
+            localStorage.setItem("alpina.theme", d.themeChoice);
+        } catch {}
+        return;
+    }
+    if (d.detailsValue || d.history || d.open || d.path) b.closest(":popover-open")?.hidePopover();
+    if ("rowDetails" in d) return b.closest("tr").querySelector("[data-details-value]").click();
+    if (d.detailsValue) return showDetails(JSON.parse(d.detailsValue));
+    if (d.history) {
+        try {
+            const response = await fetch(d.history);
+            if (response.redirected) return location.assign("/login");
+            if (!response.ok) throw new Error();
+            const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+            if (doc.body.dataset.account !== ctx.account || doc.body.dataset.generation !== ctx.generation) return location.reload();
+            const history = JSON.parse(doc.querySelector("[data-history-content]").dataset.detailsValue);
+            const comparison = doc.querySelector("[data-comparison]");
+            return showDetails(comparison ? {
+                Vergleich: JSON.parse(comparison.dataset.detailsValue),
+                Verlauf: history
+            } : history);
+        } catch {
+            message("Verlauf konnte nicht geladen werden");
+            return
+        }
+    }
     if (d.open) {
         const dlg = document.getElementById(d.open);
-        if (d.open === "create" && dlg.querySelector("textarea")) dlg.querySelector("textarea").value = JSON.stringify(examples[ctx.page], null, 2);
-        dlg.showModal()
+        if (d.open === "account") clearFactor();
+        editor.prepare(dlg, d);
+        dlg.showModal();
+        return;
     }
     if ("close" in d) b.closest("dialog").close();
     if (b.id === "menu" || b.id === "hide") $("aside").classList.toggle("show");
@@ -225,14 +274,18 @@ document.addEventListener("click", async e => {
             }
         }
         if ("pilot" in d) {
-            const f = b.form,
-                res = await send("settings/pilot-preview", fields(f));
-            f.querySelector("pre").textContent = JSON.stringify(res, null, 2);
-            f.querySelector("textarea").value = JSON.stringify({
+            const f = b.form;
+            if (!f.reportValidity()) return;
+            const input = editor.read(f);
+            const res = await send("settings/pilot-preview", input);
+            if (JSON.stringify(input) !== JSON.stringify(editor.read(f))) throw new Error("Eingaben geändert. Vorschau erneut prüfen");
+            f.querySelector("output").textContent = res.mode + " · " + res.bot + " · " + res.symbol + " · Limit " + res.limit + " USDT · " + res.impact;
+            f.approval = {
                 id: res.id,
                 digest: res.digest,
                 mode: res.mode
-            })
+            };
+            f.querySelector(".primary").disabled = false;
         }
         if ("preview" in d) {
             const res = await send("policy", {
@@ -245,12 +298,9 @@ document.addEventListener("click", async e => {
         const data = JSON.parse(d.body);
         if (d.path === "safety/pause" || d.path === "auth/logout") return execute(d.path, data, "POST", b);
         const modal = $("#confirm");
-        modal.querySelector("p").textContent = d.path === "settings/mode" ? "Auf " + data.mode + " wechseln? Offene Aufträge bleiben bestehen. Neue Einstiege der bisherigen Umgebung werden gestoppt." : b.textContent;
-        modal.querySelector("pre").textContent = b.parentElement.querySelector(".evaluation")?.textContent || (Object.keys(data).length ? JSON.stringify(data, null, 2) : "");
-        $("#yes").onclick = () => {
-            modal.close();
-            execute(d.path, data, "POST", b)
-        };
+        modal.querySelector("[data-question]").textContent = d.path === "settings/mode" ? "Auf " + data.mode + " wechseln? Offene Aufträge bleiben bestehen. Neue Einstiege der bisherigen Umgebung werden gestoppt." : b.textContent.trim() + "?";
+        modal.querySelector("[data-impact]").textContent = b.parentElement.querySelector(".evaluation")?.textContent || (data.remove ? "Gespeicherten Zugang für " + data.provider + " entfernen?" : data.name || b.closest("tr")?.cells[0].textContent.trim() || "");
+        modal.confirmAction = () => execute(d.path, data, "POST", b);
         modal.showModal()
     } catch (err) {
         message(err.message)
@@ -270,7 +320,7 @@ if (ctx.csrf) {
         $("#connection").hidden = true;
         if (gap || version && version !== e.data) {
             clearTimeout(refresh);
-            const busy = () => $("dialog[open],details[open],input:focus,textarea:focus,select:focus");
+            const busy = () => $("dialog[open],details[open],:popover-open,input:focus,textarea:focus,select:focus,[aria-busy=true]");
             refresh = setTimeout(async function update() {
                 if (busy()) {
                     refresh = setTimeout(update, 600);
@@ -289,7 +339,9 @@ if (ctx.csrf) {
                             return
                         }
                         if (version === e.data) {
-                            for (const tag of ["main", "header"]) $(tag).replaceWith(doc.querySelector(tag))
+                            for (const tag of ["main", "header"]) $(tag).replaceWith(doc.querySelector(tag));
+                            lists.init();
+                            applyTheme(document.documentElement.dataset.theme);
                         }
                     }
                 } catch {

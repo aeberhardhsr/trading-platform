@@ -130,7 +130,7 @@ nav small {
     padding: 17px 12px 7px
 }
 
-nav a {
+aside nav a {
     display: flex;
     gap: 10px;
     align-items: center;
@@ -141,18 +141,18 @@ nav a {
     font-size: 13px
 }
 
-nav a span {
+aside nav a span {
     font-size: 17px;
     line-height: 20px;
     width: 20px;
     text-align: center
 }
 
-nav a:hover {
+aside nav a:hover {
     background: #23384a
 }
 
-nav .active {
+aside nav .active {
     background: #22453f;
     color: #8cf5d5
 }
@@ -179,7 +179,7 @@ header {
     top: 0;
     z-index: 3;
     min-height: 70px;
-    padding: 14px 3.4%;
+    padding: 14px clamp(14px, 2.2vw, 44px);
     border-bottom: 1px solid var(--border);
     font-size: 13px
 }
@@ -231,8 +231,8 @@ p {
 }
 
 main {
-    width: 93%;
-    max-width: 1550px;
+    width: 100%;
+    padding: 0 clamp(14px, 2.2vw, 44px);
     margin: 32px auto
 }
 
@@ -407,8 +407,8 @@ label {
 }
 
 textarea {
-    height: 240px;
-    font-family: monospace
+    min-height: 82px;
+    resize: vertical
 }
 
 dialog {
@@ -669,4 +669,581 @@ output {
 
 .login #continue[hidden] {
     display: none
+}
+
+[hidden] {
+    display: none !important
+}
+
+:root {
+    --panel: #fff;
+    --canvas: #f4f6f9;
+    --ink: #172b40;
+    --sub: #536980;
+    --accent: #00775f;
+    --hover: #edf8f5
+}
+
+:root[data-theme=dark] {
+    color-scheme: dark;
+    --panel: #182637;
+    --ink: #edf4fa;
+    --canvas: #0d1724;
+    --sub: #b0c3d7;
+    --border: #32445a;
+    --hover: #1a3d40;
+    --green: #63ddbf;
+    --accent: #087960;
+    background: var(--canvas);
+    color: var(--ink)
+}
+
+:root[data-theme=dark] :is(section, header, .cards a, .login main, dialog, button, .button, input, textarea, select, .popover) {
+    background: var(--panel);
+    color: var(--ink);
+    border-color: var(--border)
+}
+
+:root[data-theme=dark] :is(.muted, .line span, .pager, small, p, th, .cards span, .cards small, #enrollment) {
+    color: var(--sub)
+}
+
+:root[data-theme=dark] :is(th, pre, .integration, .theme-options, .group) {
+    background: var(--canvas)
+}
+
+:root[data-theme=dark] :is(.line, td, th, fieldset) {
+    border-color: var(--border)
+}
+
+:root[data-theme=dark] :is(button:hover, .button:hover, .popover a:hover) {
+    background: var(--hover)
+}
+
+:root[data-theme=dark] :is(button.primary, .badge.LIVE) {
+    background: var(--accent);
+    color: #fff
+}
+
+:root[data-theme=dark] .badge.LIVE,
+:root[data-theme=dark] button.danger {
+    background: #4b2130;
+    color: #ffb3be;
+    border-color: #763a4b
+}
+
+:root[data-theme=dark] .badge.PAPER {
+    background: #203e69;
+    color: #b4cfff
+}
+
+:root[data-theme=dark] :is(.notice, #connection) {
+    background: #45351e;
+    color: #ffd68e
+}
+
+:root[data-theme=dark] :is([role=alert], #message:not([hidden])) {
+    color: #ffbaba
+}
+
+:root[data-theme=dark] #message:not([hidden]) {
+    background: #49252e
+}
+
+:root[data-theme=dark] #enrollment summary {
+    color: #68dbbf
+}
+
+:focus-visible {
+    outline: 3px solid #23ad9e;
+    outline-offset: 2px
+}
+
+.section-toggle,
+:root[data-theme=dark] .section-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 12px 8px;
+    background: none;
+    border: 0;
+    color: #adc0d3;
+    font-size: 11px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+}
+
+.section-toggle:hover {
+    color: white;
+    background: #23384a
+}
+
+.section-toggle span {
+    font-size: 17px;
+    line-height: 1
+}
+
+.section-toggle[aria-expanded=false] span {
+    transform: rotate(-90deg)
+}
+
+.tabs {
+    display: flex;
+    gap: 22px;
+    margin: 0 0 20px;
+    border-bottom: 1px solid var(--border)
+}
+
+.tabs a {
+    padding: 0 0 10px;
+    color: var(--sub);
+    border-bottom: 2px solid transparent
+}
+
+.tabs [aria-current] {
+    color: var(--green);
+    border-color: currentColor
+}
+
+.user-pill {
+    display: flex;
+    align-items: center;
+    border-radius: 30px;
+    gap: 11px;
+    text-align: left;
+    padding: 5px 13px 5px 6px
+}
+
+.initial {
+    display: grid;
+    place-items: center;
+    background: #17354a;
+    color: #acf2df;
+    border-radius: 100%;
+    width: 34px;
+    height: 34px;
+    font-size: 12px
+}
+
+.identity {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 155px;
+    white-space: nowrap
+}
+
+.identity span {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--sub);
+    margin-top: 2px
+}
+
+.popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    background: var(--panel);
+    color: var(--ink);
+    width: min(242px, calc(100vw - 16px));
+    border: 1px solid var(--border);
+    padding: 6px;
+    box-shadow: 0 14px 38px #0c233e26;
+    border-radius: 13px;
+    overflow: auto;
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: anywhere
+}
+
+.popover :is(a, button, strong) {
+    display: block;
+    padding: 10px 12px;
+    text-align: left;
+    border: none;
+    width: 100%;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--ink)
+}
+
+.popover :is(a, button):hover,
+.popover :is(a, button):focus-visible {
+    background: var(--hover);
+    color: var(--green)
+}
+
+.theme-options {
+    display: flex;
+    gap: 4px;
+    border-radius: 10px;
+    padding: 4px;
+    margin: 6px 0;
+    background: var(--canvas)
+}
+
+.theme-options button {
+    text-align: center;
+    background: none;
+    padding: 8px
+}
+
+.theme-options button[aria-pressed=true],
+.pager button[aria-current],
+:root[data-theme=dark] .theme-options button[aria-pressed=true],
+:root[data-theme=dark] .pager button[aria-current] {
+    color: #fff;
+    background: var(--accent)
+}
+
+.text-link,
+:root[data-theme=dark] button.text-link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--green);
+    font-size: 13px
+}
+
+.text-link:hover {
+    text-decoration: underline
+}
+
+:root[data-theme=dark] button.section-toggle {
+    background: transparent;
+    color: #b3c9d9
+}
+
+:root[data-theme=dark] button.section-toggle:hover {
+    background: #23384a
+}
+
+.row-toggle {
+    padding: 7px 9px;
+    display: inline-grid;
+    place-items: center
+}
+
+.actions {
+    justify-content: flex-end
+}
+
+[data-grid=remote] :is(td, th):last-child {
+    text-align: right
+}
+
+[data-grid=remote] td:first-child {
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.row-menu .evaluation {
+    max-width: 100%;
+    max-height: 160px;
+    white-space: normal
+}
+
+.list-toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    margin-bottom: 16px
+}
+
+.list-toolbar label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sub);
+    margin: 0;
+    min-width: 0
+}
+
+.list-toolbar :is(input, select, button) {
+    height: 39px
+}
+
+.list-toolbar label select {
+    max-width: 220px;
+    min-width: 90px
+}
+
+.list-toolbar .searchbox {
+    position: relative;
+    flex: 1 1 230px
+}
+
+.searchbox svg {
+    position: absolute;
+    top: 11px;
+    left: 13px
+}
+
+.searchbox input {
+    padding-left: 40px;
+    width: 100%;
+    font-weight: 400
+}
+
+.list-toolbar [data-reset] {
+    color: var(--green)
+}
+
+.pager {
+    gap: 6px;
+    flex-wrap: wrap
+}
+
+.pager span {
+    margin-right: auto
+}
+
+.pager button {
+    min-width: 32px;
+    padding: 7px 9px
+}
+
+[data-grid][aria-busy] .scroll {
+    opacity: .62;
+    pointer-events: none
+}
+
+.integration-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+    margin-top: 18px
+}
+
+.integration {
+    padding: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    background: #f8fafc;
+    gap: 12px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    align-items: center;
+    justify-content: space-between
+}
+
+.integration p.muted {
+    margin: 4px 0 0;
+    font-size: 12px
+}
+
+.modal {
+    width: min(540px, 95vw);
+    padding: 0;
+    white-space: normal;
+    text-align: left;
+    color: var(--ink);
+    background: var(--panel);
+    overflow: hidden
+}
+
+.modal:has(.form-grid),
+#details {
+    width: min(800px, 95vw)
+}
+
+.modal form {
+    display: flex;
+    flex-direction: column;
+    max-height: min(88vh, 960px);
+    max-height: min(88dvh, 960px)
+}
+
+.modal .modal-head,
+.modal .modal-foot {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 16px 22px;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border)
+}
+
+.modal-head h2 {
+    margin: 5px 0 0;
+    font-size: 19px
+}
+
+.modal-head button {
+    font-size: 21px;
+    line-height: 1;
+    padding: 6px 10px
+}
+
+.modal .modal-foot {
+    justify-content: flex-end;
+    border-top: 1px solid var(--border);
+    border-bottom: none
+}
+
+.modal-content {
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 16px 22px;
+    min-height: 0
+}
+
+.modal [role=alert] {
+    padding: 0 22px
+}
+
+.modal [role=alert]:empty {
+    display: none
+}
+
+.modal .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px
+}
+
+.modal :is(input, select, textarea) {
+    width: 100%;
+    min-width: 0;
+    background: var(--panel)
+}
+
+.modal label {
+    min-width: 0;
+    color: var(--sub);
+    align-content: start
+}
+
+.form-grid label {
+    margin: 0
+}
+
+.form-grid .wide {
+    grid-column: 1/-1
+}
+
+.modal .check {
+    display: flex;
+    align-items: center;
+    gap: 10px
+}
+
+.modal .check input {
+    width: 17px;
+    accent-color: var(--green)
+}
+
+.group {
+    border-radius: 12px;
+    padding: 15px;
+    border: 1px solid var(--border);
+    min-width: 0;
+    background: #f8fafc
+}
+
+.group legend {
+    padding: 0 6px;
+    font-weight: 600
+}
+
+.collection-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px
+}
+
+.collection-item [data-drop] {
+    margin: 8px 0
+}
+
+[data-details] dl {
+    display: grid;
+    grid-template-columns: minmax(80px, auto) minmax(0, 1fr);
+    gap: 8px 16px;
+    font-size: 13px
+}
+
+[data-details] dt {
+    color: var(--sub)
+}
+
+[data-details] dd {
+    overflow-wrap: anywhere;
+    min-width: 0
+}
+
+[data-details] dl dl {
+    display: block;
+    padding-left: 10px;
+    border-left: 2px solid var(--border)
+}
+
+[data-details] dl dl dt {
+    margin-top: 6px
+}
+
+@media(max-width:850px) {
+    .identity,
+    .account-id,
+    .sync {
+        display: none
+    }
+
+    .user-pill {
+        padding: 3px;
+        gap: 0
+    }
+
+    .user-pill>span:last-child {
+        display: none
+    }
+
+    .initial {
+        width: 28px;
+        height: 28px
+    }
+
+    header button.danger {
+        padding: 8px;
+        font-size: 12px
+    }
+
+    .list-toolbar {
+        gap: 8px
+    }
+
+    .list-toolbar .searchbox {
+        flex-basis: 100%
+    }
+
+    .list-toolbar label {
+        flex: 1 1 96px
+    }
+
+    .list-toolbar label select {
+        width: 100%;
+        max-width: none;
+        min-width: 0
+    }
+
+    .modal-content,
+    .modal .modal-head,
+    .modal .modal-foot {
+        padding: 14px
+    }
+
+    .modal .form-grid {
+        grid-template-columns: minmax(0, 1fr)
+    }
+
+    .group {
+        padding: 10px
+    }
+
+    .pager span {
+        width: 100%
+    }
 }

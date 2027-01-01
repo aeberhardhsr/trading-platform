@@ -1,14 +1,31 @@
 <header>
     <div class="row">
-        <button id="menu" aria-label="Menü">
-            ☰
-        </button><span class="badge {{ a.mode }}">{{ a.mode }}</span><strong>{{ a.id }}</strong><span class="state">{{ a.state }}</span><span class="muted sync">Abgleich {{ age(a.sync) if a.sync else '–' }} s · Kurs {{ age(markets[0].seen) if markets else '–' }} s</span>
+        <button id="menu" aria-label="Menü">☰</button>
+        <span class="badge {{ a.mode }}">{{ a.mode }}</span>
+        <strong class="account-id">{{ a.id }}</strong>
+        <span class="state">{{ a.state }}</span>
+        <span class="muted sync">Abgleich {{ age(a.sync) if a.sync else '–' }} s · Kurs {{ age(markets[0].seen) if markets else '–' }} s</span>
     </div>
     <div class="row">
-        {% if u.role!="reader" %}
-            {{ button('■ Not-Aus', 'safety/pause', {}, 'danger') }}
-        {% endif %}
-        <a href="/settings" class="avatar" aria-label="Einstellungen">{{ u.name[0]|upper }}</a>
+        {% if u.role!="reader" %}{{ button('■ Not-Aus', 'safety/pause', {}, 'danger') }}{% endif %}
+        <button type="button"
+                class="user-pill"
+                popovertarget="user-menu"
+                aria-label="Benutzermenü öffnen"
+                aria-expanded="false">
+            <span class="initial">{{ u.name[:2]|upper }}</span>
+            <span class="identity">{{ u.name }}<span>{{ {'owner':'Eigentümer','operator':'Bediener','reader':'Leser'}[u.role] }}</span></span>
+            <span aria-hidden="true">⌄</span>
+        </button>
+        <div popover id="user-menu" class="popover">
+            <strong>{{ u.name }}</strong>
+            <a href="/settings">Einstellungen</a>
+            {{ open('MFA erneuern', 'reauth') }}
+            <div class="theme-options" role="group" aria-label="Darstellung">
+                <button data-theme-choice="light">☀ Hell</button>
+                <button data-theme-choice="dark">☾ Dunkel</button>
+            </div>
+            {{ button('Abmelden', 'auth/logout') }}
+        </div>
     </div>
 </header>
-<div id="connection" hidden>Verbindung unterbrochen · Daten veraltet</div>

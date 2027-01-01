@@ -1,4 +1,6 @@
-{% from 'partials/forms.html' import button, open, dialog, input, select with context %}
+{% from 'partials/forms.html' import button, open, input, select with context %}
+{% from 'partials/modal.html' import dialog with context %}
+{% from 'partials/fields.html' import render %}
 <!DOCTYPE html>
 <html lang="de-CH">
     <head>
@@ -8,21 +10,23 @@
             {% block title %}
                 {{ pages[page] }}
             {% endblock %} · Alpina</title>
+        <script src="/static/js/theme.js"></script>
         <link rel="stylesheet" href="/static/css/site.css">
         {% block styles %}{% endblock %}
     </head>
-    <body data-account="{{ a.id }}"
+    <body data-user="{{ u.name }}"
+          data-account="{{ a.id }}"
           data-mode="{{ a.mode }}"
           data-generation="{{ ctl.generation }}"
           data-csrf="{{ u.csrf }}"
           data-page="{{ page }}">
         {% include "partials/sidebar.html" %}
         <div class="workspace">
+            <div id="connection" hidden>Verbindung unterbrochen · Daten veraltet</div>
             {% include "partials/topbar.html" %}
             <main>
                 <div class="row heading">
                     <div>
-                        <small>SPOT &nbsp; / &nbsp; {{ a.mode }} &nbsp; / &nbsp; USDT</small>
                         <h1>
                             {{ pages[page] }}
                             {% if item %} · {{ item[:10] }}
@@ -42,7 +46,10 @@
             </main>
         </div>
         {% include "partials/confirm_modal.html" %}
+        {% include "settings/partials/reauth_modal.html" %}
         <div id="message" role="alert" hidden></div>
+        <script defer src="/static/js/forms.js"></script>
+        <script defer src="/static/js/lists.js"></script>
         <script defer src="/static/js/desk.js"></script>
         {% block scripts %}{% endblock %}
     </body>
