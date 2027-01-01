@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block actions %}
+    <a class="button" href="/api/v1/export">CSV exportieren ↓</a>
+{% endblock %}
+{% block content %}
+    {% include "partials/account_cards.html" %}
+    {% include "dashboard/partials/summary.html" %}
+    {% include "portfolio/partials/costs.html" %}
+    <section>
+        <h2>CHF-Anzeige</h2>
+        {% if conversion %}
+            <p>CHF {{ conversion.value|money }} · {{ conversion.source }} · {{ conversion.asof }} · {{ conversion.age }} s</p>
+        {% else %}
+            <p>Kein CHF-Kurs verfügbar. Originalbeträge bleiben in USDT.</p>
+        {% endif %}
+        {% if u.role=="owner" %}
+            {{ open('Kurs erfassen', 'fx') }}
+        {% endif %}
+    </section>
+    {% call dialog('fx','CHF pro USDT','fx') %}
+        {{ input('Kurs', 'rate') }}
+        {{ input('Quelle', 'source') }}
+        {{ input('Zeitpunkt mit Zeitzone', 'asof') }}
+    {% endcall %}
+    {% include "partials/table.html" %}
+{% endblock %}

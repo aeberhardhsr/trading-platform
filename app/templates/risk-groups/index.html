@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block actions %}
+    {% if u.role!="reader" %}
+        {{ open('+ Neuer Eintrag', 'create', 'primary') }}
+    {% endif %}
+{% endblock %}
+{% block content %}
+    {% if a.mode=="PAPER" %}
+        <section>
+            <h2>Kontolimiten</h2>
+            <p>Kapital {{ a.policy.cap|money }} · Reserve {{ a.policy.reserve|money }}</p>
+            {{ open('Limiten bearbeiten', 'policy') }}
+        </section>
+        {% call dialog('policy','Kontolimiten','policy') %}
+            <input type="hidden" name="version" value="{{ a.version }}">
+            {% for k in ['cap','reserve','asset','cluster','buffer','loss','drawdown'] %}
+                {{ input(k,k,a.policy[k]) }}
+            {% endfor %}
+            <button type="button" data-preview>Vorschau</button>
+            <output></output>
+        {% endcall %}
+    {% endif %}
+    {% include "partials/create_modal.html" %}
+    {% include "partials/table.html" %}
+{% endblock %}

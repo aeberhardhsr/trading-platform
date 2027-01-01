@@ -1,0 +1,5 @@
+{% call dialog('create','Eintrag erstellen','hypotheses' if page=='research' else page) %}
+    <label>
+        Konfiguration · JSON<textarea name="json" required></textarea>
+    </label>
+{% endcall %}

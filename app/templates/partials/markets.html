@@ -1,0 +1,13 @@
+<section>
+    <div class="row">
+        <h2>Märkte</h2>
+        <a href="/operations">Betrieb →</a>
+    </div>
+    {% for m in markets %}
+        <div class="line">
+            <b>{{ m.symbol }}</b><span>Geld {{ m.body.bid|money }} · Brief {{ m.body.ask|money }}</span><span>{{ 'Lücke' if m.gap else 'Veraltet' if age(m.seen)>a.policy.get('max_age',0) else m.body.status}} · {{ age(m.seen) }} s</span>
+        </div>
+    {% else %}
+        <p>Keine Kursquelle aktiv</p>
+    {% endfor %}
+</section>

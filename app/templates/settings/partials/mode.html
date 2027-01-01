@@ -1,0 +1,46 @@
+<section>
+    <div class="row">
+        <div>
+            <h2>Betriebsmodus</h2>
+            <p>PAPER testet mit virtuellem Guthaben. LIVE verwendet das freigegebene Börsenkonto.</p>
+        </div>
+        <button id="toggle"
+                role="switch"
+                aria-checked="{{'true' if a.mode=='LIVE' else 'false'}}"
+                data-path="settings/mode"
+                data-body="{{ dump({'mode':'PAPER' if a.mode=='LIVE' else 'LIVE'}) }}">
+            <span></span>{{'LIVE' if a.mode=='LIVE' else 'PAPER'}}
+        </button>
+    </div>
+    <p>Beim Wechsel stoppen neue Einstiege. Offene Börsenorders können weiterhin ausgeführt werden. Schutz und Abgleich bleiben aktiv.</p>
+    {% if a.mode=="TESTNET" %}
+        {{ button('Zurück zu PAPER', 'settings/mode', {'mode': 'PAPER'}) }}
+    {% else %}
+        {{ button('Testnet wählen', 'settings/mode', {'mode': 'TESTNET'}) }}
+    {% endif %}
+    {% if u.role=="owner" and a.mode=="PAPER" %}
+        {{ open('Pilot konfigurieren', 'pilot') }}
+    {% endif %}
+    {% call dialog('pilot','Pilot prüfen und freigeben','settings/pilot-approve') %}
+        <label>
+            Geprüftes Pilotprofil · JSON<textarea required name="json"></textarea>
+        </label>
+        <button type="button" data-pilot>Auswirkung prüfen</button>
+        <pre></pre>
+    {% endcall %}
+    {% if standby %}
+        <div class="notice">
+            <b>LIVE · {{ standby.id }} · {{ standby.state }} · {{ standby.reason }}</b>
+            <p>Letzter Abgleich vor {{ age(standby.sync) }} s. Offene Aufträge {{ standby.orders|length }}</p>
+            {% for o in standby.orders %}
+                <div class="line">{{ o.symbol }} · {{ o.side }} · {{ o.rest }} · {{ o.state }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if errors %}
+        <div class="notice">
+            <b>LIVE gesperrt</b>
+            <p>{{ errors|join(" · ") }}</p>
+        </div>
+    {% endif %}
+</section>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block actions %}
+    {% if u.role!="reader" %}
+        {{ open('+ Neuer Eintrag', 'create', 'primary') }}
+    {% endif %}
+{% endblock %}
+{% block content %}
+    {% include "partials/create_modal.html" %}
+    {% include "partials/table.html" %}
+{% endblock %}

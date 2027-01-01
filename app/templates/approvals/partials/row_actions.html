@@ -1,0 +1,4 @@
+{% if r.state=="PENDING" %}
+    <pre class="evaluation">{{body.symbol}} · {{body.side}} · {{body.wants}} · Preisgrenze {{body.limit}} · Gebühren {{body.fees}} · Kapitalwirkung {{body.impact}} USDT · Ablauf {{body.expires}} · {{body.uncertainty}} · Belege {{body.evidence}}</pre>{{ button('Bestätigen','approvals/'+id+'/decision',{'version':r.version,'approve':true}) }}
+    {{ button('Ablehnen','approvals/'+id+'/decision',{'version':r.version,'approve':false}) }}
+{% endif %}

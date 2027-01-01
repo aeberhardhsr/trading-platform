@@ -1,0 +1,9 @@
+{% set n = request.query_params.get('page',1)|int %}
+<div class="pager">
+    {% if n>1 %}
+        <a href="?{{ request.url.include_query_params(page=n-1).query }}">← Zurück</a>
+    {% endif %} Seite {{ n }}
+    {% if rows|length>=20 %}
+        <a href="?{{ request.url.include_query_params(page=n+1).query }}">Weiter →</a>
+    {% endif %}
+</div>

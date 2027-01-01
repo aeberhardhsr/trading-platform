@@ -1,0 +1,8 @@
+{% if r.state=="ACK" %}
+    {{ open('Behebung','resolve'+id) }}
+    {% call dialog('resolve'+id,'Alarm abschliessen','alerts/'+id+'/resolve') %}
+        {{ input('Behebung', 'reason') }}
+    {% endcall %}
+{% elif r.state=="OPEN" %}
+    {{ button('Quittieren','alerts/'+id+'/ack') }}
+{% endif %}

@@ -1,0 +1,3 @@
+{% if r.status in ["PENDING","WORKING"] %}
+    {{ button('Abbruch','jobs/'+id+'/cancel') }}
+{% endif %}

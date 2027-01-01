@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+    {% include "partials/emergency_controls.html" %}
+    {% if comparison %}
+        <section>
+            <h2>Ausführung und Simulation</h2>
+            <pre>{{dump(comparison)}}</pre>
+        </section>
+    {% endif %}
+    {% include "partials/table.html" %}
+{% endblock %}

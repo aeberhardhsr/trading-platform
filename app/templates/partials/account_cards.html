@@ -1,0 +1,10 @@
+<div class="cards">
+    {% for label,v,href in [('Gesamtvermögen',s.equity,'portfolio'),('Frei für Käufe',s.available,'risk-groups'),('Reserviert',s.reserved,'orders'),('Nettoergebnis',s.net,'performance')] %}
+        <a href="/{{ href }}"><span>{{ label }} <b>↗</b></span><strong>{{ v|money }}</strong><small>USDT</small></a>
+    {% endfor %}
+</div>
+{% if s.missing %}
+    <section class="notice">
+        Bewertung fehlt für {{ s.missing|join(", ") }}
+    </section>
+{% endif %}

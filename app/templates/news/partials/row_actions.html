@@ -1,0 +1,4 @@
+{{ open('Analysieren','analyse'+id) }}
+{% call dialog('analyse'+id,'Modelllauf anfordern','news/'+id+'/analyse') %}
+    {{ input('Aktive Profil-ID', 'profile') }}
+{% endcall %}

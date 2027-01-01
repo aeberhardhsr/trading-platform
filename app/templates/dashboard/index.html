@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block actions %}
+    <a class="button" href="/paper-trading">Simulation</a><a class="button primary" href="/bots">Bots verwalten →</a>
+{% endblock %}
+{% block content %}
+    {% include "partials/account_cards.html" %}
+    {% include "dashboard/partials/summary.html" %}
+    {% include "partials/markets.html" %}
+    {% include "partials/table.html" %}
+{% endblock %}

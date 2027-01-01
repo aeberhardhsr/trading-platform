@@ -1,0 +1,49 @@
+{% from 'partials/forms.html' import button, open, dialog, input, select with context %}
+<!DOCTYPE html>
+<html lang="de-CH">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>
+            {% block title %}
+                {{ pages[page] }}
+            {% endblock %} · Alpina</title>
+        <link rel="stylesheet" href="/static/css/site.css">
+        {% block styles %}{% endblock %}
+    </head>
+    <body data-account="{{ a.id }}"
+          data-mode="{{ a.mode }}"
+          data-generation="{{ ctl.generation }}"
+          data-csrf="{{ u.csrf }}"
+          data-page="{{ page }}">
+        {% include "partials/sidebar.html" %}
+        <div class="workspace">
+            {% include "partials/topbar.html" %}
+            <main>
+                <div class="row heading">
+                    <div>
+                        <small>SPOT &nbsp; / &nbsp; {{ a.mode }} &nbsp; / &nbsp; USDT</small>
+                        <h1>
+                            {{ pages[page] }}
+                            {% if item %} · {{ item[:10] }}
+                            {% endif %}
+                        </h1>
+                    </div>
+                    <div class="row">
+                        {% block actions %}{% endblock %}
+                    </div>
+                </div>
+                {% if a.state!="READY" %}
+                    <section class="notice">
+                        <b>{{ a.state }} · {{ a.reason }}</b> <a href="/reconciliation">Abgleich prüfen →</a>
+                    </section>
+                {% endif %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+        {% include "partials/confirm_modal.html" %}
+        <div id="message" role="alert" hidden></div>
+        <script defer src="/static/js/desk.js"></script>
+        {% block scripts %}{% endblock %}
+    </body>
+</html>

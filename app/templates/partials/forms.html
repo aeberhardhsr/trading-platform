@@ -1,0 +1,38 @@
+{% macro button(label,path,body={},tone="") -%}
+    <button class="{{ tone }}"
+            data-path="{{ path }}"
+            data-body="{{ dump(body) }}">{{ label }}</button>
+{%- endmacro %}
+{% macro open(label,id,tone="") -%}
+    <button class="{{ tone }}" data-open="{{ id }}">{{ label }}</button>
+{%- endmacro %}
+{% macro dialog(id,title,path,method="POST") -%}
+    <dialog id="{{ id }}">
+        <form method="post" data-path="{{ path }}" data-method="{{ method }}">
+            <div class="row">
+                <small>{{ a.mode }} · {{ a.id }}</small>
+                <button type="button" data-close aria-label="Schliessen">×</button>
+            </div>
+            <h2>{{ title }}</h2>
+            {{ caller() }}
+            <p role="alert"></p>
+            <div class="row">
+                <button data-close type="button">Abbrechen</button>
+                <button class="primary">Bestätigen</button>
+            </div>
+        </form>
+    </dialog>{%- endmacro %}
+{% macro input(label,key,value="",type="text") -%}
+    <label>
+        {{ label }}<input type="{{ type }}" name="{{ key }}" value="{{ value }}" required>
+    </label>
+{%- endmacro %}
+{% macro select(label,key,options) -%}
+    <label>
+        {{ label }}<select name="{{ key }}">
+        {% for value in options %}
+            <option value="{{ value }}">{{ options[value] if options is mapping else value }}</option>
+        {% endfor %}
+        </select>
+    </label>
+{%- endmacro %}

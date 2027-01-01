@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block actions %}
+    {% if u.role!="reader" %}
+        {{ open('+ Bot erstellen', 'create', 'primary') }}
+    {% endif %}
+{% endblock %}
+{% block content %}
+    {% include "bots/partials/create_modal.html" %}
+    {% include "partials/table.html" %}
+{% endblock %}

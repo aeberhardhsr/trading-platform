@@ -1,0 +1,6 @@
+{{ open('Beurteilen','judge'+id) }}
+{% call dialog('judge'+id,'Belege prüfen','events/'+id+'/evaluate') %}
+    <label>
+        Beurteilung · JSON<textarea name="json">{{dump({'version':r.version,'state':r.state,'evidence':body.evidence,'counter':body.counter,'reason':'','asset':body.asset,'direction':body.direction,'relevance':0,'sentiment':0,'relevant':false,'critical':false})}}</textarea>
+    </label>
+{% endcall %}

@@ -1,0 +1,14 @@
+<header>
+    <div class="row">
+        <button id="menu" aria-label="Menü">
+            ☰
+        </button><span class="badge {{ a.mode }}">{{ a.mode }}</span><strong>{{ a.id }}</strong><span class="state">{{ a.state }}</span><span class="muted sync">Abgleich {{ age(a.sync) if a.sync else '–' }} s · Kurs {{ age(markets[0].seen) if markets else '–' }} s</span>
+    </div>
+    <div class="row">
+        {% if u.role!="reader" %}
+            {{ button('■ Not-Aus', 'safety/pause', {}, 'danger') }}
+        {% endif %}
+        <a href="/settings" class="avatar" aria-label="Einstellungen">{{ u.name[0]|upper }}</a>
+    </div>
+</header>
+<div id="connection" hidden>Verbindung unterbrochen · Daten veraltet</div>

@@ -1,0 +1,22 @@
+{% if not item %}
+    <form class="row" method="get">
+        <input aria-label="Suche"
+               type="search"
+               name="q"
+               value="{{ request.query_params.get('q', '') }}"
+               placeholder="Suchen …">
+        {% if page in ["sources","news","intelligence"] %}
+            <select name="category" aria-label="Kategorie">
+                <option value="">Alle Kategorien</option>
+                {% for cat in categories %}
+                    <option {{ "selected" if request.query_params.get("category")==cat }}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        {% endif %}
+        <select aria-label="Sortierung" name="sort">
+            <option value="desc">Neueste</option>
+            <option value="asc" {{ 'selected' if request.query_params.get("sort")=='asc'}}>Älteste</option>
+        </select>
+        <button>Filtern</button>
+    </form>
+{% endif %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block actions %}
+    <a class="button" href="/api/v1/export">CSV exportieren ↓</a>
+{% endblock %}
+{% block content %}
+    {% include "partials/account_cards.html" %}
+    {% include "portfolio/partials/costs.html" %}
+    <section>
+        <h2>Bestände</h2>
+        {% for r in s.positions %}
+            <div class="line">
+                {{ r.owner }}<strong>{{ r.qty }} {{ r.asset }}</strong>
+            </div>
+        {% endfor %}
+    </section>
+    {% include "partials/table.html" %}
+{% endblock %}

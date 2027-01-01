@@ -1,0 +1,96 @@
+<section>
+    <div class="row">
+        <h2>{{'Aktivität' if page=='dashboard' else 'Benutzer' if page=='settings' else 'Einträge'}}</h2>
+        {% include "partials/list_controls.html" %}
+    </div>
+    <div class="scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Eintrag</th>
+                    <th>Status / Typ</th>
+                    <th>Zeit · UTC</th>
+                    <th>Details und Aktionen</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                    {% set body = r.get('body') or {} %}{% set id = r.get('id',r.get('seq',''))|string %}
+                    <tr>
+                        <td>
+                            {% if page in ["bots","orders"] %}
+                                <a href="/{{ page }}/{{ id }}">{{ body.get('name',r.get('symbol',id)) }} ↗</a>
+                            {% else %}
+                                {{ body.get('name',r.get('asset',r.get('task',r.get('kind',id)))) }}
+                            {% endif %}
+                            {% if page=="ledger" %} · {{ r.amount }}
+                            {% endif %}
+                        </td>
+                        <td>{{ r.get('state',r.get('status',r.get('role',r.get('actor',r.get('kind','–'))))) }}</td>
+                        <td>{{ r.created.strftime("%d.%m.%Y %H:%M:%S") if r.created else '–' }}</td>
+                        <td>
+                            <div class="actions">
+                                {% if page=="orders" %}
+                                    <span>{{ r.side }} · {{ r.filled }} / {{ r.qty }} · {{ r.wait_ms|money }} ms</span>
+                                    {% for t in r.trades %}
+                                        <small>Δ {{ t.slippage_usdt|money }} USDT</small>
+                                    {% endfor %}
+                                {% endif %}
+                                {% if page=="sources" %}
+                                    {% if r.stale %}
+                                        <small>Veraltet</small>
+                                    {% endif %}
+                                    {% if r.fetch %}
+                                        <small>{{ r.fetch.state }} · Rückstand {{ r.fetch.body.backlog or 0 }} · Fehler {{ r.fetch.body.errors or 0 }} · Nächster Abruf {{ r.fetch.body.next }}</small>
+                                    {% else %}
+                                        <small>Noch kein Abruf</small>
+                                    {% endif %}
+                                {% endif %}
+                                {% if page=="intelligence" %}
+                                    <small>Qualität {{ body.quality }} · Aktualität {{ body.freshness }} · Relevanz {{ body.relevance if body.relevance is not none else 'offen' }} · Stimmung {{ body.sentiment if body.sentiment is not none else 'offen' }}</small>
+                                {% endif %}
+                                <details>
+                                    <summary>Details</summary>
+                                    <pre>{{dump(r)}}</pre>
+                                </details>
+                                {% if u.role!="reader" %}
+                                    {% include page ~ "/partials/row_actions.html" ignore missing %}
+                                    {% if page in ["models","sources","strategies","risk-groups"] %}
+                                        {{ open('Kopieren','copy'+id) }}
+                                        {% call dialog('copy'+id,'Konfiguration kopieren',page) %}
+                                            <label>
+                                                Eigene Konfiguration · JSON<textarea name="json"
+                                                                                     required>{{dump(body)}}</textarea>
+                                            </label>
+                                        {% endcall %}
+                                    {% endif %}
+                                    {% if page in ["bots","models","sources","strategies","risk-groups"] and r.state!="ARCHIVED" %}
+                                        {{ open('Ändern','edit'+id) }}
+                                        {% call dialog('edit'+id,'Konfiguration ändern',page+'/'+id,'PATCH') %}
+                                            <input type="hidden" name="version" value="{{ r.version }}">
+                                            <label>
+                                                Konfiguration · JSON<textarea name="json">{{dump(body)}}</textarea>
+                                            </label>
+                                            {% if page!="bots" %}
+                                                {{ select('Status','state',[r.state,'ACTIVE','PAUSED','ARCHIVED']) }}
+                                            {% endif %}
+                                        {% endcall %}
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4">Keine Einträge für diese Auswahl</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" %}
+    {% if item %}
+        <h2>Verlauf</h2>
+        <pre>{{dump(details)}}</pre>
+    {% endif %}
+</section>

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+    <section>
+        <h2>Einzelprüfung</h2>
+        {{ open('REVIEW-Vorschlag erfassen', 'proposal') }}
+    </section>
+    {% call dialog('proposal','Neuer Einzelvorschlag','proposals') %}
+        <label>
+            Belege und Handelsgrenzen · JSON<textarea name="json">{"bot":"","side":"BUY","quantity":"","price":"","expires":"","sources":[],"uncertainty":""}</textarea>
+        </label>
+    {% endcall %}
+    {% include "partials/table.html" %}
+{% endblock %}

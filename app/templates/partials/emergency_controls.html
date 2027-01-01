@@ -1,0 +1,33 @@
+{% if u.role!="reader" %}
+    <section>
+        <h2>Notfallsteuerung</h2>
+        <div class="row">
+            {{ button('Offene Einstiege stornieren', 'safety/cancel-entries') }}
+            {% if u.role=="owner" %}
+                {{ open('Bestand abbauen', 'reduce') }}
+                {{ open('Wiederanlauf', 'resume') }}
+            {% endif %}
+        </div>
+    </section>
+    {% call dialog('resume','Einstiege wieder zulassen','safety/resume') %}
+        {{ input('Dokumentierte Behebung', 'reason') }}
+    {% endcall %}
+    {% call dialog('reduce','Bestand abbauen','safety/reduce') %}
+        <p>Je Position maximale Menge und Mindestpreis in USDT eingeben. Leere Positionen bleiben unverändert. Gebundene Bestände werden separat geprüft.</p>
+        {% for p in s.positions if p.asset!='USDT' and p.qty>0 %}
+            <fieldset data-sale="{{ p.owner }}">
+                <legend>{{ p.qty }} {{ p.asset }} · {{ p.owner }}</legend>
+                <label>
+                    Maximale Menge<input name="qty" inputmode="decimal">
+                </label>
+                <label>
+                    Mindestpreis<input name="floor" inputmode="decimal">
+                </label>
+            </fieldset>
+        {% else %}
+            <p>Kein Spot-Bestand vorhanden.</p>
+        {% endfor %}
+        <button type="button" data-reduce>Auswirkungen prüfen</button>
+        <pre aria-live="polite"></pre>{{ input('Kontokürzel zur Bestätigung', 'confirm') }}
+    {% endcall %}
+{% endif %}

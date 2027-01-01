@@ -1,0 +1,49 @@
+<div class="columns">
+    <section>
+        <div class="row">
+            <h2>Vermögensverlauf</h2>
+            <span class="muted">USDT · UTC</span>
+        </div>
+        {% if points and " " in points %}
+            <a href="/ledger">
+                <svg viewBox="0 0 600 150" role="img" aria-label="Verlauf des Vermögens">
+                    <defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#00ac88" stop-opacity=".22" /><stop offset="100%" stop-color="#00ac88" stop-opacity="0" /></linearGradient></defs>
+                    <path d="M0 25H600M0 75H600M0 125H600" stroke="#e5e9ee" fill="none" />
+                    <polygon points="0,150 {{ points }} 600,150" fill="url(#shade)" /><polyline points="{{ points }}" stroke="#00977d" fill="none" stroke-width="2.5" />
+                </svg>
+            </a>
+        {% else %}
+            <div class="empty">
+                Noch keine Zeitreihe. <a href="/paper-trading">Virtuelles Guthaben einrichten →</a>
+            </div>
+        {% endif %}
+        <div class="row">
+            <span>Einzahlungen netto</span><b>{{ s.flows|money }}</b>
+        </div>
+    </section>
+    <section>
+        <h2>Risikostatus</h2>
+        {% for name,val in [('Handelsbudget',s.budget),('Investiert',s.invested),('Reserve',s.reserve),('Tagesverlust',metrics.get('loss'))] %}
+            <div class="line">
+                <span>{{ name }}</span><b>{{ val|money }}</b>
+            </div>
+        {% endfor %}
+        <div class="line">
+            <span>Max. Rückgang</span><b>{{ (metrics.get("maximum",metrics.drawdown)|float*100)|money if metrics else '–'}} %</b>
+        </div>
+        <progress max="{{ s.budget or 1 }}" value="{{ s.invested+s.reserved }}"></progress>
+    </section>
+</div>
+<section>
+    <div class="row">
+        <h2>Offene Alarme · {{ issues|length }}</h2>
+        <a href="/alerts">Alle anzeigen →</a>
+    </div>
+    {% for issue in issues %}
+        <div class="line">
+            {{ issue.body.message }}<b>{{ issue.body.level }}</b>
+        </div>
+    {% else %}
+        <p>Keine offenen Alarme</p>
+    {% endfor %}
+</section>

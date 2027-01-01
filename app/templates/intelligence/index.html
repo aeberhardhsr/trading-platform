@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+    <section>
+        <h2>Manuell klassifizierte Stichprobe</h2>
+        <div class="line">
+            Anzahl {{ quality.n }} · Fehlalarme {{ quality.false }} · Übersehen {{ quality.missed }} · Präzision {{ quality.precision|money }} · Trefferquote {{ quality.recall|money }} · Kosten je Ereignis {{ quality.cost|money }}
+        </div>
+    </section>
+    {% include "partials/table.html" %}
+{% endblock %}

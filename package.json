@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "devDependencies": {
+    "tailwindcss": "3.4.17",
+    "@fontsource/inter": "5.2.8"
+  },
+  "scripts": {
+    "build": "tailwindcss -i frontend/tailwind.css -o app/static/css/site.css --content \"./app/templates/**/*.html\" --minify"
+  }
+}

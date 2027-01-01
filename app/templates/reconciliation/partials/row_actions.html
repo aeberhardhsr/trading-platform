@@ -1,0 +1,12 @@
+{% if u.role=="owner" and body.gaps|length==1 and body.gaps[0].get("asset")=="USDT" %}
+    {{ open('Zahlungsstrom belegen','cash'+id) }}
+    {% call dialog('cash'+id,'Externe Bewegung nachweisen','discrepancies/cash') %}
+        <p>Nur eine dokumentierte Ein- oder Auszahlung zuordnen. Keine Order, Gebühr oder Kursschwankung. Die Handelssperre bleibt aktiv.</p>
+        <p>Soll {{ body.gaps[0].expected }} USDT · Ist {{ body.gaps[0].actual }} USDT · Toleranz {{ body.gaps[0].tolerance }}</p>
+        <input type="hidden" name="asset" value="USDT"><input type="hidden" name="discrepancy" value="{{ id }}">
+        {{ input('Exakter Differenzbetrag mit Vorzeichen', 'delta') }}
+        {{ input('Eindeutige Belegnummer', 'document') }}
+        {{ input('Ursache', 'reason') }}
+        {{ input('Kontokürzel bestätigen', 'confirm') }}
+    {% endcall %}
+{% endif %}

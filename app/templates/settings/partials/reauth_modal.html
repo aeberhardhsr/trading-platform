@@ -1,0 +1,3 @@
+{% call dialog('reauth','MFA erneuern','auth/reauth') %}
+    {{ input('Neuer Authenticator-Code', 'otp') }}
+{% endcall %}

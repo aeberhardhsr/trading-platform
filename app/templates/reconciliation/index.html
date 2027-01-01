@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block actions %}
+    {% if u.role!="reader" %}
+        {{ button('Jetzt abgleichen', 'reconciliations') }}
+    {% endif %}
+{% endblock %}
+{% block content %}
+    {% include "partials/emergency_controls.html" %}
+    {% include "partials/table.html" %}
+{% endblock %}

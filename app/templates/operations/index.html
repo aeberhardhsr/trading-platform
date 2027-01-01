@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+    {% include "partials/markets.html" %}
+    {% if readings %}
+        <section>
+            <h2>Messwerte</h2>
+            <div class="scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dienst</th>
+                            <th>Messgrösse</th>
+                            <th>Aktuell</th>
+                            <th>Grenzwert</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in readings %}
+                            <tr>
+                                <td>{{ r.service }}</td>
+                                <td>{{ r.metric }}</td>
+                                <td>{{ r.measured|money }} {{ r.unit }}</td>
+                                <td>{{ r.limit|money }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+    {% include "partials/table.html" %}
+{% endblock %}

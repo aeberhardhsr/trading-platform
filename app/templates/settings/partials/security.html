@@ -1,0 +1,15 @@
+<section>
+    <h2>Zugang und Sicherheit</h2>
+    <p>{{ u.name }} · {{ u.role }} · MFA aktiv · UTC · USDT</p>
+    <div class="row">
+        {{ open('MFA erneuern', 'reauth') }}
+        {% if u.role=="owner" %}
+            {{ open('Benutzer hinzufügen', 'account') }}
+        {% endif %}
+        {{ button('Abmelden', 'auth/logout') }}
+    </div>
+</section>
+<section>
+    <h2>Verbindungen</h2>
+    <p>Binance Spot · {{ 'Schlüssel hinterlegt' if a.policy.get("fingerprint") else 'Nicht konfiguriert'}}. Telegram und Modellzugänge werden über lokale Secret-Dateien eingerichtet.</p>
+</section>

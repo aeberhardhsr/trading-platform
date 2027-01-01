@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+    {% include "settings/partials/mode.html" %}
+    {% include "settings/partials/security.html" %}
+    {% include "settings/partials/reauth_modal.html" %}
+    {% include "settings/partials/user_modal.html" %}
+    {% include "partials/emergency_controls.html" %}
+    {% include "partials/table.html" %}
+{% endblock %}

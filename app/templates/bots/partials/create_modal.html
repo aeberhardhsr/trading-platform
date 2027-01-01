@@ -1,0 +1,17 @@
+{% call dialog('create','Bot erstellen','bots') %}
+    {{ input('Name', 'name') }}
+    {{ select('Strategie','strategy',strategies) }}
+    <label>
+        Gruppe<select name="group">
+        {% for g in groups %}
+            <option value="{{ g.id }}">{{ g.body.name }}</option>
+        {% endfor %}
+        </select>
+    </label>
+    {{ select('Paar', 'symbol', ['BTCUSDT', 'ETHUSDT']) }}
+    {{ select('Zeitrahmen', 'frame', ['15m', '1h']) }}
+    {{ select('Limitorder · Gültigkeit', 'time_in_force', {'GTC': 'GTC · Bis Storno', 'IOC': 'IOC · Sofort, Teilfüllung möglich', 'FOK': 'FOK · Sofort und vollständig'}) }}
+    {{ input('Budget USDT', 'budget', '500') }}
+    {{ input('Ausstiegsabstand (Anteil)', 'stop', '0.05') }}
+    {{ select('Profil', 'profile', ['RULES', 'LAB', 'REVIEW']) }}
+{% endcall %}

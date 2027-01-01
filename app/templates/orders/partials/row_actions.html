@@ -1,0 +1,3 @@
+{% if r.side=="BUY" and r.state in ["RESERVED","OPEN","PARTIAL"] %}
+    {{ button('Storno','orders/'+id+'/cancel') }}
+{% endif %}

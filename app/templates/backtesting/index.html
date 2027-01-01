@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block actions %}
+    {% if u.role!="reader" %}
+        {{ open('Lauf starten', 'replay', 'primary') }}
+    {% endif %}
+    <a class="button" href="/api/v1/datasets" download="dataset.json">Datenstand exportieren</a>
+{% endblock %}
+{% block content %}
+    {% include "backtesting/partials/replay_modal.html" %}
+    {% include "partials/table.html" %}
+{% endblock %}

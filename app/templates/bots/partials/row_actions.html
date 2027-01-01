@@ -1,0 +1,15 @@
+{% for op,label in [('start','Start'),('pause','Pause'),('exit_only','Nur Ausstieg'),('archive','Archivieren')] %}
+    {{ button(label,'bots/'+id+'/actions',{'action':op}) }}
+{% endfor %}
+{% if a.mode=="PAPER" and r.state in ["DRAFT","PAUSED"] and r.version>1 %}
+    {{ open('Version wiederherstellen','rollback'+id) }}
+    {% call dialog('rollback'+id,'Frühere Konfiguration übernehmen','bots/'+id+'/actions') %}
+        <p>Aktuell Version {{ r.version }}. Eine Rückkehr erzeugt eine neue, inaktive Version. Bestände und offene Aufträge werden erneut geprüft.</p>
+        <input name="action" type="hidden" value="rollback"><input name="version" type="hidden" value="{{ r.version }}">{{ input('Frühere Versionsnummer', 'prior', '', 'number') }}
+        {{ input('Begründung', 'reason') }}
+    {% endcall %}
+{% endif %}
+{{ open('Kopieren','copy'+id) }}
+{% call dialog('copy'+id,'Bot kopieren','bots/'+id+'/actions') %}
+    {{ input('Name', 'name') }}<input type="hidden" name="action" value="clone">
+{% endcall %}

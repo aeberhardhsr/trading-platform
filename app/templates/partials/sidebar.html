@@ -1,0 +1,15 @@
+<aside>
+    <div class="brand">
+        <i>Λ</i> Alpina
+        <button id="hide" aria-label="Navigation schliessen">×</button>
+    </div>
+    <nav>
+        {% for key,label in pages.items() %}
+            {% if key in ["dashboard","sources","orders","alerts"] %}
+                <small>{{ {'dashboard':'Handel','sources':'Labor','orders':'Finanzen','alerts':'System'}[key] }}</small>
+            {% endif %}
+            <a href="/{{ key }}"
+               class="{{'active' if key==page}}"><span aria-hidden="true">{{'◫◉◇◎▥⊞◈▤◌△▦◧✓⇄≡⊙↗◍△▧⊕⚙'[loop.index0]}}</span>{{ label }}</a>
+        {% endfor %}
+    </nav>
+</aside>

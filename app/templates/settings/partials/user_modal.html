@@ -1,0 +1,7 @@
+{% call dialog('account','Benutzer hinzufügen','auth/add-user') %}
+    {{ input('Name', 'name') }}
+    {{ input('Passwort', 'password', '', 'password') }}
+    {{ select('Rolle', 'role', ['reader', 'operator', 'owner']) }}
+    {% include "auth/partials/enrollment.html" %}
+    {{ input('MFA-Code', 'otp') }}
+{% endcall %}

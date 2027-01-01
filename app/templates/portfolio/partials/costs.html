@@ -1,0 +1,33 @@
+{% if costs %}
+    <section>
+        <h2>Anschaffungskosten · USDT</h2>
+        <div class="row">Externer Umsatz {{ costs.turnover|money }} · Gebühren {{ costs.fees|money }}</div>
+        {% if costs.missing %}
+            <p>Unvollständige Bewertung {{ costs.missing|join(", ") }}</p>
+        {% endif %}
+        <div class="scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Bot</th>
+                        <th>Asset</th>
+                        <th>Einstand</th>
+                        <th>Realisiert vor Gebühren</th>
+                        <th>Unrealisiert</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lot in costs.lots %}
+                        <tr>
+                            <td>{{ lot.owner }}</td>
+                            <td>{{ lot.asset }}</td>
+                            <td>{{ lot.average|money }}</td>
+                            <td>{{ lot.realized|money }}</td>
+                            <td>{{ lot.unrealized|money }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
