@@ -1,6 +1,7 @@
 {% from 'partials/forms.html' import button, open, input, select with context %}
 {% from 'partials/modal.html' import dialog with context %}
 {% from 'partials/fields.html' import render %}
+{% set asset_root = '/paper-assets/' ~ paper_release if paper_release else '/static' %}
 <!DOCTYPE html>
 <html lang="de-CH">
     <head>
@@ -10,14 +11,15 @@
             {% block title %}
                 {{ pages[page] }}
             {% endblock %} · Alpina</title>
-        <script src="/static/js/theme.js"></script>
-        <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-        <link rel="stylesheet" href="/static/css/site.css">
+        <script src="{{ asset_root }}/js/theme.js"></script>
+        <link rel="icon" type="image/svg+xml" href="{{ asset_root }}/favicon.svg">
+        <link rel="stylesheet" href="{{ asset_root }}/css/site.css">
         {% block styles %}{% endblock %}
     </head>
     <body data-user="{{ u.name }}"
           data-account="{{ a.id }}"
           data-mode="{{ a.mode }}"
+          data-paper-release="{{ paper_release|default('') }}"
           data-generation="{{ ctl.generation }}"
           data-csrf="{{ u.csrf }}"
           data-page="{{ page }}">
@@ -49,13 +51,13 @@
         {% include "partials/confirm_modal.html" %}
         {% include "settings/partials/reauth_modal.html" %}
         <div id="message" role="alert" hidden></div>
-        <script defer src="/static/js/forms.js"></script>
-        <script defer src="/static/js/lists.js"></script>
-        <script defer src="/static/js/navigation.js"></script>
-        <script defer src="/static/js/notifications.js"></script>
-        <script defer src="/static/js/security.js"></script>
-        <script defer src="/static/js/desk.js"></script>
-        {% if tab=="connections" %}<script defer src="/static/js/checks.js"></script>{% endif %}
+        <script defer src="{{ asset_root }}/js/forms.js"></script>
+        <script defer src="{{ asset_root }}/js/lists.js"></script>
+        <script defer src="{{ asset_root }}/js/navigation.js"></script>
+        <script defer src="{{ asset_root }}/js/notifications.js"></script>
+        <script defer src="{{ asset_root }}/js/security.js"></script>
+        <script defer src="{{ asset_root }}/js/desk.js"></script>
+        {% if tab=="connections" %}<script defer src="{{ asset_root }}/js/checks.js"></script>{% endif %}
         {% block scripts %}{% endblock %}
     </body>
 </html>

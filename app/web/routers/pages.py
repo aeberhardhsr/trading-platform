@@ -1,4 +1,5 @@
 import json
+import os
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
@@ -7,10 +8,12 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import APP_DIR, local_setup
 from app.core.db import Problem, account, allrows, doc, engine, now, one, require
 from app.core.domain import TEMPLATES
+from app.core.partition import release_key
 from app.integrations.connections import PROVIDERS, ollama_form, summary
 from app.modules.operations.release import checks
 from app.modules.trading.book import snapshot
 from app.web.forms import LABELS, MODELS, describe
+from app.web.partition import verify_account
 from app.web.routers.api import context, query
 
 router = APIRouter()
@@ -121,7 +124,9 @@ def view(request: Request, page: str, item: str = ""):
     require(page in pages, "Seite fehlt", 404)
     try:
         u, ctl = context(request)
-    except Problem:
+    except Problem as exc:
+        if exc.status != 401:
+            raise
         return RedirectResponse("/login")
     names = u["name"].replace(".", " ").split()
     initials = (names[0][0] + names[-1][0] if len(names) > 1 else u["name"][:2]).upper()
@@ -142,6 +147,7 @@ def view(request: Request, page: str, item: str = ""):
     pilot_accounts = {}
     with engine(ctl["mode"]).begin() as c:
         a = account(c, False)
+        verify_account(request, ctl, c, a)
         path = mapping.get(list_page, list_page)
         if path == "users" and tab != "security":
             if u["role"] == "owner" and tab in ("mode", "connections"):
@@ -190,26 +196,61 @@ def view(request: Request, page: str, item: str = ""):
                     trade["slippage_usdt"] = (trade["price"] - Decimal(order["plan"]["reference"])) * (
                         1 if order["side"] == "BUY" else -1
                     )
+        from app.modules.research.paper_models import TASKS as paper_tasks
         from app.modules.research.research import CATEGORIES
 
-        profiles = (
-            {
-                r["id"]: r["name"]
-                for r in allrows(
+        profiles = {}
+        cloud_profiles = {}
+        cloud_grants = []
+        report_day = None
+        input_kind = {
+            "news": "news",
+            "research": "hypotheses",
+            "backtesting": "backtests",
+            "performance": "reports",
+        }.get(page)
+        paper_owner = a["mode"] == "PAPER" and u["role"] == "owner"
+        if paper_owner and tab == "models":
+            from app.modules.research.paper_cloud import outstanding
+
+            cloud_grants = outstanding(c, a, u)
+        if page == "news" or (paper_owner and input_kind):
+            for row in allrows(
+                c,
+                """select id, body->>'name' as name,body->>'task' as task,
+                                    body->>'provider' as provider,body->'cloud' as cloud from docs
+                                    where aid=:a and kind='models' and state='ACTIVE' order by name""",
+                a=a["id"],
+            ):
+                if a["mode"] != "PAPER":
+                    profiles[row["id"]] = row["name"]
+                elif (
+                    paper_owner
+                    and row["task"] in paper_tasks
+                    and paper_tasks[row["task"]][0] == input_kind
+                    and (
+                        input_kind == "news"
+                        or row["provider"] == "Ollama"
+                        or (row["provider"] == "OpenAI" and row["cloud"] is True)
+                    )
+                ):
+                    profiles[row["id"]] = f"{row['task']} · {row['name']} ({row['provider']})"
+                    if input_kind != "news" and row["provider"] == "OpenAI":
+                        cloud_profiles[row["id"]] = profiles[row["id"]]
+            if paper_owner and page == "performance":
+                report_day = one(
                     c,
-                    "select id,body->>'name' as name from docs where aid=:a and kind='models' and state='ACTIVE' order by name",
+                    "select id from docs where aid=:a and kind='reports' and state='CLOSED' order by id desc limit 1",
                     a=a["id"],
                 )
-            }
-            if page == "news"
-            else {}
-        )
         list_context = dict(
             profiles=profiles,
+            cloud_profiles=cloud_profiles,
             page=list_page,
             rows=rows,
             item=item,
             listing=listing,
+            paper_release=release_key() if os.getenv("WEB_SCOPE") == "paper" else "",
             categories=CATEGORIES,
             tab=tab,
             a=a,
@@ -301,11 +342,15 @@ def view(request: Request, page: str, item: str = ""):
         request,
         f"{page}/index.html",
         dict(
+            paper_release=release_key() if os.getenv("WEB_SCOPE") == "paper" else "",
             categories=CATEGORIES,
             pages=pages,
             tabs=tabs,
             initials=initials,
             profiles=profiles,
+            cloud_profiles=cloud_profiles,
+            cloud_grants=cloud_grants,
+            report_day=report_day,
             bot_names={b["id"]: b["body"]["name"] for b in bots},
             sections=sections,
             schema=schema,

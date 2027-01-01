@@ -93,7 +93,7 @@ def test_fetch_window(db, monkeypatch):
 
 
 def test_model_worker(db, monkeypatch):
-    reply = dict(summary="Neutral", direction="UNKNOWN", confidence=0, sources=["synthetic"])
+    reply = dict(summary="Neutral", caveats="Synthetischer Test", sources=["synthetic"])
     monkeypatch.setattr(
         httpx.Client,
         "post",
@@ -195,10 +195,12 @@ def test_circuit(db, monkeypatch):
 
     monkeypatch.setattr(httpx.Client, "post", offline)
     with engine().connect() as c:
+        c.detach()
         with c.begin():
             profile = Profile(name="Bericht", task="Bericht", model="v1", provider="Ollama")
             put(c, db, "models", "test", profile.model_dump(), "DRAFT")
             job(c, db, "model", dict(id="test", test=True))
+            sql(c, "set role gateway")
         for _ in range(4):
             with c.begin():
                 sql(c, "update jobs set lease=now()")

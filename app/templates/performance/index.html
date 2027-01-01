@@ -22,5 +22,10 @@
         {{ input('Quelle', 'source') }}
         {{ input('Zeitpunkt mit Zeitzone', 'asof') }}
     {% endcall %}
+    {% if a.mode=="PAPER" and u.role=="owner" and report_day %}
+        {% with kind="reports", id=report_day.id, label="Tagesbericht erläutern · "+report_day.id %}
+            {% include "partials/paper_analysis.html" %}
+        {% endwith %}
+    {% endif %}
     {% include "partials/table.html" %}
 {% endblock %}

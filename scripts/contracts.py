@@ -8,6 +8,7 @@ from app.core.domain import Bot, Group
 from app.main import app
 from app.modules.operations.pilot import Pilot
 from app.modules.research.lab import Experiment
+from app.modules.research.paper_cloud import Grant, Revoke
 from app.modules.research.quality import Evaluation
 from app.modules.research.research import Profile, Source
 from app.modules.research.review import Proposal
@@ -41,7 +42,12 @@ def generate(write=False):
                         for k in ("X-CSRF", "X-Mode", "X-Generation", "X-Account", "Idempotency-Key")
                     ]
                 )
+    data["paths"]["/api/v1/paper-cloud/{kind}/{id}"]["get"]["parameters"].append(
+        {"name": "profile", "in": "query", "required": True, "schema": {"type": "string"}}
+    )
     for url, model in {
+        "/paper-cloud/grant": Grant,
+        "/paper-cloud/revoke": Revoke,
         "/bots": Bot,
         "/hypotheses": Experiment,
         "/discrepancies/cash": CashEvidence,

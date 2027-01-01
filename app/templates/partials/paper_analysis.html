@@ -1,0 +1,51 @@
+{{ open(label,'analyse'+id) }}
+{% call dialog('analyse'+id,label,kind+'/'+id+'/analyse', disabled=not profiles) %}
+    {% if profiles %}
+        {% if cloud_profiles %}
+            <label>
+                Aktives Modellprofil
+                <select name="profile" required>
+                    <option value="" selected disabled>Profil auswählen</option>
+                    {% for value,name in profiles.items() %}<option value="{{ value }}">{{ name }}</option>{% endfor %}
+                </select>
+            </label>
+            <p class="hint">Für OpenAI muss genau diese Projektion freigegeben sein.</p>
+        {% else %}
+            {{ select('Aktives Modellprofil', 'profile', profiles) }}
+        {% endif %}
+        <p class="hint">Das Ergebnis wird separat als Modelllauf gespeichert.</p>
+    {% else %}
+        <p>Kein passendes Profil. <a href="/settings?tab=models">Modell einrichten</a></p>
+    {% endif %}
+{% endcall %}
+{% if cloud_profiles %}
+    {{ open('OpenAI-Freigabe prüfen','cloud'+id) }}
+    {% call dialog('cloud'+id,'Projektion für OpenAI freigeben','paper-cloud/grant') %}
+        <div data-cloud-preview="{{ kind }}/{{ id }}">
+            {{ select('Profil und Aufgabe', 'profile', cloud_profiles) }}
+            <button type="button" data-projection>Versandinhalt anzeigen</button>
+            <output></output>
+            <pre></pre>
+            <fieldset disabled class="group">
+                <legend>Freigabe für 24 Stunden</legend>
+                <label class="check">
+                    <input type="checkbox" name="data_class" value="CLOUD" required>
+                    Diese Daten einschliesslich Prompt dürfen in die Cloud.
+                </label>
+                <label class="check">
+                    <input type="checkbox" name="source_rights" value="OWNED" required>
+                    Ich bestätige die eigenen Übermittlungsrechte an allen Inhalten und zugrunde liegenden Daten für OpenAI.
+                </label>
+                <label>
+                    Kennung des Rechtebelegs
+                    <input name="rights_ref"
+                           required
+                           minlength="3"
+                           maxlength="64"
+                           autocomplete="off">
+                </label>
+            </fieldset>
+            <p class="hint">Die Freigabe startet keinen Lauf. Widerruf unter Einstellungen → Modelle.</p>
+        </div>
+    {% endcall %}
+{% endif %}

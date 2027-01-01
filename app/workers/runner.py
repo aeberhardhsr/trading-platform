@@ -4,6 +4,7 @@ import threading
 import time
 from datetime import timedelta
 
+from app.core import partition
 from app.core.db import (
     MODES,
     account,
@@ -48,7 +49,48 @@ def check_sync(c, mode, uptime):
         pause(c, a, "Abgleich älter als 120 s", True)
 
 
+def partition_loop(role, mode, checks_only=False):
+    """One non-pooled session per job or probe lane. Never reuse a lost lock."""
+    lane = "check-" + role if checks_only else role
+    while True:
+        try:
+            with engine(mode).connect() as c:
+                c.detach()
+                with c.begin():
+                    owner = partition.take_lane(c, mode, lane)
+                last = None
+                while True:
+                    if last is None or time.monotonic() - last >= 10:
+                        with c.begin():
+                            partition.check_lane(c, owner)
+                            a = account(c, False)
+                            if not a or a["mode"] != mode:
+                                raise RuntimeError("Falsches Konto")
+                            ready = mode != "PAPER" or partition.admitted(c)
+                            if role == "scheduler":
+                                schedule(c, a, feeds=ready)
+                            pulse(
+                                c,
+                                lane,
+                                dict(
+                                    status="bereit" if ready else "gesperrt",
+                                    mode=mode,
+                                    pid=owner[2],
+                                    release=partition.release_key(),
+                                    queue=sql(c, "select count(*) from jobs where status='PENDING'").scalar(),
+                                ),
+                            )
+                        last = time.monotonic()
+                    if role == "scheduler" or not work(c, role, checks_only=checks_only, owner=owner):
+                        time.sleep(2 if checks_only else 1)
+        except Exception as exc:
+            print(lane, mode, type(exc).__name__, flush=True)
+            time.sleep(4 + random.random())
+
+
 def run(role, mode):
+    if role in partition.PARTITIONED:
+        raise RuntimeError("Getrennter Worker erforderlich")
     started = time.monotonic()
     while True:
         try:
@@ -133,6 +175,8 @@ def run(role, mode):
 
 
 def connection_checks(role):
+    if role in partition.PARTITIONED:
+        raise RuntimeError("Getrennter Prüfdienst erforderlich")
     # A slow external read must never stall order submission or the watchdog.
     while True:
         for mode in MODES:
@@ -144,9 +188,19 @@ def connection_checks(role):
         time.sleep(2)
 
 
-if __name__ == "__main__":
+def start():
     role = os.environ["DB_ROLE"]
-    if role in ("news", "watchdog", "execution", "gateway"):
+    selected = partition.modes(role)
+    if role in ("watchdog", "execution"):
         threading.Thread(target=connection_checks, args=(role,), daemon=True).start()
-    for mode in MODES:
-        threading.Thread(target=run, args=(role, mode)).start()
+    for mode in selected:
+        if role in partition.PARTITIONED:
+            threading.Thread(target=partition_loop, args=(role, mode)).start()
+            if role != "scheduler":
+                threading.Thread(target=partition_loop, args=(role, mode, True), daemon=True).start()
+        else:
+            threading.Thread(target=run, args=(role, mode)).start()
+
+
+if __name__ == "__main__":
+    start()

@@ -48,6 +48,7 @@ def permission(c, a, user, path, data):
     # Reading a preview and ordinary research work cannot activate trading.
     routine = (
         op in {"events", "news", "models"}
+        or (a["mode"] == "PAPER" and parts[-1] == "analyse" and op in ("hypotheses", "reports", "backtests"))
         or path in {"demo", "paper-sessions", "settings/pilot-preview", "safety/reduce-preview"}
         or (path == "policy" and data.get("preview") is True)
         or (op == "risk-groups" and parts[-1] == "preview")
@@ -112,6 +113,10 @@ def action(c, a, user, path, data, method):
     kind = parts[0]
     key = parts[1] if len(parts) > 1 else ""
     sub = parts[2] if len(parts) > 2 else None
+    if path in ("paper-cloud/grant", "paper-cloud/revoke"):
+        from app.modules.research.paper_cloud import decide
+
+        return decide(c, a, user, key, data)
     if path in ("settings/pilot-preview", "settings/pilot-approve"):
         from app.modules.operations.pilot import approve, stage
 
@@ -121,9 +126,25 @@ def action(c, a, user, path, data, method):
         from app.modules.research.quality import evaluate
 
         return evaluate(c, a, key, data, user["name"])
+    if sub == "analyse" and kind in ("hypotheses", "backtests", "reports"):
+        from app.modules.research.paper_models import enqueue
+
+        require(
+            a["mode"] == "PAPER" and set(data) == {"profile"} and isinstance(data["profile"], str),
+            "Nur ein PAPER-Modellprofil angeben",
+        )
+        return enqueue(c, a, kind, key, data["profile"])
     if kind == "news" and sub == "analyse":
         from app.modules.research.quality import analyse
 
+        if a["mode"] == "PAPER":
+            require(
+                set(data) <= {"profile", "counter"}
+                and isinstance(data.get("profile"), str)
+                and isinstance(data.get("counter", ""), str),
+                "Ungültige Analyseanforderung",
+            )
+            return analyse(c, a, key, data["profile"], data.get("counter") or None)
         return analyse(c, a, key, data["profile"])
     if path == "fx":
         from app.modules.portfolio.analytics import rate
@@ -276,6 +297,9 @@ def action(c, a, user, path, data, method):
                 c, a, kind, key, proposal, "ACCEPTED" if data["approve"] else "REJECTED", old["version"]
             )
         if sub == "test" and kind in ("sources", "models"):
+            if kind == "models" and a["mode"] == "PAPER":
+                require(old, "Modellprofil fehlt")
+                return {"id": job(c, a, "model", dict(id=key, test=True, version=old["version"]))}
             return {"id": job(c, a, "feed" if kind == "sources" else "model", dict(id=key, test=True))}
         if sub == "actions" and kind == "bots":
             op = data["action"]
@@ -430,6 +454,7 @@ def action(c, a, user, path, data, method):
                 old
                 and any(
                     r["body"].get("test")
+                    and (a["mode"] != "PAPER" or r["body"].get("contract") == "paper-v1")
                     and r["body"]["profile"]["id"] == key
                     and r["body"]["profile"]["body"] == json.loads(enc(obj))
                     for r in docs(c, a, "model-runs")

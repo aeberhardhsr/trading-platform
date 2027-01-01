@@ -1,5 +1,6 @@
 import csv
 import io
+import os
 import time
 from datetime import timedelta
 
@@ -25,6 +26,7 @@ from app.integrations.probes import queue_check
 from app.modules.operations.release import control, switch
 from app.modules.trading.book import snapshot
 from app.web.actions import RESOURCES, action
+from app.web.partition import verify_account, verify_route
 
 router = APIRouter()
 prefix = "/api/v1/"
@@ -59,7 +61,9 @@ def authenticate(op: str, request: Request, response: Response, data: dict = Bod
 
 def context(request):
     with engine().begin() as c:
-        return current(request, c), control(c)
+        user, ctl = current(request, c), control(c)
+        verify_route(request, ctl)
+        return user, ctl
 
 
 def output(value, status=200):
@@ -176,8 +180,20 @@ def query(c, a, path, request, listing=None, *, own_user=None):
 def read(request: Request):
     u, ctl = context(request)
     path = request.url.path[len(prefix) :]
+    if path == "paper-cloud" or path.startswith("paper-cloud/"):
+        from app.modules.research import paper_cloud
+
+        require(ctl["mode"] == "PAPER" and u["role"] == "owner", "Nur für PAPER-Eigentümer", 403)
+        with engine("PAPER").begin() as c:
+            a = account(c, False)
+            verify_account(request, ctl, c, a)
+            if path == "paper-cloud":
+                return output(paper_cloud.outstanding(c, a, u))
+            _, kind, key = path.split("/")
+            return output(paper_cloud.preview(c, a, u, kind, key, request.query_params.get("profile")))
     with engine(ctl["mode"]).begin() as c:
         a = account(c, False)
+        verify_account(request, ctl, c, a)
         if path == "settings":
             return output(dict(**ctl, account=a))
         if path == "users":
@@ -230,6 +246,8 @@ def write(request: Request, data: dict = Body(...)):
     token = h.get("Idempotency-Key")
     require(token and len(token) <= 128, "Idempotency-Key fehlt")
     mode = ctl["mode"]
+    if path.startswith("paper-cloud/") or (path.endswith("/analyse") and not path.startswith("news/")):
+        require(mode == "PAPER", "Nur für PAPER", 404)
     scope = digest([u["name"], h.get("X-Account"), h.get("X-Mode"), path, token])
     fingerprint = digest([request.method, data])
     status = (
@@ -250,6 +268,11 @@ def write(request: Request, data: dict = Body(...)):
                     return output(prior["response"])
             require(locked == ctl, "Modus geändert", 409)
             a = account(c)
+            verify_account(request, ctl, c, a)
+            if os.getenv("WEB_SCOPE") == "paper" and path == "paper-cloud/grant":
+                from app.core.partition import require_open
+
+                require_open(c)
             require(
                 h.get("X-Mode") == mode
                 and h.get("X-Account") == a["id"]
@@ -314,6 +337,8 @@ routes(
         "news",
         "events",
         "model-runs",
+        "paper-cloud",
+        "paper-cloud/{kind}/{id}",
         "jobs",
         "jobs/{id}",
         "approvals",
@@ -342,6 +367,11 @@ routes(
         "retention",
         "events/{id}/evaluate",
         "news/{id}/analyse",
+        "hypotheses/{id}/analyse",
+        "backtests/{id}/analyse",
+        "reports/{id}/analyse",
+        "paper-cloud/grant",
+        "paper-cloud/revoke",
         "proposals",
         "settings/mode",
         "settings/connections",
@@ -381,6 +411,7 @@ def stream(request: Request):
 
     def events():
         previous = None
+        initial_account = None
         for _ in range(100):
             try:
                 _, cur = context(request)
@@ -390,9 +421,16 @@ def stream(request: Request):
                 # HTTP headers are committed. End the existing event stream in-band.
                 yield "event: session-ended\ndata: {}\n\n"
                 return
+            if cur != ctl:
+                yield "event: session-ended\ndata: {}\n\n"
+                return
             with engine(cur["mode"]).begin() as c:
                 a = account(c, False)
                 seq = sql(c, "select max(seq) from events").scalar()
+            if initial_account is not None and initial_account != a["id"]:
+                yield "event: session-ended\ndata: {}\n\n"
+                return
+            initial_account = a["id"]
             item = enc(
                 dict(
                     mode=cur["mode"], generation=cur["generation"], account=a["id"], state=a["state"], seq=seq

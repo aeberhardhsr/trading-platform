@@ -10,11 +10,11 @@ from app.core.db import (
 )
 
 
-def schedule(c, a):
+def schedule(c, a, *, feeds=True):
     from app.modules.research.lab import schedule_runs
 
     schedule_runs(c, a)
-    for source in docs(c, a, "sources"):
+    for source in docs(c, a, "sources") if feeds else ():
         if source["state"] != "ACTIVE":
             continue
         r = doc(c, a, "fetch", source["id"])

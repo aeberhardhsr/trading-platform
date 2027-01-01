@@ -1,0 +1,20 @@
+{% if cloud_grants %}
+    <section>
+        <h2>OpenAI-Freigaben in PAPER</h2>
+        <p class="hint">Noch nicht widerrufene Entscheidungen. Ablauf und Versionen werden vor jedem Versand geprüft.</p>
+        {% for grant in cloud_grants %}
+            {% set scope = grant.body %}
+            <div class="row">
+                <span>{{ scope.task }} · {{ scope.key }} v{{ scope.input_version }} · {{ scope.model }} · {{ scope.actor }} · bis {{ scope.expires }}</span>
+                {{ open('Widerrufen','revoke'+grant.id) }}
+            </div>
+            {% call dialog('revoke'+grant.id,'OpenAI-Freigabe widerrufen','paper-cloud/revoke') %}
+                <input type="hidden" name="id" value="{{ grant.id }}">
+                <input type="hidden" name="version" value="{{ grant.version }}">
+                <p>{{ scope.task }} · {{ scope.key }} · Profil {{ scope.profile }} v{{ scope.profile_version }}</p>
+                <p>Beleg {{ scope.rights_ref }} · Freigabe v{{ grant.version }}</p>
+                <p>Der Widerruf sperrt künftige Aufrufe. Bereits versandte Daten können nicht zurückgeholt werden.</p>
+            {% endcall %}
+        {% endfor %}
+    </section>
+{% endif %}

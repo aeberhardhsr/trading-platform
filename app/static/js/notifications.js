@@ -84,6 +84,8 @@ const notifications = (() => {
             "safety/resume": "Wiederanlauf bestätigt.",
             "safety/reduce": "Auftrag zur Prüfung übermittelt.",
             "paper-sessions": "Paper-Sitzung erstellt.",
+            "paper-cloud/grant": "Projektion für OpenAI freigegeben.",
+            "paper-cloud/revoke": "OpenAI-Freigabe widerrufen.",
             "demo": "Demo geladen.",
             "policy": "Risikoeinstellungen gespeichert."
         };

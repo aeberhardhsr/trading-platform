@@ -1,3 +1,8 @@
 {% if r.status in ["PENDING","WORKING"] %}
     {{ button('Abbruch','jobs/'+id+'/cancel') }}
 {% endif %}
+{% if a.mode=="PAPER" and u.role=="owner" and r.task=="replay" and r.status=="DONE" and r.result.state=="DONE" %}
+    {% with kind="backtests", label="Test auswerten" %}
+        {% include "partials/paper_analysis.html" %}
+    {% endwith %}
+{% endif %}

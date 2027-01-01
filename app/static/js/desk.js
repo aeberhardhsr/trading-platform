@@ -119,7 +119,56 @@ document.addEventListener("input", e => {
     }
 });
 
+function resetProjection(form) {
+    const area = form.querySelector("[data-cloud-preview]");
+    if (!area) return;
+    delete form.projection;
+    delete form.previewRequest;
+    area.querySelector("pre").textContent = "";
+    area.querySelector("output").textContent = "";
+    area.querySelector("fieldset").disabled = true;
+    for (const box of area.querySelectorAll("input[type=checkbox]")) box.checked = false;
+    form.elements.rights_ref.value = "";
+    form.querySelector(".primary").disabled = true;
+}
+document.addEventListener("change", e => {
+    if (e.target.matches("[data-cloud-preview] select")) resetProjection(e.target.form);
+});
+document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-projection]");
+    if (!b) return;
+    const f = b.form;
+    resetProjection(f);
+    const area = b.closest("[data-cloud-preview]");
+    const profile = f.elements.profile.value;
+    const nonce = f.previewRequest = Symbol();
+    try {
+        const response = await fetch("/api/v1/paper-cloud/" + area.dataset.cloudPreview +
+            "?profile=" + encodeURIComponent(profile), {cache: "no-store"});
+        const preview = await response.json();
+        if (nonce !== f.previewRequest || !f.closest("dialog").open) return;
+        if (!response.ok) throw new Error(preview.message || "Vorschau gesperrt");
+        const s = preview.scope;
+        if (s.account !== ctx.account || s.profile !== profile) throw new Error("Ansicht neu laden");
+        const state = preview.state === "CLOUD_GRANTED" ? "Freigegeben" : "Gesperrt";
+        area.querySelector("output").textContent = state + " · " + s.task + " · " + s.model + " · " + s.key +
+            " v" + s.input_version + " · Profil v" + s.profile_version;
+        area.querySelector("pre").textContent = preview.messages.map(m => m.role + "\n" + m.content).join("\n\n");
+        f.projection = {profile, kind: s.kind, key: s.key, task: s.task, provider: s.provider,
+            fingerprint: s.fingerprint, version: preview.version};
+        area.querySelector("fieldset").disabled = false;
+        f.querySelector(".primary").disabled = false;
+    } catch (err) {
+        if (nonce === f.previewRequest) message(err.message);
+    }
+});
+
 function fields(form) {
+    if (form.dataset.path === "paper-cloud/grant") {
+        const data = Object.fromEntries(new FormData(form));
+        if (!form.projection || data.profile !== form.projection.profile) throw new Error("Vorschau erneut prüfen");
+        return {...data, ...form.projection};
+    }
     if (form.dataset.path === "safety/reduce") {
         if (!form.dataset.preview) throw new Error("Zuerst Auswirkungen prüfen");
         return {
@@ -158,6 +207,7 @@ async function send(path, data, method = "POST", key = crypto.randomUUID(), retr
                 "Content-Type": "application/json",
                 "X-CSRF": ctx.csrf || "",
                 "X-Generation": ctx.generation || "",
+                "X-Paper-Release": ctx.paperRelease || "",
                 "X-Mode": ctx.mode || "",
                 "X-Account": ctx.account || "",
                 "Idempotency-Key": key,
@@ -273,6 +323,7 @@ document.addEventListener("click", async e => {
         const dlg = document.getElementById(d.open);
         if (d.open === "account") clearFactor();
         editor.prepare(dlg, d);
+        resetProjection(dlg.querySelector("form"));
         if (d.open === "device") security.deviceStage(dlg.querySelector("form"));
         dlg.showModal();
         dlg.querySelector(".modal-content").scrollTop = 0;

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import re
 
 from cryptography.fernet import Fernet
@@ -60,7 +61,18 @@ def ollama_form(c):
 
 
 def read_connection(name, version=None):
-    with engine().begin() as c:
+    # The legacy connection directory is central even for external workers.
+    # Keep this exception local to the single settings lookup, never a queue.
+    from app.core.db import _engine
+
+    role = os.getenv("DB_ROLE")
+    if role in ("gateway", "news") and os.getenv("WORKER_SCOPE") == "external":
+        provider = "feed" if name.startswith("feed-") else name
+        require(provider in PROVIDERS and PROVIDERS[provider][0] == role, "Fremde Verbindung", 403)
+        directory = _engine(role, "PAPER")
+    else:
+        directory = engine()
+    with directory.begin() as c:
         row = one(c, "select payload,version from connection_settings where name=:n", n=name)
     if not row:
         return None  # Existing installations can still read their original key files.

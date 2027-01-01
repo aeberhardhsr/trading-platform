@@ -1,5 +1,8 @@
 # Betriebsbuch · Alpina
 
+> **Vor dem ersten Wechsel auf getrennte Dienste** den [PAPER-Betriebsplan](PAPER_ROLLOUT.md) beachten. Für bestehende Installationen sind die allgemeinen Start- und Upgradebefehle unten dafür ungeeignet. Der temporäre Override begrenzt nur die Migrationsziele. Der Bootstrap kann weiterhin Rollen und Rechte bearbeiten. Auf einem leeren Cluster fehlen mit dem Override die externen Datenbanken. Die bisherigen gemeinsamen Worker vor jeder Übergabe vollständig ausschliessen. Ohne geprüfte Release-Kennung bleibt die getrennte PAPER-Modell- und NEWS-Verarbeitung gesperrt. Frühere Test- und Profilstände sind keine Freigabe für den neuen Aufbau.
+
+
 ## Vor dem Start
 
 Auf einem privaten Rechner mit Docker und Compose `docker compose up --build -d --wait` ausführen. Der Initialisierungsdienst legt fehlende Rollenkennwörter und den MFA-Schlüssel in `.secrets/<Projektname>/` an. Die Migration startet nach der Datenbank und vor Webapp und Workern. `docker compose ps -a` zeigt beide Einmaldienste mit Status 0. Die Datenbank und die Worker haben keine veröffentlichten Ports.
@@ -98,3 +101,10 @@ Betrieb zeigt Lebenszeichen, Jobfehler, Datenbankgrösse, Abgleich, Kursalter un
 ## Protokollquellen und Grenzen
 
 Abgeglichen wurden die [Binance-REST-Grundlagen](https://developers.binance.com/en/docs/products/spot/rest-api), [Filter](https://developers.binance.com/en/docs/products/spot/filters), [User Data Stream](https://developers.binance.com/en/docs/products/spot/user-data-stream), [Marktstreams](https://developers.binance.com/en/docs/products/spot/web-socket-streams), [Einzahlungshistorie](https://developers.binance.com/docs/wallet/capital/deposite-history) und [Schlüsselrechte](https://developers.binance.com/docs/wallet/account/api-key-permission). Zur Ausgabevalidierung dienen [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) und [Ollama Structured Outputs](https://docs.ollama.com/capabilities/structured-outputs). Vor einem Betrieb sind die konkreten Anbieterrechte und die [OpenAI-Nutzungsregeln](https://openai.com/policies/usage-policies/) erneut zu prüfen. Alle externen Vertragsprüfungen in der Entwicklung verwendeten lokale Gegenstellen. Ein separat genehmigter Testnet-Lesetest ist mit `python -m scripts.testnet_probe --approved-testnet-keys PFAD --symbol PAAR` möglich. Das Verzeichnis darf nur ausdrücklich für diesen Test bereitgestellte Testnet-Dateien enthalten. Der Lesetest weist keine Schutzorder oder Stornoausführung nach.
+## Temporärer PAPER-Migrationsschutz (Revision 011)
+
+`docker-compose.override.yml` wird bei normalen Compose-Aufrufen automatisch geladen. Es bindet `alembic/versions/011_model_health.py` schreibgeschützt in den vorhandenen migrate-Container ein und beschränkt dessen Bootstrap auf PAPER. TESTNET und LIVE werden durch diesen Override nicht migriert.
+
+Der Schutz ist eine lokale Übergangslösung: Ein explizites `-f docker-compose.yml` lädt den Override nicht automatisch. Vor Image- oder Migrationsupdates den Override und den freigegebenen Umfang prüfen; TESTNET/LIVE nicht ohne separate Freigabe migrieren. Die Datei 011 muss für den Bind-Mount vorhanden bleiben.
+
+PAPER wurde mit Revision 011 geprüft; der Gateway darf dort zusätzlich den Modellstatus schreiben. Die isolierten Worker-Tests bestanden. Nach Aufladung des API-Guthabens gelang am 01.01.2027 ein synthetischer PAPER-Generierungstest über das Gateway (305 Tokens); das Klassifikationsprofil ist ACTIVE. Dies belegt weder einen End-to-End-Lauf mit echten Quellen noch ein anbieter- und modusübergreifendes Gesamtlimit von 15 USD.

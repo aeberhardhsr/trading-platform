@@ -1,0 +1,2 @@
+# PAPER-only bootstrap guard; TESTNET and LIVE remain unchanged.
+services: {migrate: {volumes: ["./alembic/versions/011_model_health.py:/srv/alembic/versions/011_model_health.py:ro"], command: ["python", "-c", "import scripts.bootstrap as b; b.MODES = ['PAPER']; b.migrate()"]}}
