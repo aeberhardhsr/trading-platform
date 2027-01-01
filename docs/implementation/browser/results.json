@@ -15,6 +15,10 @@
     "emergency"
   ],
   "modal_close_centered": true,
+  "mfa_step_up": true,
+  "device_change": true,
+  "crud_toasts": true,
+  "session_expiry_stream": true,
   "structured_forms": true,
   "pages": [
     "/dashboard",

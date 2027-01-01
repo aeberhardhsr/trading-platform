@@ -92,6 +92,10 @@ if __name__ == "__main__":
                         == {"mode", "models", "security", "connections", "emergency"}
                         and browser["isolated_connection_check"]
                         and browser["modal_close_centered"]
+                        and browser["crud_toasts"]
+                        and browser["mfa_step_up"]
+                        and browser["device_change"]
+                        and browser["session_expiry_stream"]
                         and not browser["errors"]
                     )
                 if path.name == "restore.json":

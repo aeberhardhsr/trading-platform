@@ -1,5 +1,6 @@
 import json
 import secrets
+import subprocess
 from base64 import b64decode
 from io import BytesIO
 from pathlib import Path
@@ -17,7 +18,8 @@ out = Path("test-results")
 out.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
-    page = browser.new_page(viewport=dict(width=1440, height=960))
+    context = browser.new_context(viewport=dict(width=1440, height=960))
+    page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on(
@@ -34,6 +36,31 @@ with sync_playwright() as pw:
     )
     page.set_default_timeout(7000)
 
+    def age_test_mfa():
+        # Only the dedicated offline browser fixture may simulate elapsed time.
+        subprocess.run(
+            [
+                "docker",
+                "compose",
+                "-p",
+                "tpe2e28",
+                "exec",
+                "-T",
+                "db",
+                "psql",
+                "-U",
+                "postgres",
+                "-d",
+                "paper",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                "update sessions set mfa_at=now()-interval '6 minutes' where name='Browser'; update users set last_step=last_step-12 where name='Browser'",
+            ],
+            check=True,
+            capture_output=True,
+        )
+
     def click(label):
         page.get_by_role("button", name=label, exact=True).first.click()
 
@@ -45,6 +72,7 @@ with sync_playwright() as pw:
         page.locator(f'[name="{name}"]:visible').first.fill(v)
 
     goto("login")
+    assert page.locator("link[rel=icon]").get_attribute("href") == "/static/favicon.svg"
     first = page.locator("[data-op=setup]").count()
     if first:
         fill("name", "Browser")
@@ -90,8 +118,32 @@ with sync_playwright() as pw:
     page.locator("[data-open=connect-openai]").click()
     test_key = secrets.token_hex(16)
     fill("token", test_key)
-    with page.expect_navigation():
+    age_test_mfa()
+    with page.expect_response(
+        lambda r: r.url.endswith("/settings/connections") and r.status == 403
+    ) as denied:
         click("Bestätigen")
+    assert denied.value.json()["code"] == "MFA_REQUIRED"
+    errors.remove((403, denied.value.url))
+    step = page.locator("#reauth[open]")
+    step.wait_for()
+    page.keyboard.press("Escape")
+    assert page.locator("#connect-openai [name=token]").input_value() == test_key
+    with page.expect_response(
+        lambda r: r.url.endswith("/settings/connections") and r.status == 403
+    ) as denied:
+        page.locator("#connect-openai .primary").click()
+    errors.remove((403, denied.value.url))
+    step.wait_for()
+    step.locator("[name=otp]").fill(pyotp.TOTP(seed).now())
+    with page.expect_navigation():
+        step.locator(".primary").click()
+    toast = page.locator(".toast")
+    toast.filter(has_text="Verbindung gespeichert").wait_for()
+    page.screenshot(path=out / "toast.png")
+    page.wait_for_timeout(1000)
+    assert toast.is_visible()
+    toast.wait_for(state="detached", timeout=1800)
     assert test_key not in page.content()
     page.locator('[data-check="openai"]').click()
     page.get_by_text("Isolierter Testbetrieb", exact=False).wait_for(timeout=30000)
@@ -101,6 +153,7 @@ with sync_playwright() as pw:
     ).click()
     with page.expect_navigation():
         click("Bestätigen")
+    toast.filter(has_text="Verbindung entfernt").wait_for()
     goto("settings")
     click("Pilot konfigurieren")
     assert page.locator("dialog[open] [name=account]").input_value().startswith("testnet-")
@@ -127,6 +180,7 @@ with sync_playwright() as pw:
     fill("model", "Beispiel")
     with page.expect_navigation():
         click("Bestätigen")
+    toast.filter(has_text="Eintrag erstellt").wait_for()
     row = page.locator("tr").filter(has_text="Lokales Modell").first
     row.locator(".row-toggle").click()
     click("Ändern")
@@ -134,6 +188,7 @@ with sync_playwright() as pw:
     fill("name", "Modell aktualisiert")
     with page.expect_navigation():
         click("Bestätigen")
+    toast.filter(has_text="Änderungen gespeichert").wait_for()
     page.get_by_text("Modell aktualisiert", exact=True).first.wait_for()
     page.locator("[type=search]").fill("Modell aktualisiert")
     page.wait_for_url("**/settings?tab=models&q=*")
@@ -158,6 +213,7 @@ with sync_playwright() as pw:
     page.locator(".row-toggle").first.click()
     click("Details")
     page.locator("#details dl").first.wait_for()
+    toast.filter(has_text="Details geladen").wait_for()
     page.keyboard.press("Escape")
     page.screenshot(path=out / "bots-dark.png")
     page.locator(".row-toggle").first.click()
@@ -219,14 +275,23 @@ with sync_playwright() as pw:
             assert not page.locator("[name=json],[data-reset]").count(), path
             assert page.evaluate("document.documentElement.scrollWidth") <= width, (path, width)
         page.screenshot(path=out / f"settings-{width}.png")
+        goto("settings?tab=security")
+        assert "Zugang und Sicherheit" not in page.locator("main").inner_text()
+        page.locator(".row-toggle").first.click()
+        assert page.locator(".action-menu:popover-open .list-icon").count() >= 2
+        page.screenshot(path=out / f"actions-{width}.png")
+        click("MFA erneuern")
+        page.locator("#device[open]").wait_for()
+        page.keyboard.press("Escape")
         goto("settings")
         click("Benutzermenü öffnen")
+        assert not page.locator("#user-menu [data-open=reauth]").count()
         assert page.locator("#user-menu").is_visible()
         page.screenshot(path=out / f"account-{width}.png")
         page.keyboard.press("Escape")
         page.get_by_role("switch").click()
         click("Bestätigen")
-        page.locator("#message").filter(has_text="Freigabe fehlt").wait_for()
+        page.locator(".toast").filter(has_text="Freigabe fehlt").wait_for()
         assert page.locator("header .badge").inner_text() == "PAPER"
         goto("bots")
         click("+ Bot erstellen")
@@ -273,6 +338,37 @@ with sync_playwright() as pw:
     with page.expect_navigation():
         click("Bestätigen")
     assert page.locator(".state").inner_text() == "READY"
+    goto("settings?tab=security")
+    age_test_mfa()
+    page.locator(".row-toggle").first.click()
+    click("MFA erneuern")
+    fill("password", password)
+    fill("otp", pyotp.TOTP(seed).now())
+    click("QR-Code anzeigen")
+    new_device = page.locator("[data-new-device]")
+    new_device.wait_for()
+    next_seed = new_device.locator("code").text_content()
+    assert next_seed and next_seed != seed
+    new_device.locator("[name=otp]").fill(pyotp.TOTP(next_seed).now())
+    click("Gerät wechseln")
+    page.locator("#recovery-code[open]").wait_for()
+    credentials.write_text(json.dumps([password, next_seed]))
+    assert page.locator("[data-recovery]").text_content()
+    assert next_seed not in page.content()
+    with page.expect_navigation():
+        page.locator("#recovery-code .modal-close").click()
+    assert page.url.endswith("settings?tab=security")
+    # The first tab still has an open EventSource when another tab logs out.
+    with page.expect_response(
+        lambda response: response.url.endswith("/api/v1/stream") and response.status == 200
+    ):
+        goto("dashboard")
+    second = page.context.new_page()
+    second.goto(url + "/dashboard")
+    second.get_by_role("button", name="Benutzermenü öffnen").click()
+    second.get_by_role("menuitem", name="Logout").click()
+    second.wait_for_url("**/login")
+    page.wait_for_url("**/login", timeout=12000)
     browser.close()
     assert not errors, errors
     (out / "results.json").write_text(
@@ -285,6 +381,10 @@ with sync_playwright() as pw:
                 isolated_connection_check=True,
                 settings_tabs=["mode", "connections", "models", "security", "emergency"],
                 modal_close_centered=True,
+                mfa_step_up=True,
+                device_change=True,
+                crud_toasts=True,
+                session_expiry_stream=True,
                 structured_forms=True,
                 pages=pages,
                 errors=errors,
