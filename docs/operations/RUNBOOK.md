@@ -25,19 +25,30 @@ Nach der Umschaltung HTTPS-Zertifikat, Anmeldung mit Secure-Cookie, Statusänder
 * **Bestand abbauen** ist ein eigener Eigentümerentscheid. Je Position maximale Verkaufsmenge und Mindestpreis eingeben. Leere Zeilen bleiben unverändert. **Auswirkungen prüfen** zeigt Menge, Rest und Gebühren am Limit. OFFEN bedeutet, dass kein Auftrag dafür erzeugt werden kann. Das Konto zur Bestätigung eingeben. Die Vorschau gilt zwei Minuten und nur einmal. Die Bestätigung stellt die prüfbaren Verkäufe in die Risikowarteschlange. Unter Aufträge die tatsächlichen Fills und Restmengen prüfen. Durch Schutzorders gebundene Mengen sind nicht gleichzeitig verkäuflich.
 * Bei Börsenausfall, Streamlücke oder Differenz neue Einstiege sperren. Börsenkonto über den unabhängigen offiziellen Zugang öffnen. Offene Orders, Schutzdeckung, Trades, Gebühren und externe Bewegungen mit Client-ID und UTC-Zeit vergleichen. Kontenabgleich auslösen. Erst nach vollständiger Klärung, frischer Synchronisation und MFA die Behebung unter Wiederanlauf dokumentieren. Eine Alarmquittierung hat keine Freigabewirkung.
 * **Zahlungsstrom belegen** unter Abgleich ist ausschliesslich für eine einzelne ungeklärte externe USDT-Bewegung vorgesehen. Nach Prüfung der Belege den Differenzbetrag mit Vorzeichen, Kontokürzel, eindeutige Belegnummer und Ursache angeben. Der Ausführungsdienst prüft den aktuellen Saldo, offene Aufträge und den Beleg erneut, bucht gegen das externe Gegenkonto und wiederholt den Abgleich. Die Sperre bleibt bestehen. Bei anderen Assets oder unbekannten Trades keine pauschale Korrektur vornehmen.
-* Bei Verdacht auf kompromittierte Schlüssel den Handel sofort stoppen, Schlüssel direkt bei der Börse sperren, IP-Beschränkung und Berechtigungen prüfen, Zugriffshistorie sichern und vollständig abgleichen. Schlüssel ausserhalb der Webapp ersetzen. Bei einer Rotation das Zielkonto zuerst deaktivieren, neue Prüfbelege und Fingerprint erfassen und den Ausführungsdienst neu starten. Ohne bestätigte Prüfung und Abgleich nicht aktivieren.
+* Bei Verdacht auf kompromittierte Schlüssel den Handel sofort stoppen, Schlüssel direkt bei der Börse sperren, IP-Beschränkung und Berechtigungen prüfen, Zugriffshistorie sichern und vollständig abgleichen. Alten Schlüssel beim Anbieter sperren und Ersatz dort erzeugen. In PAPER unter **Einstellungen → Verbindungen** den Zugang erst nach Deaktivierung, Abgleich und Klärung aller offenen Aufträge und Positionen ändern. Den Pilot mit dem neuen Fingerprint erneut prüfen. Ohne bestätigte Prüfung und Abgleich nicht aktivieren.
 
 ## Konfiguration
 
-Im Verzeichnis `.secrets/tpdesk27/` erhält jeder Dienst ausschliesslich sein Unterverzeichnis. Keine Zugangsdaten in JSON-Felder oder URLs eintragen. Kein Beispielwert gilt als Livegenehmigung.
+### Verbindungen
 
-| Dienst | Optionale Dateien und Bedeutung |
+Unter **Einstellungen → Übersicht → Verbindungen** kann der Eigentümer Zugänge einrichten, ersetzen oder entfernen. Für Änderungen darf die letzte MFA-Prüfung höchstens fünf Minuten zurückliegen. Über die User-Pill oben rechts lässt sie sich erneuern. Beim Ändern alle Werte neu eingeben. Die Oberfläche zeigt den Speicherstatus, keine bereits hinterlegten Geheimnisse. Ein gespeicherter Zugang ist noch kein erfolgreicher Verbindungstest.
+
+| Dienst | Eingaben und Verwendung |
 |---|---|
-| execution | testnet-api und testnet-private oder live-api und live-private. Je eine Zeile. Nur Spot, nachgewiesene IP-Einschränkung und keine Auszahlungs-, Transfer-, Margin- oder Futures-Rechte |
-| gateway | openai als einzelne Zeile. Ohne Datei keine Cloudnutzung. Ollama benötigt private DNS-Auflösung von ollama und Zugriff auf TCP 11434 aus dem Gateway-Netz. Kein Port am Host erforderlich |
-| news | hosts mit exakt einem freigegebenen öffentlichen DNS-Namen je Zeile. Optional feed- gefolgt vom Authentifizierungsverweis für Bearer-Tokens |
-| watchdog | telegram mit Bot-Token in der ersten und Chat-ID in der zweiten Zeile. Ohne diese Datei wird keine Benachrichtigung versandt |
-| web | fernet separat sichern. Die Datei schützt TOTP-Faktoren. |
+| Binance Testnet und Binance Live | Je ein eigener API-Schlüssel und ein API-Secret. Nur aus PAPER änderbar, wenn das Ziel deaktiviert ist und keine offenen Aufträge oder Asset-Bestände hat. Die Änderung entzieht der bisherigen Konfiguration die Schlüsselbindung. Das Pilotformular übernimmt den Fingerprint. Freigabe, Rechteprüfung und Umschaltung sind eigene Schritte. |
+| Ollama | Lokaler Zielhost `ollama` oder `host.docker.internal`. Der Gateway-Dienst benötigt Zugriff auf Port 11434 des Modellservers. |
+| OpenAI | API-Schlüssel. In **Einstellungen → Modelle** das Profil mit Aufgabe, Modell, Cloud-Freigabe und Kostenlimits anlegen, testen und erst nach erfolgreichem Test aktivieren. |
+| Telegram | Bot-Token und Chat-ID für den Alarmdienst. |
+| Nachrichtenquellen | Freigegebene öffentliche DNS-Namen, ein Host pro Zeile. |
+| Feed-Zugang | Eindeutige Kennung, Host und Bearer-Token. Die Kennung im Quellenformular verwenden. Der Dienst übermittelt den Token nur an den hinterlegten Host. |
+
+Die Verbindungen gelten installationsweit. Modellprofile bleiben dem ausgewählten Konto zugeordnet. Bei der Übernahme bestehender Installationen lesen die Worker bisherige Dienstdateien nur so lange, bis für den jeweiligen Zugang ein Webeintrag vorliegt. Nach dem Entfernen eines Webeintrags greift der Dienst nicht wieder auf alte Zugangsdaten zurück. Veraltete Schlüssel beim Anbieter widerrufen.
+
+### Sicherung der Schlüssel
+
+Der Initialisierungsdienst erzeugt die internen Schlüssel im Projektverzeichnis unter `.secrets/<Projektname>/`. Den MFA-Schlüssel `web/fernet` und die vier Dienstschlüssel `web/connections-<Dienst>` jeweils separat vom Datenbankarchiv sichern. Die Kopien in den jeweiligen Dienstverzeichnissen tragen den Namen `connections`. Bei einer Rücksicherung müssen die Kopien übereinstimmen. Die Datenbank enthält die verschlüsselten Verbindungswerte in der Datenbank PAPER. Ohne die passenden Schlüssel die Zugänge in der Webapp neu einrichten.
+
+### Pilotprofil
 
 Externe Freigabe erfolgt im Profil unter Einstellungen. Das exakte Schema steht in docs/contracts/Pilot.json. Eine Zielinstanz verwendet eine interne ID wie live-01, die separat angegebene Börsen-UID, genau ein Symbol, die Gruppe pilot und einen Bot. Die Konfiguration muss alle Limits, Kostensätze, Fristen, Schutztyp, Quellnachweise, eine versionierte Regel und konkrete Abbruchkriterien enthalten. Die Vorprüfung erstellt eine fünf Minuten gültige Vorschau. Die Bestätigung richtet das Ziel ein. Der Schalter ist der separate Aktivierungsschritt. Die Vorschau bindet die aktuelle Kontoversion, den Python-Anwendungscode, Migrationen und das Abhängigkeitsschloss. Nach einer Änderung dieser Dateien muss der Pilot neu geprüft werden. Eine Prüferklärung im Formular gilt nicht als externe Zertifizierung. Diese Lieferung hat keine operative Livefreigabe.
 

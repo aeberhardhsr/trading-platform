@@ -36,6 +36,13 @@ docker compose down
 
 **Einstellungen → PAPER / LIVE** gilt für die gesamte Installation. Der Eigentümer wechselt ohne Neustart. PAPER und LIVE nutzen dasselbe Compose-Projekt und getrennte Datenbanken. Der Wechsel entwertet unversendete Einstiege. Bei der Börse offene Orders und Bestände bleiben bestehen und können weiter zu Ausführungen führen. Abgleich und Schutzüberwachung bleiben zuständig. Pause, gezieltes Storno und Bestandsabbau sind getrennte Aktionen. Zurück zu LIVE nur mit frischer MFA, freigegebenem Pilotprofil, Kontenabgleich und ohne Sperren. Stand der Lieferung bleibt LIVE blockiert. [Entscheidung zur Trennung](docs/architecture/decisions/001-modus.md)
 
+## Bedienung
+
+- In der Seitenleiste ist anfangs **Handel** geöffnet. Ein Klick auf den Abschnittstitel klappt den Bereich ein oder aus. Der Browser merkt sich die Auswahl je Benutzer.
+- Über die User-Pill oben rechts lassen sich Hell- und Dunkelmodus, Einstellungen, MFA-Erneuerung und Abmeldung aufrufen.
+- Die Tabellensuche reagiert nach 250 ms. Status, Kategorie, Sortierung und Seitengrösse wirken sofort. **Zurücksetzen** löscht die Filter. Das Menü ☰ der jeweiligen Zeile bündelt Details und verfügbare Aktionen.
+- **Einstellungen → Verbindungen** verwaltet die Zugänge für Binance Testnet und Live, OpenAI, Ollama, Telegram und Feeds. **Einstellungen → Modelle** verwaltet Modellprofile. Für Zugangsdaten ist eine aktuelle Eigentümer-MFA erforderlich. [Zugänge, Schlüssel und Sicherung](docs/operations/RUNBOOK.md#verbindungen)
+
 ## Projektaufbau
 
 | Verzeichnis | Inhalt |

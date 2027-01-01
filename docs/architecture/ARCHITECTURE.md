@@ -8,6 +8,16 @@ Die Gliederung orientiert sich an [sap-cpq](https://github.com/Wild-Kupfer-AG/sa
 
 Nach dem Vorbild von [itops-platform](https://github.com/Wild-Kupfer-AG/itops-platform) erweitern die Fachseiten unter `app/templates/<bereich>/index.html` die Datei `base.html`. Das Layout enthält Blöcke für Titel, Styles, Aktionen, Inhalt und Skripte. Sidebar, Topbar, Bestätigungen, Listensteuerung und Pagination liegen unter `partials`. Seitenspezifische Dialoge und Aktionen bleiben beim jeweiligen Bereich. Das eigenständige Zugangstemplate und der Dialog für weitere Benutzer teilen die MFA-Komponente. Die Ersteinrichtung bindet das zufällige TOTP-Geheimnis für fünf Minuten an den Namen, im Benutzerdialog zusätzlich an die Sitzung.
 
+### Formulare und Listen
+
+Das Makro in `app/templates/partials/modal.html` stellt den einzigen Dialograhmen für Datenpflege, Detailansichten und Bestätigungen. `app/web/forms.py` bildet die Eingabemodelle auf Felder ab. `partials/fields.html` rendert verschachtelte Gruppen, wiederholbare Varianten und Zeiträume. Die serverseitigen Modelle prüfen jede Änderung. Die Not-Aus-Taste bleibt sofort wirksam.
+
+`partials/list_controls.html` und `partials/pagination.html` werden für die serverseitig gefilterten Tabellen und die vollständigen lokalen Messwert- und Kostenlisten verwendet. `X-List-Only` fordert das Tabellenfragment mit denselben Sitzungs- und Rollenprüfungen an. Konto und Generation werden vor dem Austausch verglichen.
+
+### Verbindungsdaten
+
+`POST /api/v1/settings/connections` erfordert Eigentümerrolle, aktuelle MFA, Sitzung, CSRF, Kontokontext und Idempotenzschlüssel. Die Werte werden mit separaten Fernet-Schlüsseln pro Worker verschlüsselt. Die Tabelle `connection_settings` verwendet PostgreSQL Row Level Security. Das Webformular erhält ausschliesslich Status, Version, Zeitpunkt und gegebenenfalls den Binance-Fingerprint. Die API antwortet mit Kennung, Speicherstatus und Version. Der Audit-Eintrag enthält diese Metadaten. Verbindungen werden unabhängig von den Handelskonten in PAPER verwaltet. Die Freigabeprüfung für Börsenzugänge und der bestehende PAPER/LIVE-Schalter gelten weiterhin.
+
 ## Datenfluss
 
 ```mermaid
