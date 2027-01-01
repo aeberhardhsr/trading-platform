@@ -1,5 +1,6 @@
 {% set resource = 'hypotheses' if page=='research' else page %}
-{% call dialog('create', 'Bot erstellen' if page=='bots' else 'Eintrag erstellen', resource) %}
+{% set entity = {'bots':'Bot','models':'Modellprofil','sources':'Quelle','risk-groups':'Risikogruppe','research':'Experiment','strategies':'Strategie'}.get(page,'Eintrag') %}
+{% call dialog('create', entity ~ ' erstellen', resource) %}
     <div data-editor="{{ resource }}">
         {{ render(schema) }}
         {% if page not in ["bots","research"] %}

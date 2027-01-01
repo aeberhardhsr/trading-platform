@@ -4,10 +4,21 @@
               {% if path %}data-path="{{ path }}" data-method="{{ method }}"{% else %}data-display{% endif %}>
             <div class="modal-head">
                 <div>
-                    <small>{{ a.mode }} · {{ a.id }}</small>
+                    <span class="modal-context">{{ a.mode }}</span>
                     <h2 id="{{ id }}-title">{{ title }}</h2>
                 </div>
-                <button type="button" data-close aria-label="Schliessen">×</button>
+                <button type="button" class="modal-close" data-close aria-label="Schliessen">
+                    <svg width="18"
+                         height="18"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         stroke-linecap="round"
+                         aria-hidden="true">
+                        <path d="M6 6l12 12M6 18 18 6" />
+                    </svg>
+                </button>
             </div>
             <div class="modal-content">{{ caller() }}</div>
             <p role="alert"></p>

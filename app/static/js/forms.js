@@ -112,7 +112,8 @@ const editor = (() => {
             form.dataset.method = editing ? "PATCH" : "POST";
             form.dataset.version = data.version || "";
             const title = dialog.querySelector("h2");
-            title.textContent = editing ? "Konfiguration ändern" : data.record ? "Konfiguration kopieren" : data.open === "create" && area.dataset.editor === "bots" ? "Bot erstellen" : "Eintrag erstellen";
+            title.dataset.entity ||= title.textContent.trim().replace(/ erstellen$/, "");
+            title.textContent = title.dataset.entity + (editing ? " ändern" : data.record ? " kopieren" : " erstellen");
             const status = form.querySelector("[data-status]");
             if (status) {
                 status.hidden = !editing;

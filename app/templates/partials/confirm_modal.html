@@ -3,5 +3,5 @@
     <p data-impact></p>
 {% endcall %}
 {% call dialog('details','Details') %}
-    <div data-details></div>
+    <div data-details data-labels="{{ labels|tojson|forceescape }}"></div>
 {% endcall %}

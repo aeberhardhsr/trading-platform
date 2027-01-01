@@ -176,6 +176,57 @@ LABELS = {
 }
 
 
+SECTIONS = {
+    Bot: {
+        "name": "Bot und Strategie",
+        "time_in_force": "Handel und Risikogruppe",
+        "budget": "Kapital und Ausstieg",
+    },
+    Params: {
+        "fast": "Signale und Zeitfenster",
+        "low": "Preisbereich und Ausführung",
+        "weight": "Gewichtung und Qualität",
+    },
+    Profile: {
+        "name": "Profil und Dienst",
+        "prompt": "Anweisung und Version",
+        "context": "Antwort und Laufzeit",
+        "cloud": "Freigabe und Kosten",
+        "schema_revision": "Versionierung",
+    },
+    Source: {"name": "Quelle und Einordnung", "url": "Abruf und Zugang", "license": "Nutzungsrechte"},
+    Group: {
+        "name": "Gruppe und Kapital",
+        "positions": "Positionen und Risikolimiten",
+        "symbols": "Handelsumfang",
+    },
+    Experiment: {
+        "name": "Hypothese und Kriterien",
+        "baseline": "Vergleich und Daten",
+        "max_runs": "Umfang und Budget",
+        "scheduled": "Zeitplanung",
+    },
+    Proposal: {"bot": "Auftrag", "sources": "Begründung"},
+    Evaluation: {"reason": "Bewertung", "evidence": "Belege", "relevance": "Einordnung"},
+    Pilot: {
+        "mode": "Konto und Handelsumfang",
+        "expires": "Laufzeit und Kapital",
+        "fee": "Gebühren und Marktqualität",
+        "loss": "Verlustrisiko und Abgleich",
+        "fingerprint": "Berechtigungen und Betrieb",
+    },
+}
+
+HINTS = {
+    "stop": "Als Dezimalzahl eingeben. 0.05 entspricht 5 %.",
+    "auth": "Kennung des Feed-Zugangs aus den Verbindungen.",
+    "model": "Exakten Modellnamen des Anbieters verwenden.",
+    "symbols": "Ein Handelspaar pro Zeile, zum Beispiel BTCUSDT.",
+    "strategies": "Mehrfachauswahl mit Strg oder ⌘.",
+    "prompt": "Beschreibe die Aufgabe des Modells und das erwartete Ergebnis.",
+}
+
+
 def describe(key, groups, bots):
     choices = {"strategy": TEMPLATES, "task": TASKS, "category": CATEGORIES}
     if key != "pilot":
@@ -213,6 +264,8 @@ def describe(key, groups, bots):
             spec = dict(
                 name=name,
                 label=LABELS[name],
+                section=SECTIONS.get(model, {}).get(name),
+                hint=HINTS.get(name),
                 required=f.is_required(),
                 value=value if value is not None else "",
                 type="text",

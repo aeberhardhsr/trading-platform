@@ -3,6 +3,7 @@
         {% for f in specs %}
             {% set key = prefix ~ f.name %}
             {% set live = key in ['testnet','paper','history','criteria'] %}
+            {% if f.section %}<h3 class="wide field-section">{{ f.section }}</h3>{% endif %}
             {% if f.type == "group" %}
                 <fieldset class="wide group" {% if live %}data-live{% endif %}>
                     <legend>{{ f.label }}</legend>
@@ -74,6 +75,7 @@
                                {% if f.step %}step="{{ f.step }}"{% endif %}
                                {% if f.required %}required{% endif %}>
                     {% endif %}
+                    {% if f.hint %}<span class="hint">{{ f.hint }}</span>{% endif %}
                 </label>
             {% endif %}
         {% endfor %}
