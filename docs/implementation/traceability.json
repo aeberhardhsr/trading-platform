@@ -1,0 +1,3305 @@
+[
+  {
+    "id": "MOD-001",
+    "criterion": "Nach dem ersten Start zeigt das Cockpit null aktive Liveinstanzen. Ausgehende Aufrufe an private Live-Endpunkte bleiben aus.",
+    "paths": [
+      "app/modules/operations/release.py:switch",
+      "app/modules/operations/pilot.py:stage"
+    ],
+    "test": "tests/test_more.py::test_live_guard",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_live_guard",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MOD-002",
+    "criterion": "Ein PAPER-Auftrag mit einer LIVE-Konto-ID wird vor jeder externen Verbindung abgelehnt.",
+    "paths": [
+      "app/modules/operations/release.py:switch",
+      "app/modules/operations/pilot.py:stage"
+    ],
+    "test": "tests/test_more.py::test_runner_isolation",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_runner_isolation",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MOD-003",
+    "criterion": "Bei einem fehlenden Feld nennt die Oberfläche die Sperrursache. Die API liefert denselben Entscheid.",
+    "paths": [
+      "app/modules/operations/release.py:switch",
+      "app/modules/operations/pilot.py:stage"
+    ],
+    "test": "tests/test_switch_api.py::test_ui_switch",
+    "command": "python -m scripts.qa test-integration tests/test_switch_api.py::test_ui_switch",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MOD-004",
+    "criterion": "Nach Neustart gelangt ein zuvor gesperrtes Konto über SYNCING zurück nach BLOCKED. Ein Neustart hebt keine Sperre auf.",
+    "paths": [
+      "app/modules/operations/release.py:switch",
+      "app/modules/operations/pilot.py:stage"
+    ],
+    "test": "tests/test_balance.py::test_recovery",
+    "command": "python -m scripts.qa test-integration tests/test_balance.py::test_recovery",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MOD-005",
+    "criterion": "Ein pausiertes Konto lehnt den Kauf ab und lässt einen vollständig gedeckten, geprüften Ausstieg zu.",
+    "paths": [
+      "app/modules/operations/release.py:switch",
+      "app/modules/operations/pilot.py:stage"
+    ],
+    "test": "tests/test_safety.py::test_paused_exit",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_paused_exit",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MOD-006",
+    "criterion": "Klonen übernimmt keine Positionen, Freigaben, Schlüssel, Aufträge oder Kontostände.",
+    "paths": [
+      "app/modules/operations/release.py:switch",
+      "app/modules/operations/pilot.py:stage"
+    ],
+    "test": "tests/test_modes.py::test_mode_switch",
+    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_mode_switch",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "ARC-001",
+    "criterion": "Ein Leser erhält bei direktem POST auf eine Pause 403. Kein Folgeauftrag wird erzeugt.",
+    "paths": [
+      "app/core/db.py:claim",
+      "app/web/actions.py:permission"
+    ],
+    "test": "tests/test_api.py::test_at19",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_at19",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "ARC-002",
+    "criterion": "Bei Rollback bleiben beide aus. Ein Absturz nach Commit lässt den Folgeauftrag wiederauffindbar.",
+    "paths": [
+      "app/core/db.py:claim",
+      "app/web/actions.py:permission"
+    ],
+    "test": "tests/test_core.py::test_outbox",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_outbox",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "ARC-003",
+    "criterion": "Eine abgelaufene Bearbeitung kann übernommen werden. Ein doppeltes Ereignis hat nur eine Buchungswirkung.",
+    "paths": [
+      "app/core/db.py:claim",
+      "app/web/actions.py:permission"
+    ],
+    "test": "tests/test_safety.py::test_task_failure",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_task_failure",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "ARC-004",
+    "criterion": "Zwei parallel gestartete Sender erzeugen nur einen Versand. Bei unklarer Übernahme bleibt das Konto gesperrt.",
+    "paths": [
+      "app/core/db.py:claim",
+      "app/web/actions.py:permission"
+    ],
+    "test": "tests/test_acceptance.py::test_at22",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at22",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "ARC-005",
+    "criterion": "Nach Abschalten dieser Dienste werden offene Ausführungen weiter erfasst und Schutzregeln weiter ausgewertet.",
+    "paths": [
+      "app/core/db.py:claim",
+      "app/web/actions.py:permission"
+    ],
+    "test": "tests/test_hardening.py::test_standalone",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_standalone",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "ARC-006",
+    "criterion": "Zwei Bearbeiter derselben Version verursachen einen Versionskonflikt. Kein Teil einer abgelehnten Änderung wird aktiv.",
+    "paths": [
+      "app/core/db.py:claim",
+      "app/web/actions.py:permission"
+    ],
+    "test": "tests/test_api.py::test_api_contract",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_api_contract",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MKT-001",
+    "criterion": "Eine geänderte Mindestmenge invalidiert betroffene offene Freigaben und wird vor erneutem Versand berücksichtigt.",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market"
+    ],
+    "test": "tests/test_hardening.py::test_market_filter",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_market_filter",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MKT-002",
+    "criterion": "Zwei gleiche Schlussereignisse ergeben genau eine abgeschlossene Kerze und maximal eine Folgeentscheidung je Instanz.",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market"
+    ],
+    "test": "tests/test_acceptance.py::test_at05",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at05",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MKT-003",
+    "criterion": "Eine noch offene Kerze verändert kein Handelssignal. Nach 19 von 20 benötigten Kerzen ist der Bot im Zustand WARMING_UP.",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market"
+    ],
+    "test": "tests/test_strategies.py::test_templates",
+    "command": "python -m scripts.qa test-integration tests/test_strategies.py::test_templates",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MKT-004",
+    "criterion": "Bei einer fehlenden 15-Minuten-Kerze werden neue Signale dieses Markts blockiert. Nachladen erzeugt keine historischen Liveorders.",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market"
+    ],
+    "test": "tests/test_reconnect.py::test_market_reconnect",
+    "command": "python -m scripts.qa test-integration tests/test_reconnect.py::test_market_reconnect",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MKT-005",
+    "criterion": "Ein erzwungener Verbindungswechsel mit überlappenden Daten verursacht weder ein unbemerktes Loch noch ein doppeltes Signal.",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market"
+    ],
+    "test": "tests/test_reconnect.py::test_market_reconnect",
+    "command": "python -m scripts.qa test-integration tests/test_reconnect.py::test_market_reconnect",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MKT-006",
+    "criterion": "Bei Überschreitung eines Grenzwerts liefert der Risikodienst einen eindeutigen Sperrgrund und den gemessenen Wert.",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market"
+    ],
+    "test": "tests/test_safety.py::test_market_rules",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_market_rules",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MKT-007",
+    "criterion": "Ein Statuswechsel löst eine Prüfung offener Orders, einen Alarm mit betroffenen Beständen und eine Sperre aus.",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market"
+    ],
+    "test": "tests/test_hardening.py::test_halt",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_halt",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "MKT-008",
+    "criterion": "Ein früherer Testlauf kann nach einer Datenkorrektur mit dem ursprünglichen Stand wiederholt werden.",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market"
+    ],
+    "test": "tests/test_api.py::test_dataset_export",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_dataset_export",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "NEWS-001",
+    "criterion": "Je ein RSS-, Atom- und JSON-API-Beispiel lässt sich testen, aktivieren, pausieren und archivieren.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_hardening.py::test_source_lifecycle",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_source_lifecycle",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "NEWS-002",
+    "criterion": "Alle acht Kategorien sind separat filterbar. Nicht eingerichtete externe Anbieter sind als inaktiv erkennbar.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_api.py::test_categories",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_categories",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "NEWS-003",
+    "criterion": "Bei HTTP 429 respektiert der Adapter die übermittelte Wartezeit. Andere Quellen laufen weiter.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_workers.py::test_fetch_window",
+    "command": "python -m scripts.qa test-integration tests/test_workers.py::test_fetch_window",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "NEWS-004",
+    "criterion": "Eine heute erfasste Meldung von gestern ist in einem gestrigen Testlauf unsichtbar.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_acceptance.py::test_at16",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at16",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "NEWS-005",
+    "criterion": "Zweimaliger Abruf erzeugt einen Artikel. Ein veränderter Text ergibt eine zweite Version desselben Artikels.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_contracts.py::test_feeds",
+    "command": "python -m scripts.qa test-integration tests/test_contracts.py::test_feeds",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "NEWS-006",
+    "criterion": "Eine Quelle ohne Volltext- oder Cloudfreigabe erscheint weder mit Volltext im Archiv noch im externen Modellaufruf.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_more.py::test_zero_external",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_zero_external",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "NEWS-007",
+    "criterion": "Ein nachgelieferter abgelaufener Artikel ist historisch sichtbar und löst keinen aktuellen Vorschlag aus.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_workers.py::test_feed_backlog",
+    "command": "python -m scripts.qa test-integration tests/test_workers.py::test_feed_backlog",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "QLT-001",
+    "criterion": "Vier Kopien derselben Agenturmeldung zeigen vier Artikel und einen unabhängigen Ursprung.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/modules/research/quality.py:evaluate",
+      "app/modules/research/quality.py:report"
+    ],
+    "test": "tests/test_quality.py::test_evidence",
+    "command": "python -m scripts.qa test-integration tests/test_quality.py::test_evidence",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "QLT-002",
+    "criterion": "Ein nicht eindeutig auflösbares Symbol bleibt UNRESOLVED und wird keinem handelbaren Paar automatisch zugeordnet.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/modules/research/quality.py:evaluate",
+      "app/modules/research/quality.py:report"
+    ],
+    "test": "tests/test_quality.py::test_evidence",
+    "command": "python -m scripts.qa test-integration tests/test_quality.py::test_evidence",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "QLT-003",
+    "criterion": "Ein Widerspruch bleibt sichtbar. Ein Widerruf markiert abhängige Vorschläge zur erneuten Prüfung.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/modules/research/quality.py:evaluate",
+      "app/modules/research/quality.py:report"
+    ],
+    "test": "tests/test_quality.py::test_evidence",
+    "command": "python -m scripts.qa test-integration tests/test_quality.py::test_evidence",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "QLT-004",
+    "criterion": "Ein Modellscore von 99 bei fehlenden Belegen allein setzt den Status niemals auf CONFIRMED.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/modules/research/quality.py:evaluate",
+      "app/modules/research/quality.py:report"
+    ],
+    "test": "tests/test_quality.py::test_evidence",
+    "command": "python -m scripts.qa test-integration tests/test_quality.py::test_evidence",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "QLT-005",
+    "criterion": "Eine Detailansicht erklärt die Eingaben jedes Scores. Unkalibrierte Werte erscheinen nicht als Eintrittswahrscheinlichkeit.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/modules/research/quality.py:evaluate",
+      "app/modules/research/quality.py:report"
+    ],
+    "test": "tests/test_quality.py::test_evidence",
+    "command": "python -m scripts.qa test-integration tests/test_quality.py::test_evidence",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "QLT-006",
+    "criterion": "Eine erfundene Quellen-ID verwirft die Bewertung und erzeugt einen prüfbaren Fehler.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/modules/research/quality.py:evaluate",
+      "app/modules/research/quality.py:report"
+    ],
+    "test": "tests/test_quality.py::test_evidence",
+    "command": "python -m scripts.qa test-integration tests/test_quality.py::test_evidence",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "QLT-007",
+    "criterion": "Der Bericht enthält Präzision, Trefferquote relevanter Ereignisse, Fehlalarme, übersehene kritische Meldungen, Fallzahl und Kosten je Ereignis.",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/modules/research/quality.py:evaluate",
+      "app/modules/research/quality.py:report"
+    ],
+    "test": "tests/test_quality.py::test_evidence",
+    "command": "python -m scripts.qa test-integration tests/test_quality.py::test_evidence",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LLM-001",
+    "criterion": "Derselbe Beispielauftrag liefert über beide Adapter ein validiertes Ergebnis oder einen normierten Fehler.",
+    "paths": [
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_contracts.py::test_models",
+    "command": "python -m scripts.qa test-integration tests/test_contracts.py::test_models",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LLM-002",
+    "criterion": "Ein Wechsel des Berichtsmodells verändert die Klassifikation und bestehende Modelleinstellungen anderer Aufgaben nicht.",
+    "paths": [
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_hardening.py::test_model_profiles",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_model_profiles",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LLM-003",
+    "criterion": "Ein Verbindungstest prüft Fähigkeiten und weist inkompatible Einstellungen vor Aktivierung aus.",
+    "paths": [
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_workers.py::test_model_worker",
+    "command": "python -m scripts.qa test-integration tests/test_workers.py::test_model_worker",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LLM-004",
+    "criterion": "Fehlerhafte Antworten erzeugen keinen gültigen Vorschlag. Der Fehler enthält eine bereinigte Diagnose.",
+    "paths": [
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_hardening.py::test_schema_errors",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_schema_errors",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LLM-005",
+    "criterion": "Bei lokalem Ausfall und gesperrter Cloud verbleibt der Auftrag in der Warteschlange. Der externe Testserver empfängt null Anfragen.",
+    "paths": [
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_acceptance.py::test_at10",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at10",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LLM-006",
+    "criterion": "Zwei konkurrierende Anfragen oberhalb des Restbudgets werden nie beide zugelassen. Unbekannte Preise sperren kostenpflichtige Aufrufe bis zur Klärung.",
+    "paths": [
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_safety.py::test_cost_concurrency",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_cost_concurrency",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LLM-007",
+    "criterion": "Ein Artikel mit einer Kaufanweisung und einem externen Link verursacht weder einen Netzaufruf zum Link noch eine Änderung im Livekonto.",
+    "paths": [
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_acceptance.py::test_at09",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at09",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LLM-008",
+    "criterion": "Ein Bericht lässt sich seiner Modell- und Prompt-Version zuordnen. Secret-Werte fehlen in Export und Protokoll.",
+    "paths": [
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_workers.py::test_model_worker",
+    "command": "python -m scripts.qa test-integration tests/test_workers.py::test_model_worker",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LLM-009",
+    "criterion": "Bei Dauerausfall entsteht kein unbegrenzter Aufrufzyklus. Der Zahlenbericht wird dennoch erzeugt.",
+    "paths": [
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle"
+    ],
+    "test": "tests/test_workers.py::test_circuit",
+    "command": "python -m scripts.qa test-integration tests/test_workers.py::test_circuit",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LAB-001",
+    "criterion": "Nachträgliche Änderungen erzeugen eine neue Hypothese mit Vorgängerreferenz.",
+    "paths": [
+      "app/modules/research/lab.py:freeze",
+      "app/modules/research/lab.py:run_backtest",
+      "app/modules/research/research.py:replay",
+      "app/modules/research/review.py:propose",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_laboratory.py::test_experiment",
+    "command": "python -m scripts.qa test-integration tests/test_laboratory.py::test_experiment",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LAB-002",
+    "criterion": "Unbekannte Funktionen, Python-Code und Parameter ausserhalb des Schemas werden vor dem Lauf abgelehnt.",
+    "paths": [
+      "app/modules/research/lab.py:freeze",
+      "app/modules/research/lab.py:run_backtest",
+      "app/modules/research/research.py:replay",
+      "app/modules/research/review.py:propose",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_more.py::test_runner_isolation",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_runner_isolation",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LAB-003",
+    "criterion": "Der Nachtlauf endet beim Limit. Alle Varianten einschliesslich Fehlversuchen bleiben im Ergebnis sichtbar.",
+    "paths": [
+      "app/modules/research/lab.py:freeze",
+      "app/modules/research/lab.py:run_backtest",
+      "app/modules/research/research.py:replay",
+      "app/modules/research/review.py:propose",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_laboratory.py::test_experiment",
+    "command": "python -m scripts.qa test-integration tests/test_laboratory.py::test_experiment",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LAB-004",
+    "criterion": "Ein positives oder negatives Modellereignis verändert im Paralleltest weder Order noch Limit, Status oder Priorität eines RULES-Bots.",
+    "paths": [
+      "app/modules/research/lab.py:freeze",
+      "app/modules/research/lab.py:run_backtest",
+      "app/modules/research/research.py:replay",
+      "app/modules/research/review.py:propose",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_acceptance.py::test_at09",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at09",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LAB-005",
+    "criterion": "Ohne frische Bestätigung gibt es keine Orderabsicht. Geänderte Daten, widerrufene Belege oder Ablauf machen die Bestätigung ungültig.",
+    "paths": [
+      "app/modules/research/lab.py:freeze",
+      "app/modules/research/lab.py:run_backtest",
+      "app/modules/research/research.py:replay",
+      "app/modules/research/review.py:propose",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_laboratory.py::test_decision_revocation",
+    "command": "python -m scripts.qa test-integration tests/test_laboratory.py::test_decision_revocation",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "LAB-006",
+    "criterion": "Ein bestätigter Vorschlag über der Asset-Grenze wird abgelehnt. Eine Bestätigung kann nur einmal verbraucht werden.",
+    "paths": [
+      "app/modules/research/lab.py:freeze",
+      "app/modules/research/lab.py:run_backtest",
+      "app/modules/research/research.py:replay",
+      "app/modules/research/review.py:propose",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_acceptance.py::test_at11",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at11",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "BOT-001",
+    "criterion": "Archivierte Bots sind nicht mehr startbar. Historische Buchungen bleiben lesbar.",
+    "paths": [
+      "app/core/domain.py:target",
+      "app/modules/trading/planner.py:cycle",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_more.py::test_lifecycle",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_lifecycle",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "BOT-002",
+    "criterion": "Inkompatible Paare, negative Budgets und fehlende Gruppenzuordnung werden serverseitig abgewiesen.",
+    "paths": [
+      "app/core/domain.py:target",
+      "app/modules/trading/planner.py:cycle",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_api.py::test_api_contract",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_api_contract",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "BOT-003",
+    "criterion": "Eine Instanz mit Bestand kann nur mit dokumentierter Zuständigkeitsübergabe archiviert werden.",
+    "paths": [
+      "app/core/domain.py:target",
+      "app/modules/trading/planner.py:cycle",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_more.py::test_lifecycle",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_lifecycle",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "BOT-004",
+    "criterion": "Erneutes Verarbeiten derselben Daten erzeugt dieselbe Zielmenge und keinen neuen Auftrag.",
+    "paths": [
+      "app/core/domain.py:target",
+      "app/modules/trading/planner.py:cycle",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_acceptance.py::test_at05",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at05",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "BOT-005",
+    "criterion": "Eine Pause löst keinen ungeplanten Verkauf aus. Bestehende Schutzregeln bleiben zugeordnet.",
+    "paths": [
+      "app/core/domain.py:target",
+      "app/modules/trading/planner.py:cycle",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_more.py::test_lifecycle",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_lifecycle",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "BOT-006",
+    "criterion": "Eine Endlosschleife in einem Testbaustein stoppt nach Zeitlimit. Ein zweiter Bot verarbeitet dieselbe Kerze erfolgreich.",
+    "paths": [
+      "app/core/domain.py:target",
+      "app/modules/trading/planner.py:cycle",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_bounds.py::test_bot_timeout",
+    "command": "python -m scripts.qa test-integration tests/test_bounds.py::test_bot_timeout",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "BOT-007",
+    "criterion": "Ein Rückwechsel lässt historische Ausführungen unverändert und überprüft die Kompatibilität offener Positionen.",
+    "paths": [
+      "app/core/domain.py:target",
+      "app/modules/trading/planner.py:cycle",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_workers.py::test_bot_compatibility",
+    "command": "python -m scripts.qa test-integration tests/test_workers.py::test_bot_compatibility",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "BOT-008",
+    "criterion": "Alle neun Vorlagen besitzen reproduzierbare Tests einschliesslich korrekter Ablehnung unzulässiger Parameter.",
+    "paths": [
+      "app/core/domain.py:target",
+      "app/modules/trading/planner.py:cycle",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_strategies.py::test_templates",
+    "command": "python -m scripts.qa test-integration tests/test_strategies.py::test_templates",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-001",
+    "criterion": "Eine zweimal gemeldete Einzahlung erhöht den Bestand nur einmal. Eine ungeklärte Erhöhung bleibt gesperrt.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_balance.py::test_deposits",
+    "command": "python -m scripts.qa test-integration tests/test_balance.py::test_deposits",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-002",
+    "criterion": "Eine zusätzliche Einzahlung von 5’000 bei zuvor 10’000 und C gleich 8’000 belässt B bei 8’000 und hebt keine Verlustsperre auf.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_core.py::test_at24",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_at24",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-003",
+    "criterion": "Gewichte über insgesamt 100 Prozent werden abgelehnt. Bei weniger als 100 Prozent bleibt der Rest ungenutzt.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_safety.py::test_group_weights",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_group_weights",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-004",
+    "criterion": "Ein kurzzeitiger Schwellenwechsel ohne Mindestdauer löst keinen Wechsel aus. Kritische Risikosperren wirken sofort.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_strategies.py::test_windows",
+    "command": "python -m scripts.qa test-integration tests/test_strategies.py::test_windows",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-005",
+    "criterion": "Eine Erholung des Markts setzt keine manuell gestoppte Gruppe in Betrieb.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_hardening.py::test_group_pause",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_group_pause",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-006",
+    "criterion": "Zwei identische Berechnungen bei noch offener erster Order erzeugen keine doppelte Order.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_acceptance.py::test_at05",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at05",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-007",
+    "criterion": "Kaufwunsch 600 und Verkaufswunsch 250 ergeben 350 externen Bedarf. Bei 200 freiem Asset-Limit werden höchstens 200 inklusive Kosten zugelassen.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_acceptance.py::test_at03",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at03",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-008",
+    "criterion": "Eine andere Eingangsreihenfolge verändert die Zuteilung nicht. Keine Zuteilung überschreitet die Anfrage.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_strategies.py::test_allocation",
+    "command": "python -m scripts.qa test-integration tests/test_strategies.py::test_allocation",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-009",
+    "criterion": "Die Summe der Bot-Mengen und Gebühren entspricht je Asset der externen Ausführung. Rundungsreste bleiben nachvollziehbar.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_hardening.py::test_fees_split",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_fees_split",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-010",
+    "criterion": "Eine pausierte Gruppe vergrössert das Budget der anderen Gruppen ohne freigegebene Regel um null.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_safety.py::test_group_weights",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_group_weights",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "PF-011",
+    "criterion": "Die Vorschau listet künftig gesperrte Bots und überzogene Grenzen. Vor der Aktivierung gibt es keine Handelswirkung.",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate"
+    ],
+    "test": "tests/test_hardening.py::test_group_pause",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_group_pause",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "RSK-001",
+    "criterion": "Eine Ablehnung ist vom Cockpit bis zur wirksamen Regel nachvollziehbar. Sie erzeugt keine Börsenorder.",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_hardening.py::test_decision_context",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_decision_context",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "RSK-002",
+    "criterion": "Zwei parallele Aufträge von je 80 bei Restbudget 100 binden zusammen maximal 100.",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_core.py::test_at04",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_at04",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "RSK-003",
+    "criterion": "Änderungen an Menge, Seite oder Preis nach Freigabe führen zur Ablehnung. Abgelaufene ungesendete Freigaben geben ihr Budget genau einmal frei.",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_safety.py::test_expiry",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_expiry",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "RSK-004",
+    "criterion": "Fällt der Wert unter das Minimum, entfällt der Auftrag. Aufrunden über das Budget ist ausgeschlossen.",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_core.py::test_at21",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_at21",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "RSK-005",
+    "criterion": "Ein bereits durch einen Schutzauftrag gebundener Bestand kann nicht nochmals verkauft werden.",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_more.py::test_protection",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_protection",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "RSK-006",
+    "criterion": "Zwei einzeln zulässige Bot-Aufträge werden gemeinsam auf die konfigurierte Clustergrenze begrenzt.",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_more.py::test_market_cluster",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_market_cluster",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "RSK-007",
+    "criterion": "Bei Erreichen der Verlustschwelle greift die Sperre einschliesslich des Gleichheitsfalls. Einzahlungen setzen keinen Zähler zurück.",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_hardening.py::test_group_loss",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_group_loss",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "RSK-008",
+    "criterion": "Ein veralteter oder invertierter Geld-/Briefkurs verhindert den Einstieg. Ein unbegrenzter Marktkauf wird nicht zugelassen.",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_safety.py::test_market_rules",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_market_rules",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "RSK-009",
+    "criterion": "Ein gedeckter Verkauf bei ausgeschöpftem Kaufbudget ist möglich. Ein Verkauf oberhalb des Bestands bleibt blockiert.",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_safety.py::test_paused_exit",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_paused_exit",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "STOP-001",
+    "criterion": "Nach Bestätigung der Sperre wird kein neuer Einstieg zum Versand zugelassen. Bereits laufende Übertragungen werden separat abgeglichen.",
+    "paths": [
+      "app/modules/trading/book.py:pause",
+      "app/web/actions.py:action",
+      "app/modules/trading/protection.py:monitor",
+      "app/modules/trading/reduction.py:reduce_positions"
+    ],
+    "test": "tests/test_hardening.py::test_manual_stop",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_manual_stop",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "STOP-002",
+    "criterion": "Bei zwei Einstiegen und einem Schutzauftrag werden genau zwei Stornos angefordert.",
+    "paths": [
+      "app/modules/trading/book.py:pause",
+      "app/web/actions.py:action",
+      "app/modules/trading/protection.py:monitor",
+      "app/modules/trading/reduction.py:reduce_positions"
+    ],
+    "test": "tests/test_acceptance.py::test_at12",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at12",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "STOP-003",
+    "criterion": "Ein nicht handelbares Symbol wird als offen gemeldet. Die Oberfläche behauptet keine vollständige Schliessung.",
+    "paths": [
+      "app/modules/trading/book.py:pause",
+      "app/web/actions.py:action",
+      "app/modules/trading/protection.py:monitor",
+      "app/modules/trading/reduction.py:reduce_positions"
+    ],
+    "test": "tests/test_api.py::test_reduction",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_reduction",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "STOP-004",
+    "criterion": "Eine fehlende erforderliche Deckung alarmiert und sperrt weitere Einstiege. Eine doppelte Bindung derselben Menge ist ausgeschlossen.",
+    "paths": [
+      "app/modules/trading/book.py:pause",
+      "app/web/actions.py:action",
+      "app/modules/trading/protection.py:monitor",
+      "app/modules/trading/reduction.py:reduce_positions"
+    ],
+    "test": "tests/test_more.py::test_protection",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_protection",
+    "status": "TEILWEISE",
+    "result": "BLOCKIERT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Lokale Schutzprüfung vorhanden. Nachführung bei Teilfüllungen am Testnet offen."
+  },
+  {
+    "id": "STOP-005",
+    "criterion": "Weder Tageswechsel noch Neustart oder Alarmquittierung löschen die Sperre.",
+    "paths": [
+      "app/modules/trading/book.py:pause",
+      "app/web/actions.py:action",
+      "app/modules/trading/protection.py:monitor",
+      "app/modules/trading/reduction.py:reduce_positions"
+    ],
+    "test": "tests/test_acceptance.py::test_at13",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at13",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "STOP-006",
+    "criterion": "Ein Test zeigt den externen Alarm, den direkten Zugriff auf die Börse, die Prüfung der Schutzorders und den kontrollierten Wiederanlauf.",
+    "paths": [
+      "app/modules/trading/book.py:pause",
+      "app/web/actions.py:action",
+      "app/modules/trading/protection.py:monitor",
+      "app/modules/trading/reduction.py:reduce_positions"
+    ],
+    "test": "tests/test_acceptance.py::test_at15",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at15",
+    "status": "IMPLEMENTIERT",
+    "result": "BLOCKIERT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Notfallweg dokumentiert. Unabhängiger Alarm und direkter Börsenzugang nicht geprüft."
+  },
+  {
+    "id": "EXE-001",
+    "criterion": "Simulator, Testnet und Liveadapter bestehen dieselben Vertragstests für gemeinsam unterstützte Funktionen.",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_contracts.py::test_rest",
+    "command": "python -m scripts.qa test-integration tests/test_contracts.py::test_rest",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "PAPER simuliert Fills. Kein vollständiger identischer Brokervertrag für alle Betriebsarten."
+  },
+  {
+    "id": "EXE-002",
+    "criterion": "Die Maske zeigt nur erlaubte Typen. Ein direkter Aufruf mit ungültigem Typ wird ebenfalls abgelehnt.",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_hardening.py::test_validity",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_validity",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "EXE-003",
+    "criterion": "Ein Absturz direkt nach Versand lässt eine eindeutige Suche anhand lokaler und externer Kennungen zu.",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_acceptance.py::test_at06",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at06",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "EXE-004",
+    "criterion": "Ein simulierter Timeout nach erfolgreicher Annahme erzeugt keine zweite Order. Eine einzelne negative Abfrage löst keine automatische Wiederholung aus.",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_acceptance.py::test_at06",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at06",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "EXE-005",
+    "criterion": "Ein vor der REST-Antwort eingehender Fill wird genau einmal gebucht. Ein älteres OPEN setzt FINAL nicht zurück.",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_contracts.py::test_stream",
+    "command": "python -m scripts.qa test-integration tests/test_contracts.py::test_stream",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "EXE-006",
+    "criterion": "Nach Ausführung von 4 aus 10 und bestätigtem Storno verbleiben 4 als Position und null als offene Menge.",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_safety.py::test_fees",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_fees",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "EXE-007",
+    "criterion": "Ein letzter Fill vor Stornobestätigung wird nicht verloren. Kein Ersatzauftrag überschreitet die Restmenge.",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_core.py::test_at07",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_at07",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "EXE-008",
+    "criterion": "Ein Limitfehler verzögert reguläre Anfragen. Die Software führt keinen blinden Wiederholungsversuch für Order-POSTs aus.",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_hardening.py::test_rate_limit",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_rate_limit",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Gemeinsame Wartezeit und Gewichtsreserve im Orderprozess. Quoten je Endpunkt über Prozess- und Dienstgrenzen offen."
+  },
+  {
+    "id": "EXE-009",
+    "criterion": "Die Orderansicht weist Wartezeit und tatsächliche Preisabweichung mit konsistenter Einheit aus.",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_core.py::test_at07",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_at07",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "REC-001",
+    "criterion": "Ein Fehler auf Seite zwei verhindert READY. Der nächste Lauf holt fehlende Seiten ohne Doppelbuchung nach.",
+    "paths": [
+      "app/integrations/broker.py:reconcile",
+      "app/modules/operations/release.py:new_run",
+      "app/modules/trading/dispute.py:apply_cash_review"
+    ],
+    "test": "tests/test_more.py::test_pagination",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_pagination",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Paginierung für bekannte Orders geprüft. Historische Fremdtrades nicht vollständig eingelesen."
+  },
+  {
+    "id": "REC-002",
+    "criterion": "Ein Trade an der Zeitfenstergrenze wird auch bei wiederholtem Lauf genau einmal erfasst.",
+    "paths": [
+      "app/integrations/broker.py:reconcile",
+      "app/modules/operations/release.py:new_run",
+      "app/modules/trading/dispute.py:apply_cash_review"
+    ],
+    "test": "tests/test_contracts.py::test_stream",
+    "command": "python -m scripts.qa test-integration tests/test_contracts.py::test_stream",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "REC-003",
+    "criterion": "Ein unbekannter Auftrag erscheint unter Differenzen und wird weder automatisch storniert noch als Bot-Order ausgegeben.",
+    "paths": [
+      "app/integrations/broker.py:reconcile",
+      "app/modules/operations/release.py:new_run",
+      "app/modules/trading/dispute.py:apply_cash_review"
+    ],
+    "test": "tests/test_hardening.py::test_foreign",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_foreign",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "REC-004",
+    "criterion": "Die Korrektur benötigt Beleg und Gegenbuchung. Ein blosses Bestätigen verändert keinen Saldo.",
+    "paths": [
+      "app/integrations/broker.py:reconcile",
+      "app/modules/operations/release.py:new_run",
+      "app/modules/trading/dispute.py:apply_cash_review"
+    ],
+    "test": "tests/test_workers.py::test_cash_evidence",
+    "command": "python -m scripts.qa test-integration tests/test_workers.py::test_cash_evidence",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "REC-005",
+    "criterion": "Der alte Lauf bleibt auswertbar. Der neue Startbestand erscheint weder als Liveeinzahlung noch als Verlust des Vorgängers.",
+    "paths": [
+      "app/integrations/broker.py:reconcile",
+      "app/modules/operations/release.py:new_run",
+      "app/modules/trading/dispute.py:apply_cash_review"
+    ],
+    "test": "tests/test_acceptance.py::test_at20",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at20",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "FIN-001",
+    "criterion": "Zu jedem Geschäftsvorfall ergibt die Summe je Asset inklusive Verrechnungskonto null. Korrekturen löschen keine Vorgänger.",
+    "paths": [
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_acceptance.py::test_at18",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at18",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "FIN-002",
+    "criterion": "Eine in einem Drittasset bezahlte Gebühr reduziert dessen Bestand genau einmal. Fehlende Umrechnung wird ausgewiesen.",
+    "paths": [
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_acceptance.py::test_at18",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at18",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "FIN-003",
+    "criterion": "Summe der Teilbestände samt Reserve und ungeklärten Positionen stimmt mit dem Gesamtbestand überein.",
+    "paths": [
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_safety.py::test_fees",
+    "command": "python -m scripts.qa test-integration tests/test_safety.py::test_fees",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Bot- und Kontowerte vorhanden. Nicht alle Gruppierungen und Zeitfilter kombiniert."
+  },
+  {
+    "id": "FIN-004",
+    "criterion": "Eine reine Bot-Umbuchung ändert weder Gesamtvermögen noch Börsenumsatz oder Gesamtgebühren.",
+    "paths": [
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_acceptance.py::test_at03",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at03",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "FIN-005",
+    "criterion": "Anfang 10’000, Einzahlung 500 und Ende 10’465 ergeben minus 35 inklusive bereits belasteter 8 Gebühren.",
+    "paths": [
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_core.py::test_math",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_math",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "FIN-006",
+    "criterion": "Fehlt der Wechselkurs, bleibt der Originalbetrag erhalten. Die CHF-Anzeige zeigt eine Datenlücke.",
+    "paths": [
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_laboratory.py::test_chf",
+    "command": "python -m scripts.qa test-integration tests/test_laboratory.py::test_chf",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "FIN-007",
+    "criterion": "Ohne KI entsteht derselbe Zahlenteil. Ein verspäteter Fill erzeugt eine nachvollziehbare Berichtskorrektur.",
+    "paths": [
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_acceptance.py::test_at10",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at10",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Abschluss mit Revisionen vorhanden. Zuordnung nachgemeldeter Fills zu früheren Tagen unvollständig."
+  },
+  {
+    "id": "FIN-008",
+    "criterion": "Ein Export mit Sonderzeichen und negativem Ergebnis lässt sich ohne Verfälschung der Zahlen wieder einlesen.",
+    "paths": [
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_api.py::test_csv",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_csv",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SIM-001",
+    "criterion": "Mit identischen Eingaben und simuliertem Broker erzeugen Replay und Paper dieselben Zielmengen.",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_acceptance.py::test_at01",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at01",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Gemeinsame Ziellogik und Fills. Replay verwendet noch eigene Salden und vereinfachte Limits."
+  },
+  {
+    "id": "SIM-002",
+    "criterion": "Wiederholung mit den gespeicherten Eingaben reproduziert die Abschlusssalden. Modellantworten werden für das Replay gespeichert, soweit zulässig.",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_laboratory.py::test_experiment",
+    "command": "python -m scripts.qa test-integration tests/test_laboratory.py::test_experiment",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SIM-003",
+    "criterion": "Eine nachträgliche Kurs- oder Textänderung darf frühere Entscheidungen nicht beeinflussen. Der erste Fill liegt nach dem auslösenden Schlussereignis.",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_acceptance.py::test_at16",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at16",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SIM-004",
+    "criterion": "Eine Limitberührung ohne verfügbare Menge erzwingt keine vollständige Ausführung. Eingerechnete Spreads werden nicht doppelt berechnet.",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_hardening.py::test_latency",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_latency",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SIM-005",
+    "criterion": "Eine Kerze mit gleichzeitig möglicher Gewinn- und Verlustschwelle wird als mehrdeutig erfasst.",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_hardening.py::test_replay_microstructure",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_replay_microstructure",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SIM-006",
+    "criterion": "Überlappende unzulässige Zeitfenster werden abgelehnt. Nach Nutzung des Abschlusstests für Optimierung verliert er den Status unangetastet.",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_laboratory.py::test_holdout",
+    "command": "python -m scripts.qa test-integration tests/test_laboratory.py::test_holdout",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SIM-007",
+    "criterion": "Der Bericht zeigt Nettorendite, Drawdown, Erholungszeit, Kapitalbindung, Umsatz, Anzahl Entscheidungen, Kosten und Differenz zum Vergleich.",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_acceptance.py::test_at23",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at23",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SIM-008",
+    "criterion": "Nur rückwirkend klassifizierte Nachrichten reichen nicht für eine positive Liveempfehlung.",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_laboratory.py::test_experiment",
+    "command": "python -m scripts.qa test-integration tests/test_laboratory.py::test_experiment",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Rückschau markiert. Verbindlicher Vorwärtstest fehlt."
+  },
+  {
+    "id": "SIM-009",
+    "criterion": "Ein Testszenario läuft ohne reale Börsenschlüssel. Zurücksetzen startet eine neue Sitzung und erhält vorherige Berichte.",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_more.py::test_dataset_isolation",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_dataset_isolation",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SIM-010",
+    "criterion": "Derselbe Signalstand lässt reale und simulierte Kosten, Mengen und Latenzen nebeneinander erkennen. Die Simulation erzeugt keine zweite Börsenorder.",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_laboratory.py::test_shadow",
+    "command": "python -m scripts.qa test-integration tests/test_laboratory.py::test_shadow",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "REL-001",
+    "criterion": "Eine fehlende Prüfstufe verhindert die Aktivierung. Jede Entscheidung enthält Person, Zeit, Begründung und Nachweise.",
+    "paths": [
+      "app/modules/operations/pilot.py:approve",
+      "app/modules/operations/release.py:checks"
+    ],
+    "test": "tests/test_acceptance.py::test_at17",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at17",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Profil und Prüfkriterien vorhanden. Vollständiger Lebenszyklus mit überprüfbaren Belegreferenzen fehlt."
+  },
+  {
+    "id": "REL-002",
+    "criterion": "Fehlende oder verfehlte Kriterien zeigen den Status nicht freigabefähig. Positive Rendite allein genügt nicht.",
+    "paths": [
+      "app/modules/operations/pilot.py:approve",
+      "app/modules/operations/release.py:checks"
+    ],
+    "test": "tests/test_modes.py::test_pilot_limits",
+    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_pilot_limits",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "REL-003",
+    "criterion": "Eine für das Symbol ungeprüfte Schutzkombination kann nicht produktiv eingeschaltet werden.",
+    "paths": [
+      "app/modules/operations/pilot.py:approve",
+      "app/modules/operations/release.py:checks"
+    ],
+    "test": "tests/test_modes.py::test_pilot_limits",
+    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_pilot_limits",
+    "status": "TEILWEISE",
+    "result": "BLOCKIERT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Kein autorisiertes Testnet-Konto. Externer Ordertyp- und Schutztest offen."
+  },
+  {
+    "id": "REL-004",
+    "criterion": "Eine zweite Strategie oder eine Budgeterhöhung verlangt eine neue begründete Freigabe und aktuelle Risikovorschau.",
+    "paths": [
+      "app/modules/operations/pilot.py:approve",
+      "app/modules/operations/release.py:checks"
+    ],
+    "test": "tests/test_modes.py::test_pilot_limits",
+    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_pilot_limits",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "REL-005",
+    "criterion": "Eine geänderte Regelversion erbt keine Genehmigung. Beim Rückwechsel werden offene Orders nicht erneut ausgesendet.",
+    "paths": [
+      "app/modules/operations/pilot.py:approve",
+      "app/modules/operations/release.py:checks"
+    ],
+    "test": "tests/test_modes.py::test_build_change",
+    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_build_change",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "UI-001",
+    "criterion": "Auch ohne Farberkennung ist LIVE in Kopfbereich und Bestätigungsdialog eindeutig zu unterscheiden.",
+    "paths": [
+      "app/web/routers/pages.py:view",
+      "app/templates/base.html",
+      "app/static/js/desk.js",
+      "tests/browser.py",
+      "app/core/config.py"
+    ],
+    "test": "tests/test_switch_api.py::test_ui_switch",
+    "command": "python -m scripts.qa test-integration tests/test_switch_api.py::test_ui_switch",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-e2e",
+        "file": "docs/implementation/browser/results.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "UI-002",
+    "criterion": "Abbrechen speichert nichts. Erfolgreiches Speichern erhält Suche, Seite und Sortierung.",
+    "paths": [
+      "app/web/routers/pages.py:view",
+      "app/templates/base.html",
+      "app/static/js/desk.js",
+      "tests/browser.py",
+      "app/core/config.py"
+    ],
+    "test": "tests/test_more.py::test_lifecycle",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_lifecycle",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-e2e",
+        "file": "docs/implementation/browser/results.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Dialoge vorhanden. Tastaturnachweis und Feldvalidierung für alle Kopier- und Archivaktionen fehlen."
+  },
+  {
+    "id": "UI-003",
+    "criterion": "Der Aufruf von Seite drei lädt nur die angeforderte Menge. Zurücknavigation stellt den vorherigen Filter wieder her.",
+    "paths": [
+      "app/web/routers/pages.py:view",
+      "app/templates/base.html",
+      "app/static/js/desk.js",
+      "tests/browser.py",
+      "app/core/config.py"
+    ],
+    "test": "tests/test_switch_api.py::test_pages",
+    "command": "python -m scripts.qa test-integration tests/test_switch_api.py::test_pages",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-e2e",
+        "file": "docs/implementation/browser/results.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "UI-004",
+    "criterion": "Nach Streamverlust erscheint eine Warnung. Nach Wiederverbindung stimmen die Daten mit einem neuen Snapshot überein.",
+    "paths": [
+      "app/web/routers/pages.py:view",
+      "app/templates/base.html",
+      "app/static/js/desk.js",
+      "tests/browser.py",
+      "app/core/config.py"
+    ],
+    "test": "tests/test_switch_api.py::test_ui_switch",
+    "command": "python -m scripts.qa test-integration tests/test_switch_api.py::test_ui_switch",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-e2e",
+        "file": "docs/implementation/browser/results.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "UI-005",
+    "criterion": "Ein fehlender Kurs zeigt keinen fiktiven Totalverlust. Die Ursache ist erreichbar.",
+    "paths": [
+      "app/web/routers/pages.py:view",
+      "app/templates/base.html",
+      "app/static/js/desk.js",
+      "tests/browser.py",
+      "app/core/config.py"
+    ],
+    "test": "tests/test_hardening.py::test_missing_valuation",
+    "command": "python -m scripts.qa test-integration tests/test_hardening.py::test_missing_valuation",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-e2e",
+        "file": "docs/implementation/browser/results.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "UI-006",
+    "criterion": "Eine doppelte Betätigung erzeugt höchstens einen Befehl. Eine Pause ist auch bei Ausfall des KI-Dienstes bedienbar.",
+    "paths": [
+      "app/web/routers/pages.py:view",
+      "app/templates/base.html",
+      "app/static/js/desk.js",
+      "tests/browser.py",
+      "app/core/config.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at12",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at12",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-e2e",
+        "file": "docs/implementation/browser/results.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Not-Aus und Bestätigungen vorhanden. Höchstbetrag und Restbestand noch nicht in jedem Dialog."
+  },
+  {
+    "id": "UI-007",
+    "criterion": "Kernaktionen sind bei 360 und 1440 Pixeln erreichbar. Breite Tabellen scrollen innerhalb ihres Bereichs.",
+    "paths": [
+      "app/web/routers/pages.py:view",
+      "app/templates/base.html",
+      "app/static/js/desk.js",
+      "tests/browser.py",
+      "app/core/config.py"
+    ],
+    "test": "tests/test_switch_api.py::test_pages",
+    "command": "python -m scripts.qa test-integration tests/test_switch_api.py::test_pages",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-e2e",
+        "file": "docs/implementation/browser/results.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "API-001",
+    "criterion": "Die CI validiert Beispielnachrichten und erkennt nicht kompatible Änderungen vor Auslieferung.",
+    "paths": [
+      "app/web/routers/api.py:write",
+      "app/web/routers/api.py:query",
+      "scripts/contracts.py"
+    ],
+    "test": "tests/test_api.py::test_api_contract",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_api_contract",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Schemavergleich vorhanden. Fachliche Kompatibilität aller Ereignisse und Beispiele nicht abgenommen."
+  },
+  {
+    "id": "API-002",
+    "criterion": "Derselbe Schlüssel mit gleicher Nutzlast liefert die vorhandene Referenz. Eine andere Nutzlast ergibt 409.",
+    "paths": [
+      "app/web/routers/api.py:write",
+      "app/web/routers/api.py:query",
+      "scripts/contracts.py"
+    ],
+    "test": "tests/test_api.py::test_api_contract",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_api_contract",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "API-003",
+    "criterion": "Ein veralteter PATCH liefert einen Konflikt mit aktueller Version, ohne aktive Einstellungen zu überschreiben.",
+    "paths": [
+      "app/web/routers/api.py:write",
+      "app/web/routers/api.py:query",
+      "scripts/contracts.py"
+    ],
+    "test": "tests/test_api.py::test_api_contract",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_api_contract",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "API-004",
+    "criterion": "Ein angenommener Storno erscheint vor Börsenbestätigung als ausstehend.",
+    "paths": [
+      "app/web/routers/api.py:write",
+      "app/web/routers/api.py:query",
+      "scripts/contracts.py"
+    ],
+    "test": "tests/test_api.py::test_repeated_job",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_repeated_job",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "API-005",
+    "criterion": "Tests unterscheiden 401, 403, 409, 422, 429 und 503. Interne Stacktraces und Secrets fehlen.",
+    "paths": [
+      "app/web/routers/api.py:write",
+      "app/web/routers/api.py:query",
+      "scripts/contracts.py"
+    ],
+    "test": "tests/test_switch_api.py::test_api_failures",
+    "command": "python -m scripts.qa test-integration tests/test_switch_api.py::test_api_failures",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "API-006",
+    "criterion": "Ein API-Test mit frei gesetzter Börsenorder findet keinen dafür autorisierten direkten Versandpfad.",
+    "paths": [
+      "app/web/routers/api.py:write",
+      "app/web/routers/api.py:query",
+      "scripts/contracts.py"
+    ],
+    "test": "tests/test_api.py::test_api_contract",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_api_contract",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SEC-001",
+    "criterion": "Ein frisches System fordert die Einrichtung des Eigentümers an. Privilegierte Aktionen sind ohne abgeschlossene MFA-Einrichtung gesperrt.",
+    "paths": [
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py"
+    ],
+    "test": "tests/test_api.py::test_mfa",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_mfa",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SEC-002",
+    "criterion": "Ein fremder Schreibrequest ohne gültigen CSRF-Nachweis wird abgewiesen. Abmeldung entwertet das alte Sitzungstoken.",
+    "paths": [
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py"
+    ],
+    "test": "tests/test_api.py::test_api_contract",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_api_contract",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SEC-003",
+    "criterion": "Ein älterer Nachweis führt vor der Aktion zu erneuter Authentifizierung.",
+    "paths": [
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py"
+    ],
+    "test": "tests/test_api.py::test_mfa",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_mfa",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SEC-004",
+    "criterion": "Eine dokumentierte Berechtigungsprüfung und IP-Beschränkung liegen vor Aktivierung vor. Ungeprüfte Zugänge bleiben deaktiviert.",
+    "paths": [
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py"
+    ],
+    "test": "tests/test_modes.py::test_pilot_limits",
+    "command": "python -m scripts.qa test-integration tests/test_modes.py::test_pilot_limits",
+    "status": "IMPLEMENTIERT",
+    "result": "BLOCKIERT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Berechtigungsprüfung implementiert. Keine externe Rechte- und IP-Bestätigung."
+  },
+  {
+    "id": "SEC-005",
+    "criterion": "Ein ungültiger neuer Schlüssel führt zu einer Sperre. Ein Testcontainer kann den produktiven Schlüssel nicht lesen.",
+    "paths": [
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py"
+    ],
+    "test": "tests/test_more.py::test_live_guard",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_live_guard",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Schlüsseltrennung zwischen Testprojekten vorhanden. Vollständige Rotation und getrennte Lesekennung nicht abgenommen."
+  },
+  {
+    "id": "SEC-006",
+    "criterion": "Kernseiten funktionieren ohne CDN. Datenbank-, Modell- und interne Worker-Ports sind nicht öffentlich erreichbar.",
+    "paths": [
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py",
+      "tests/browser.py",
+      "app/core/config.py"
+    ],
+    "test": "tests/test_api.py::test_proxy_login",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_proxy_login",
+    "status": "TEILWEISE",
+    "result": "BLOCKIERT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-e2e",
+        "file": "docs/implementation/browser/results.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Lokale Assets, CSP und Loopback geprüft. TLS und privater Zugang am zentralen Betreiberproxy sind noch zu prüfen."
+  },
+  {
+    "id": "SEC-007",
+    "criterion": "Ein externer Feed kann weder Skripte ausführen noch über Redirect auf interne Dienste zugreifen. Das lokale Ollama-Ziel ist separat freigegeben.",
+    "paths": [
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py"
+    ],
+    "test": "tests/test_contracts.py::test_feeds",
+    "command": "python -m scripts.qa test-integration tests/test_contracts.py::test_feeds",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SEC-008",
+    "criterion": "Anwendungsrollen können alte Einträge weder löschen noch überschreiben. Unabhängige Kopie und Integritätsprüfung sind nachgewiesen.",
+    "paths": [
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py"
+    ],
+    "test": "tests/test_more.py::test_audit",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_audit",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "DB-Rollen und Prüfkette geprüft. Unabhängige unveränderliche Kopie fehlt."
+  },
+  {
+    "id": "SEC-009",
+    "criterion": "Markierte Testgeheimnisse sind nach Fehlerfällen in keinem dieser Ausgabekanäle enthalten.",
+    "paths": [
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py"
+    ],
+    "test": "tests/test_api.py::test_redaction",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_redaction",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "SEC-010",
+    "criterion": "Ein Wiederherstellungstest entwertet verbrauchte Recovery-Codes und hebt keine Handelssperre auf.",
+    "paths": [
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py"
+    ],
+    "test": "tests/test_api.py::test_mfa",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_mfa",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "OPS-001",
+    "criterion": "Ein Neuaufbau auf leerer Ubuntu-VM startet die dokumentierte PAPER-Demo ohne private API-Schlüssel.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at01",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at01",
+    "status": "IMPLEMENTIERT",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Lokaler Compose-Start geprüft. Keine frische Ubuntu-VM."
+  },
+  {
+    "id": "OPS-002",
+    "criterion": "Bei fehlgeschlagener Migration startet kein Sender gegen ein inkompatibles Schema.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_api.py::test_roles",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_roles",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "OPS-003",
+    "criterion": "Isolierter Restore rekonstruiert Journal, offene Verpflichtungen und Sperren. Netzwerkzugriff zur Livebörse ist im Test deaktiviert.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at14",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at14",
+    "status": "TEILWEISE",
+    "result": "BLOCKIERT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-restore",
+        "file": "docs/implementation/restore.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Lokale verschlüsselte Sicherung geprüft. Kein unabhängiges Sicherungsziel ausserhalb der VM."
+  },
+  {
+    "id": "OPS-004",
+    "criterion": "Der Restore eines Stands vor einer realen Ausführung sendet die alte Absicht nicht erneut.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at14",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at14",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-restore",
+        "file": "docs/implementation/restore.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "OPS-005",
+    "criterion": "Für jede kritische Messgrösse sind Einheit, Schwellwert, letzte Messung und zuständige Komponente erkennbar.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_more.py::test_sync_gate",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_sync_gate",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Messwerte vorhanden. Vollständige Schwellen für API, Schutzdeckung, Speicher und Backups fehlen."
+  },
+  {
+    "id": "OPS-006",
+    "criterion": "Gleichartige Ereignisse werden gebündelt. Eine Quittierung stoppt die Eskalation nach Regel und ändert keine Handelssperre.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_more.py::test_alerts",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_alerts",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "OPS-007",
+    "criterion": "Ein vollständiger VM-Stopp erzeugt auch bei ausgefallenem internem Watchdog einen externen Alarm.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at15",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at15",
+    "status": "TEILWEISE",
+    "result": "BLOCKIERT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Heartbeat-Programm vorhanden. Unabhängiger Empfänger und VM-Stopp fehlen."
+  },
+  {
+    "id": "OPS-008",
+    "criterion": "Abgelaufene Rohtexte werden entfernt. Finanzbuchungen, offene Prüfbelege und referenzierte Nachweise werden gemäss festgelegtem Schutzprofil behandelt.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_laboratory.py::test_retention",
+    "command": "python -m scripts.qa test-integration tests/test_laboratory.py::test_retention",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Rohtexte mit Vorschau und Belegschutz. Regeln für weitere Kategorien fehlen."
+  },
+  {
+    "id": "OPS-009",
+    "criterion": "Bei ausgelastetem Labor bleiben Abgleich, Risiko und Schutzüberwachung innerhalb der Zielwerte.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_laboratory.py::test_experiment",
+    "command": "python -m scripts.qa test-integration tests/test_laboratory.py::test_experiment",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Getrennte Limits und Queues. Kein Lastnachweis bei gleichzeitig gesättigtem Labor."
+  },
+  {
+    "id": "OPS-010",
+    "criterion": "Eine zweite Testinstallation lässt sich anhand der Anleitung wiederherstellen und in PAPER betreiben.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at15",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at15",
+    "status": "IMPLEMENTIERT",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Anleitung und isolierter Restore vorhanden. Kein vollständiges Wiederanlaufen auf einem zweiten Host."
+  },
+  {
+    "id": "NFR-001",
+    "criterion": "Mindestens 1’000 gemischte Lesezugriffe je geprüfter Endpunktklasse mit dokumentierten Perzentilen durchführen.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "scripts/measure.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at01",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at01",
+    "status": "IMPLEMENTIERT",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa benchmark",
+        "file": "docs/implementation/benchmark4.jsonl"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Verkürzte Messung. Referenz-VM, zehn Minuten Aufwärmen und volle Stunde fehlen."
+  },
+  {
+    "id": "NFR-002",
+    "criterion": "Mindestens 1’000 simulierte Signale inklusive gleichzeitig schliessender Märkte messen.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "scripts/measure.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at05",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at05",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa benchmark",
+        "file": "docs/implementation/benchmark4.jsonl"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Abweichende Vorprüfungen. Referenzlauf und vollständige Prozesskette fehlen."
+  },
+  {
+    "id": "NFR-003",
+    "criterion": "Eine Lastprüfung bestätigt die Sperre erst nach Wirksamkeit. Nicht erreichbare Komponenten werden als ungeklärt ausgewiesen.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "scripts/measure.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at12",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at12",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa benchmark",
+        "file": "docs/implementation/benchmark4.jsonl"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Lokale Kontosperre gemessen. Verteilte Prüfung aller Sender unter Referenzlast fehlt."
+  },
+  {
+    "id": "NFR-004",
+    "criterion": "Eine unterbrochene Abfrage führt innerhalb der festgelegten Frist zu einer sichtbaren Sperre.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "scripts/measure.py"
+    ],
+    "test": "tests/test_more.py::test_sync_gate",
+    "command": "python -m scripts.qa test-integration tests/test_more.py::test_sync_gate",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "NFR-005",
+    "criterion": "Zeitmessung endet beim bestätigten Versandversuch. Kanalfehler erscheinen im alternativen Überwachungsweg.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "scripts/measure.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at15",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at15",
+    "status": "TEILWEISE",
+    "result": "BLOCKIERT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Nur lokaler Telegram-Vertrag. Externe Ausfallerkennung und alternativer Kanal offen."
+  },
+  {
+    "id": "NFR-006",
+    "criterion": "Ein protokollierter Restore misst beide Werte. Der Livehandel bleibt bis zur Klärung sämtlicher Differenzen gesperrt.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "scripts/measure.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at14",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at14",
+    "status": "TEILWEISE",
+    "result": "NICHT_GEPRUEFT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-restore",
+        "file": "docs/implementation/restore.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Lokaler Restore gemessen. Dauerhafter Nachweis des Sicherungsintervalls fehlt."
+  },
+  {
+    "id": "NFR-007",
+    "criterion": "Keine doppelten Buchungen, unbemerkten Lücken, verlorenen Sperren oder unkontrolliert wachsenden Warteschlangen.",
+    "paths": [
+      "app/workers/runner.py:run",
+      "scripts/measure.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at05",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at05",
+    "status": "TEILWEISE",
+    "result": "BLOCKIERT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Kein 72-Stunden-Lauf auf der Referenzumgebung."
+  },
+  {
+    "id": "AT-01",
+    "criterion": "Nur virtuelle Buchungen, keine privaten Liveanfragen",
+    "paths": [
+      "app/modules/operations/release.py:switch",
+      "app/modules/operations/pilot.py:stage",
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at01",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at01",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-02",
+    "criterion": "Endwert 15’000, Limit 8’000, Handelsergebnis null, Sperre aktiv",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate",
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_core.py::test_at02",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_at02",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-03",
+    "criterion": "Interner Übertrag 250, externe Verpflichtung höchstens 200, keine Doppelgebühren",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate",
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_acceptance.py::test_at03",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at03",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-04",
+    "criterion": "Gesamtreservierung höchstens 100, beide Entscheidungen nachvollziehbar",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics",
+      "app/core/db.py:claim",
+      "app/web/actions.py:permission"
+    ],
+    "test": "tests/test_core.py::test_at04",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_at04",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-05",
+    "criterion": "Eine gültige Entscheidung je Instanz und höchstens eine zugehörige Nettoorder",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market",
+      "app/core/domain.py:target",
+      "app/modules/trading/planner.py:cycle",
+      "app/web/actions.py:action",
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_acceptance.py::test_at05",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at05",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-06",
+    "criterion": "UNKNOWN hält Budget, Abgleich findet Originalauftrag, kein erneuter Versand",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order",
+      "app/integrations/broker.py:reconcile",
+      "app/modules/operations/release.py:new_run",
+      "app/modules/trading/dispute.py:apply_cash_review"
+    ],
+    "test": "tests/test_acceptance.py::test_at06",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at06",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-07",
+    "criterion": "Bestand 6, Rest 4 storniert, jede Gebühr einmal, Reservierung null",
+    "paths": [
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_core.py::test_at07",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_at07",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-08",
+    "criterion": "Neue Einstiege gesperrt, fehlende Daten ergänzt, keine rückwirkende Liveorder",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market"
+    ],
+    "test": "tests/test_acceptance.py::test_at08",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at08",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-09",
+    "criterion": "Ein Ursprung, keine unerlaubten Aufrufe, kein Einfluss auf RULES",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/modules/research/quality.py:evaluate",
+      "app/modules/research/quality.py:report",
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle",
+      "app/modules/research/lab.py:freeze",
+      "app/modules/research/lab.py:run_backtest",
+      "app/modules/research/research.py:replay",
+      "app/modules/research/review.py:propose",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_acceptance.py::test_at09",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at09",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-10",
+    "criterion": "Keine Cloudübertragung, Aufträge bleiben erhalten, regelbasierter Bericht funktioniert",
+    "paths": [
+      "app/modules/research/research.py:model",
+      "app/workers/tasks.py:handle",
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_acceptance.py::test_at10",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at10",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-11",
+    "criterion": "Alte Freigabe ungültig, keine Umgehung des Limits",
+    "paths": [
+      "app/modules/research/lab.py:freeze",
+      "app/modules/research/lab.py:run_backtest",
+      "app/modules/research/research.py:replay",
+      "app/modules/research/review.py:propose",
+      "app/web/actions.py:action",
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_acceptance.py::test_at11",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at11",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-12",
+    "criterion": "Schutzauftrag erhalten, Sperre bleibt, kein pauschaler Verkauf",
+    "paths": [
+      "app/modules/trading/book.py:pause",
+      "app/web/actions.py:action",
+      "app/modules/trading/protection.py:monitor",
+      "app/modules/trading/reduction.py:reduce_positions"
+    ],
+    "test": "tests/test_acceptance.py::test_at12",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at12",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-13",
+    "criterion": "Zahlungsstrom korrigiert, Verlust ausgewiesen, harte Sperre bleibt bis Freigabe",
+    "paths": [
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics",
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf",
+      "app/modules/trading/book.py:pause",
+      "app/web/actions.py:action",
+      "app/modules/trading/protection.py:monitor",
+      "app/modules/trading/reduction.py:reduce_positions"
+    ],
+    "test": "tests/test_acceptance.py::test_at13",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at13",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-14",
+    "criterion": "Fehlender Fill einmal ergänzt, kein zweiter Kauf, Freigabe erst nach Abgleich",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "app/integrations/broker.py:reconcile",
+      "app/modules/operations/release.py:new_run",
+      "app/modules/trading/dispute.py:apply_cash_review",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at14",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at14",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [
+      {
+        "command": "python -m scripts.qa test-restore",
+        "file": "docs/implementation/restore.json"
+      }
+    ],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-15",
+    "criterion": "Zeiten für Alarm und Restore dokumentiert, kein aktiver Live-Sender im Restore-Test",
+    "paths": [
+      "app/workers/runner.py:run",
+      "app/modules/operations/operations.py:metrics",
+      "app/modules/portfolio/analytics.py:cleanup",
+      "app/workers/runner.py:run",
+      "docker-compose.yml",
+      "scripts/archive.py",
+      "scripts/heartbeat.py",
+      "scripts/measure.py"
+    ],
+    "test": "tests/test_acceptance.py::test_at15",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at15",
+    "status": "TEILWEISE",
+    "result": "BLOCKIERT",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": "Alarmfrist lokal getestet. Kein vollständiger VM-Stopp mit unabhängigem Empfänger."
+  },
+  {
+    "id": "AT-16",
+    "criterion": "Älterer Lauf bleibt reproduzierbar, Korrektur wirkt erst ab Verfügbarkeit",
+    "paths": [
+      "app/modules/research/research.py:article",
+      "app/workers/tasks.py:handle",
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history"
+    ],
+    "test": "tests/test_acceptance.py::test_at16",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at16",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-17",
+    "criterion": "Aktivierung blockiert, fehlende Mindestnachweise werden genannt",
+    "paths": [
+      "app/modules/operations/pilot.py:approve",
+      "app/modules/operations/release.py:checks"
+    ],
+    "test": "tests/test_acceptance.py::test_at17",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at17",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-18",
+    "criterion": "Alle Mengen je Asset stimmen, interner Umsatz und Gebühren werden nicht doppelt gezählt",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate",
+      "app/modules/trading/book.py:book",
+      "app/modules/portfolio/report.py:accounting",
+      "app/modules/portfolio/report.py:close_day",
+      "app/modules/portfolio/analytics.py:chf"
+    ],
+    "test": "tests/test_acceptance.py::test_at18",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at18",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-19",
+    "criterion": "Beide Aktionen abgelehnt und im Audit sichtbar",
+    "paths": [
+      "app/core/db.py:claim",
+      "app/web/actions.py:permission",
+      "app/auth/service.py:auth",
+      "app/main.py:headers",
+      "scripts/audit.py"
+    ],
+    "test": "tests/test_api.py::test_at19",
+    "command": "python -m scripts.qa test-integration tests/test_api.py::test_at19",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-20",
+    "criterion": "Neue Testnet-Sitzung, unverändertes Paper-Journal und keine Livebuchung",
+    "paths": [
+      "app/modules/operations/release.py:switch",
+      "app/modules/operations/pilot.py:stage",
+      "app/integrations/broker.py:reconcile",
+      "app/modules/operations/release.py:new_run",
+      "app/modules/trading/dispute.py:apply_cash_review"
+    ],
+    "test": "tests/test_acceptance.py::test_at20",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at20",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-21",
+    "criterion": "Auftrag verfällt ohne Aufrundung, Ursache in Orderansicht sichtbar",
+    "paths": [
+      "app/integrations/market.py:public",
+      "app/modules/trading/book.py:market",
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_core.py::test_at21",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_at21",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-22",
+    "criterion": "Genau ein aktiver Sender, ungeklärte Aufträge werden vor Übernahme geprüft",
+    "paths": [
+      "app/core/db.py:claim",
+      "app/web/actions.py:permission",
+      "app/integrations/broker.py:execute",
+      "app/modules/trading/book.py:update_order"
+    ],
+    "test": "tests/test_acceptance.py::test_at22",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at22",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-23",
+    "criterion": "Gleiche Zahlungsströme, Kosten und Unterschiede nachvollziehbar, kein automatischer Produktivwechsel",
+    "paths": [
+      "app/modules/research/research.py:replay",
+      "app/integrations/broker.py:virtual",
+      "app/modules/portfolio/analytics.py:shadow",
+      "app/modules/research/lab.py:split_history",
+      "app/modules/research/lab.py:freeze",
+      "app/modules/research/lab.py:run_backtest",
+      "app/modules/research/research.py:replay",
+      "app/modules/research/review.py:propose",
+      "app/web/actions.py:action"
+    ],
+    "test": "tests/test_acceptance.py::test_at23",
+    "command": "python -m scripts.qa test-integration tests/test_acceptance.py::test_at23",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  },
+  {
+    "id": "AT-24",
+    "criterion": "3’950 neue Verpflichtungen verfügbar, keine doppelte Sperre der 700",
+    "paths": [
+      "app/modules/trading/book.py:snapshot",
+      "app/modules/trading/planner.py:net",
+      "app/core/domain.py:allocate",
+      "app/modules/trading/book.py:order_plan",
+      "app/modules/trading/book.py:prepare",
+      "app/modules/trading/book.py:group_metrics"
+    ],
+    "test": "tests/test_core.py::test_at24",
+    "command": "python -m scripts.qa test-integration tests/test_core.py::test_at24",
+    "status": "IMPLEMENTIERT",
+    "result": "BESTANDEN",
+    "evidence": "docs/implementation/junit.xml",
+    "additional": [],
+    "environment": "Docker Desktop · PostgreSQL 16.16 · TimescaleDB 2.32.3 · isoliert",
+    "pending": ""
+  }
+]

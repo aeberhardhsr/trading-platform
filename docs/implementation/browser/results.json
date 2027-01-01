@@ -1,0 +1,31 @@
+{
+  "widths": [
+    360,
+    1440
+  ],
+  "pages": [
+    "/dashboard",
+    "/portfolio",
+    "/bots",
+    "/master",
+    "/risk-groups",
+    "/strategies",
+    "/sources",
+    "/news",
+    "/intelligence",
+    "/research",
+    "/backtesting",
+    "/paper-trading",
+    "/approvals",
+    "/orders",
+    "/ledger",
+    "/reconciliation",
+    "/performance",
+    "/models",
+    "/alerts",
+    "/audit",
+    "/operations",
+    "/settings"
+  ],
+  "errors": []
+}

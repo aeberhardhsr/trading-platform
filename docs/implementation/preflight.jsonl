@@ -1,0 +1,16 @@
+{"start": "2027-01-01T10:22:39.517764+00:00", "seconds": 20, "warmup": 0, "ledger": 10000, "markets": 20, "frames": 2, "bots": 50, "sources": 25, "sessions": 5, "external_ms": null}
+{"round": 1, "elapsed": 1.8899129419996825, "counts": {"dashboard": 25, "ledger": 25, "signal": 40, "pause": 1}}
+{"round": 2, "elapsed": 2.8834625399995275, "counts": {"dashboard": 40, "ledger": 38, "signal": 40, "pause": 2}}
+{"round": 3, "elapsed": 4.647301483999399, "counts": {"dashboard": 65, "ledger": 65, "signal": 80, "pause": 3}}
+{"round": 4, "elapsed": 5.4982856970000284, "counts": {"dashboard": 78, "ledger": 78, "signal": 80, "pause": 4}}
+{"round": 5, "elapsed": 7.513631385999361, "counts": {"dashboard": 108, "ledger": 108, "signal": 120, "pause": 5}}
+{"round": 6, "elapsed": 8.369173272999433, "counts": {"dashboard": 120, "ledger": 120, "signal": 120, "pause": 6}}
+{"round": 7, "elapsed": 10.254260746999535, "counts": {"dashboard": 147, "ledger": 147, "signal": 160, "pause": 7}}
+{"round": 8, "elapsed": 11.158332981000058, "counts": {"dashboard": 161, "ledger": 161, "signal": 160, "pause": 8}}
+{"round": 9, "elapsed": 13.094850691999454, "counts": {"dashboard": 191, "ledger": 191, "signal": 200, "pause": 9}}
+{"round": 10, "elapsed": 14.044582308999452, "counts": {"dashboard": 204, "ledger": 204, "signal": 200, "pause": 10}}
+{"round": 11, "elapsed": 15.972725705999437, "counts": {"dashboard": 234, "ledger": 233, "signal": 240, "pause": 11}}
+{"round": 12, "elapsed": 16.881519857999592, "counts": {"dashboard": 248, "ledger": 246, "signal": 240, "pause": 12}}
+{"round": 13, "elapsed": 18.877000619999308, "counts": {"dashboard": 276, "ledger": 276, "signal": 280, "pause": 13}}
+{"round": 14, "elapsed": 19.837838895999994, "counts": {"dashboard": 291, "ledger": 291, "signal": 280, "pause": 14}}
+{"dashboard": {"count": 293, "p95_ms": 59.509095000066736, "max_ms": 101.04978599974856}, "ledger": {"count": 293, "p95_ms": 46.72146899974905, "max_ms": 65.92728000032366}, "signal": {"count": 280, "p95_ms": 1215.7175259999349, "max_ms": 1561.5452109996113}, "pause": {"count": 14, "p95_ms": 9.039474000019254, "max_ms": 12.848581999605813}}
