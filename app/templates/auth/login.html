@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Alpina · Zugang</title>
+        <link rel="stylesheet" href="/static/css/site.css">
+        <script defer src="/static/js/desk.js"></script>
+    </head>
+    <body class="login">
+        <main>
+            <div class="brand">
+                <i>Λ</i> Alpina
+            </div>
+            <small>PRIVATER HANDELSPLATZ</small>
+            <h1>{{ 'Eigentümer einrichten' if first else 'Anmelden' }}</h1>
+            {% if first and not allowed %}
+                <p>Die erste Einrichtung ist nur direkt über localhost möglich. Den Dienst dazu an 127.0.0.1 binden und ohne Proxy öffnen.</p>
+            {% else %}
+                <form method="post"
+                      id="login"
+                      data-op="{{ 'setup' if first else 'login' }}">
+                    <label>
+                        Benutzername<input name="name" maxlength="60" autocomplete="username" required>
+                    </label>
+                    <label>
+                        Passwort
+                        {% if first %} (mindestens 14 Zeichen)
+                        {% endif %}
+                        <input name="password"
+                               type="password"
+                               minlength="14"
+                               autocomplete="{{'new-password' if first else 'current-password'}}"
+                               required>
+                    </label>
+                    {% if first %}
+                        {% include "auth/partials/enrollment.html" %}
+                    {% endif %}
+                    <label>
+                        Authenticator-Code<input name="otp"
+                                                 inputmode="numeric"
+                                                 autocomplete="one-time-code"
+                                                 pattern="[0-9]{6}"
+                                                 required>
+                    </label>
+                    <button class="primary">{{ 'Konto einrichten' if first else 'Anmelden' }}</button>
+                </form>
+                <p id="message" role="alert" hidden></p>
+                <a id="continue" hidden href="/dashboard">Weiter zum Cockpit →</a>
+            {% endif %}
+        </main>
+    </body>
+</html>
