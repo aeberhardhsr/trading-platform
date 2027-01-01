@@ -12,10 +12,6 @@
         {% include "settings/partials/connections.html" %}
     {% elif tab=="models" %}
         {% with page="models" %}
-            <div class="row">
-                <h2>Modellprofile</h2>
-                {{ open('+ Modell erstellen', 'create', 'primary') }}
-            </div>
             {% include "partials/create_modal.html" %}
             {% include "partials/table.html" %}
             {% include "settings/partials/cloud_grants.html" %}

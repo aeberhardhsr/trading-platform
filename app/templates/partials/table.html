@@ -1,19 +1,22 @@
 <section data-grid="remote"
          data-context="{{ a.id }}-{{ ctl.generation }}-{{ u.name }}-{{ u.role }}">
     <div class="row">
-        <h2>{{'Aktivität' if page=='dashboard' else ('Benutzer' if u.role=='owner' else 'Mein Konto') if page=='settings' else 'Einträge'}}</h2>
-        {% if page=="settings" and u.role=="owner" %}{{ open('Benutzer hinzufügen', 'account', 'primary') }}{% endif %}
+        <h2>{{ 'Aktivität' if page=='dashboard' else 'Modellprofile' if page=='models' else ('Benutzer' if u.role=='owner' else 'Mein Konto') if page=='settings' else 'Einträge' }}</h2>
+        {% if u.role=="owner" %}
+            {% if page=="settings" %}{{ open('Benutzer hinzufügen', 'account', 'primary') }}{% endif %}
+            {% if page=="models" %}{{ open('+ Modell erstellen', 'create', 'primary') }}{% endif %}
+        {% endif %}
     </div>
     {% if not item %}
         {% include "partials/list_controls.html" %}
     {% endif %}
     <div class="scroll">
-        <table {% if page=="settings" %}class="user-table"{% endif %}>
+        <table {% if page in ("settings","models") %}class="user-table"{% endif %}>
             <thead>
                 <tr>
-                    <th>{{ 'Benutzername' if page=='settings' else 'Eintrag' }}</th>
-                    <th>{{ 'Rolle / Status' if page=='settings' else 'Status / Typ' }}</th>
-                    <th>{{ 'MFA' if page=='settings' else 'Zeit · UTC' }}</th>
+                    <th>{{ 'Benutzername' if page=='settings' else 'Modellprofil' if page=='models' else 'Eintrag' }}</th>
+                    <th>{{ 'Rolle / Status' if page=='settings' else 'Anbieter / Status' if page=='models' else 'Status / Typ' }}</th>
+                    <th>{{ 'MFA' if page=='settings' else 'Aufgabe' if page=='models' else 'Zeit · UTC' }}</th>
                     <th>Aktionen</th>
                 </tr>
             </thead>
@@ -35,11 +38,13 @@
                         <td>
                             {% if page=="settings" %}
                                 {{ {'owner':'Eigentümer','reader':'Leser','operator':'Bediener'}[r.role] }}<span class="user-state">{{ r.state }}</span>
+                            {% elif page=="models" %}
+                                {{ body.provider }}<span class="user-state">{{ r.state }}</span>
                             {% else %}
                                 {{ r.get('state',r.get('status',r.get('kind',id if page=='operations' else '–'))) }}
                             {% endif %}
                         </td>
-                        <td>{% if page=="settings" %}Authenticator{% else %}{{ r.created.strftime("%d.%m.%Y %H:%M:%S") if r.created else '–' }}{% endif %}</td>
+                        <td>{% if page=="settings" %}Authenticator{% elif page=="models" %}{{ body.task }}{% else %}{{ r.created.strftime("%d.%m.%Y %H:%M:%S") if r.created else '–' }}{% endif %}</td>
                         <td>
                             <div class="actions">
                                 {% if page=="orders" %}
