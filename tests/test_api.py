@@ -1,5 +1,4 @@
 import secrets
-import time
 
 import pyotp
 import pytest
@@ -27,11 +26,6 @@ def api(db, monkeypatch):
         }
     )
     challenge = client.post("/api/v1/auth/factor", json={"name": "Owner"}).json()
-    # Allow the initial password hash and login to complete in the same TOTP interval.
-    interval = pyotp.TOTP(challenge["key"]).interval
-    remaining = interval - time.time() % interval
-    if remaining < 1:
-        time.sleep(remaining + 0.05)
     data = dict(
         name="Owner",
         password=secrets.token_hex(16),
@@ -42,6 +36,8 @@ def api(db, monkeypatch):
     assert res.status_code == 200
     client.headers["X-CSRF"] = res.json()["csrf"]
     client.recovery = res.json()["recovery"]
+    client.password = data["password"]
+    client.seed = challenge["key"]
     return client
 
 
@@ -414,3 +410,87 @@ def test_model_settings_redirect(api):
     assert res.status_code == 308 and res.headers["location"].startswith("/settings?tab=models")
     assert "page=2" in res.headers["location"]
     assert 'href="/models"' not in api.get("/settings").text
+
+
+def test_stream_ends_after_logout(api, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.web.routers import api as routes
+
+    def expire(_):
+        with engine().begin() as c:
+            sql(c, "delete from sessions")
+
+    monkeypatch.setattr(routes, "time", SimpleNamespace(sleep=expire))
+    response = api.get("/api/v1/stream")
+    assert response.status_code == 200 and response.text.startswith("data: ")
+    assert response.text.endswith("event: session-ended\ndata: {}\n\n")
+    assert api.get("/api/v1/stream").status_code == 401
+
+
+def test_step_up(api):
+    with engine().begin() as c:
+        sql(c, "update users set last_step=0")
+        expires = sql(c, "update sessions set mfa_at=now()-interval '10 minutes' returning expires").scalar()
+    assert api.post("/api/v1/auth/user-factor", json={"name": "New"}).json()["code"] == "MFA_REQUIRED"
+    assert api.post("/api/v1/models", json={}).status_code == 422
+    assert api.post("/api/v1/auth/reauth", json=dict(otp="bad")).status_code == 401
+    original = api.cookies["session"]
+    code = pyotp.TOTP(api.seed).now()
+    res = api.post("/api/v1/auth/reauth", json=dict(otp=code))
+    assert res.status_code == 200 and api.cookies["session"] != original
+    api.headers["X-CSRF"] = res.json()["csrf"]
+    assert api.post("/api/v1/auth/user-factor", json={"name": "New"}).status_code == 200
+    assert api.post("/api/v1/auth/reauth", json=dict(otp=code)).status_code == 401
+    with engine().begin() as c:
+        assert sql(c, "select expires from sessions").scalar_one() == expires
+        sql(c, "update users set role='reader'")
+        sql(c, "update sessions set mfa_at=now()-interval '6 minutes'")
+    assert api.post("/api/v1/auth/user-factor", json={"name": "New"}).json()["code"] == "DESK_403"
+
+
+def test_change_authenticator(api):
+    from app.auth.service import crypt
+    from app.core.db import digest
+
+    with engine().begin() as c:
+        sql(c, "update users set last_step=0")
+        sql(c, "insert into sessions(token,name,csrf) values('other','Owner','other')")
+    start = "/api/v1/auth/device-factor"
+    finish = "/api/v1/auth/change-device"
+    proof = dict(password=api.password, otp=pyotp.TOTP(api.seed).now(), name="Other")
+    assert api.post(start, json=dict(proof, password="invalid")).status_code == 401
+    assert api.post(start, json=dict(proof, otp="invalid")).status_code == 401
+    challenge = api.post(start, json=proof).json()
+    assert challenge["qr"].startswith("data:image/png")
+    payload = dict(challenge=challenge["challenge"], otp=pyotp.TOTP(challenge["key"]).now())
+    assert api.post(finish, json=dict(payload, otp="invalid")).status_code == 403
+    with engine().begin() as c:
+        assert crypt().decrypt(sql(c, "select mfa from users").scalar().encode()).decode() == api.seed
+    result = api.post(finish, json=payload).json()
+    api.headers["X-CSRF"] = result["csrf"]
+    assert api.post(finish, json=payload).status_code == 403
+    with engine().begin() as c:
+        assert sql(c, "select count(*) from sessions").scalar() == 1
+        assert crypt().decrypt(sql(c, "select mfa from users").scalar().encode()).decode() == challenge["key"]
+        assert (
+            sql(c, "select recovery from users").scalar()
+            == digest(result["recovery"])
+            != digest(api.recovery)
+        )
+        assert sql(c, "select count(*) from events where kind='user.mfa_changed'").scalar() == 1
+    audit = api.get("/api/v1/audit").text
+    assert result["recovery"] not in audit and challenge["key"] not in audit
+
+
+def test_security_own_row(api):
+    with engine().begin() as c:
+        sql(
+            c,
+            "insert into users(name,role,password,mfa,recovery) select 'Hidden','owner',password,mfa,recovery from users",
+        )
+        sql(c, "update users set role='reader' where name='Owner'")
+    page = api.get("/settings?tab=security")
+    assert "Hidden" not in page.text and 'data-open="device"' in page.text
+    assert 'data-open="reauth"' not in page.text and 'data-open="account"' not in page.text
+    assert api.get("/api/v1/users").status_code == 403

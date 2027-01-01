@@ -85,6 +85,11 @@ class Problem(Exception):
         self.status = status
 
 
+class StepUpRequired(Problem):
+    def __init__(self):
+        super().__init__("Für diese Aktion ist eine aktuelle MFA-Bestätigung erforderlich.", 403)
+
+
 def event(c, a, kind, data, ref=None, actor=None):
     ref = ref or uid()
     values = dict(

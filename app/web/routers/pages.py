@@ -142,7 +142,7 @@ def view(request: Request, page: str, item: str = ""):
     with engine(ctl["mode"]).begin() as c:
         a = account(c, False)
         path = mapping.get(list_page, list_page)
-        if path == "users" and (u["role"] != "owner" or tab != "security"):
+        if path == "users" and tab != "security":
             if u["role"] == "owner" and tab in ("mode", "connections"):
                 with engine().begin() as identities:
                     connections = summary(identities)
@@ -150,7 +150,14 @@ def view(request: Request, page: str, item: str = ""):
         else:
             if path == "users":
                 with engine().begin() as identities:
-                    rows = query(identities, a, path, request, listing)
+                    rows = query(
+                        identities,
+                        a,
+                        path,
+                        request,
+                        listing,
+                        own_user=None if u["role"] == "owner" else u["name"],
+                    )
             else:
                 rows = query(c, a, path + ("/" + item if item else ""), request, listing)
         if item:

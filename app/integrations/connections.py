@@ -3,11 +3,11 @@
 import hashlib
 import json
 import re
-from datetime import timedelta
 
 from cryptography.fernet import Fernet
 
-from app.core.db import account, allrows, engine, now, one, require, secret, sql
+from app.auth.service import require_fresh
+from app.core.db import account, allrows, engine, one, require, secret, sql
 from app.modules.trading.book import pending
 
 # ID, service, display label, public form field descriptions
@@ -53,11 +53,8 @@ def read_connection(name, version=None):
 
 
 def save_connection(c, user, data):
-    require(
-        user["role"] == "owner" and now() - user["mfa_at"] <= timedelta(minutes=5),
-        "Eigentümer und aktuelle MFA erforderlich",
-        403,
-    )
+    require(user["role"] == "owner", "Eigentümer erforderlich", 403)
+    require_fresh(user)
     kind = data["provider"]
     require(kind in PROVIDERS, "Unbekannter Dienst")
     worker, _, fields = PROVIDERS[kind]

@@ -7,6 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 
+from app.auth.service import require_fresh
 from app.core.db import allrows, job, now, one, require
 from app.integrations.broker import Binance
 from app.integrations.connections import OLLAMA, PROVIDERS, read_connection, summary
@@ -14,11 +15,8 @@ from app.modules.research.research import safe_url
 
 
 def queue_check(c, central, a, user, data):
-    require(
-        user["role"] == "owner" and now() - user["mfa_at"] <= timedelta(minutes=5),
-        "Eigentümer und aktuelle MFA erforderlich",
-        403,
-    )
+    require(user["role"] == "owner", "Eigentümer erforderlich", 403)
+    require_fresh(user)
     name = data.get("name")
     require(isinstance(name, str) and 0 < len(name) <= 55, "Ungültige Verbindung")
     provider = "feed" if name.startswith("feed-") else name

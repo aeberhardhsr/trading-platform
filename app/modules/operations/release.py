@@ -3,7 +3,7 @@ from functools import cache
 from hashlib import sha256
 from pathlib import Path
 
-from app.core.db import account, dec, enc, engine, event, now, one, put, require, sql, uid
+from app.core.db import StepUpRequired, account, dec, enc, engine, event, now, one, put, require, sql, uid
 from app.core.domain import TEMPLATES, Group
 from app.modules.trading.book import pause, pending, state
 
@@ -168,7 +168,8 @@ def switch(target, generation, actor, fresh, command=None):
         if ctl["mode"] == target:
             return ctl
         if target != "PAPER":
-            require(fresh, "MFA erneuern", 403)
+            if not fresh:
+                raise StepUpRequired()
             with engine(target).begin() as c:
                 a = account(c)
                 errors = checks(a, now())

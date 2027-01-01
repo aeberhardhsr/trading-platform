@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.core.config import APP_DIR, LOCAL_HOSTS, PUBLIC_ORIGIN
-from app.core.db import Problem, uid
+from app.core.db import Problem, StepUpRequired, uid
 from app.web.routers import api, pages
 
 app = FastAPI(title="Alpina · Spot", version="1.0", docs_url=None, redoc_url=None)
@@ -65,7 +65,7 @@ def failure(request, e):
     )
     return JSONResponse(
         dict(
-            code=f"DESK_{code}",
+            code="MFA_REQUIRED" if isinstance(e, StepUpRequired) else f"DESK_{code}",
             message=msg,
             correlation=request.state.trace,
             fields=fields,

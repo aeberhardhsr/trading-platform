@@ -1,7 +1,6 @@
 import hmac
 import json
 import secrets
-import time
 from datetime import timedelta
 
 import pyotp
@@ -11,9 +10,26 @@ from argon2.exceptions import VerificationError
 from cryptography.fernet import Fernet, InvalidToken
 
 from app.core.config import local_setup, secure_cookie
-from app.core.db import Problem, account, digest, engine, event, now, one, require, secret, sql
+from app.core.db import (
+    Problem,
+    StepUpRequired,
+    account,
+    digest,
+    engine,
+    event,
+    now,
+    one,
+    require,
+    secret,
+    sql,
+)
 
 ph = PasswordHasher()
+
+
+def require_fresh(user):
+    if now() - user["mfa_at"] > timedelta(minutes=5):
+        raise StepUpRequired()
 
 
 def crypt():
@@ -41,22 +57,69 @@ def current(request, c):
     return u
 
 
+def verified_factor(data, name, scope):
+    try:
+        owner, bound, seed = json.loads(crypt().decrypt(str(data.get("challenge", "")).encode(), ttl=300))
+    except (InvalidToken, ValueError):
+        raise Problem("QR-Code erneut anfordern", 403) from None
+    require(owner == name and bound == scope, "QR-Code erneut anfordern", 403)
+    instant = now()
+    otp = pyotp.TOTP(seed)
+    require(otp.verify(data["otp"], for_time=instant), "MFA ungültig", 403)
+    return seed, otp.timecode(instant)
+
+
+def verify_password(user, password):
+    try:
+        ph.verify(user["password"], password)
+    except VerificationError:
+        raise Problem("Anmeldung fehlgeschlagen", 401) from None
+
+
+def consume_code(c, user, code):
+    otp = pyotp.TOTP(crypt().decrypt(user["mfa"].encode()).decode())
+    instant = now()
+    step = otp.timecode(instant)
+    require(step > user["last_step"] and otp.verify(code, for_time=instant), "Neuen MFA-Code verwenden", 401)
+    sql(c, "update users set last_step=:s where name=:n", s=step, n=user["name"])
+
+
+def change_device(c, a, u, op, data):
+    # Never accept a target name from the client. Bind enrolment to this session and device.
+    user = one(c, "select * from users where name=:n and enabled for update", n=u["name"])
+    require(user, "Bitte anmelden", 401)
+    scope = digest(["device", u["token"], user["mfa"]])
+    if op == "device-factor":
+        verify_password(user, data["password"])
+        consume_code(c, user, data["otp"])
+        return factor(user["name"], scope)
+    seed, step = verified_factor(data, user["name"], scope)
+    recovery = secrets.token_urlsafe(24)
+    sql(
+        c,
+        "update users set mfa=:m, recovery=:r, last_step=:s where name=:n",
+        m=crypt().encrypt(seed.encode()).decode(),
+        r=digest(recovery),
+        s=step,
+        n=user["name"],
+    )
+    sql(c, "delete from sessions where name=:n", n=user["name"])
+    event(c, a, "user.mfa_changed", {}, actor=user["name"])
+    return dict(recovery=recovery)
+
+
 def enroll(c, data, role, scope):
     name = data["name"].strip()
     require(
         1 <= len(name) <= 60 and len(data["password"]) >= 14 and role in ("owner", "operator", "reader"),
         "Name, Rolle und mindestens 14 Passwortzeichen erforderlich",
     )
-    try:
-        owner, bound, seed = json.loads(crypt().decrypt(str(data.get("challenge", "")).encode(), ttl=300))
-    except (InvalidToken, ValueError):
-        raise Problem("QR-Code erneut anfordern", 403) from None
-    require(owner == name and bound == scope, "QR-Code erneut anfordern", 403)
-    require(pyotp.TOTP(seed).verify(data["otp"]), "MFA ungültig", 403)
+    seed, step = verified_factor(data, name, scope)
     recovery = secrets.token_urlsafe(24)
     sql(
         c,
-        "insert into users(name,role,password,mfa,recovery) values(:n,:r,:p,:m,:v)",
+        "insert into users(name,role,password,mfa,recovery,last_step) values(:n,:r,:p,:m,:v,:step)",
+        step=step,
         n=name,
         r=role,
         p=ph.hash(data["password"]),
@@ -94,6 +157,12 @@ def auth(request, response, op, data):
 
             if not a["policy"]:
                 defaults(c, a)
+        elif op in ("device-factor", "change-device"):
+            u = current(request, c)
+            result = change_device(c, a, u, op, data)
+            if op == "device-factor":
+                return result
+            data["name"] = u["name"]
         elif op in ("logout", "reauth", "add-user", "user-factor", "disable"):
             u = current(request, c)
             if op == "logout":
@@ -101,11 +170,8 @@ def auth(request, response, op, data):
                 response.delete_cookie("session")
                 return {}
             if op != "reauth":
-                require(
-                    u["role"] == "owner" and now() - u["mfa_at"] <= timedelta(minutes=5),
-                    "Eigentümer und aktuelle MFA erforderlich",
-                    403,
-                )
+                require(u["role"] == "owner", "Eigentümer erforderlich", 403)
+                require_fresh(u)
                 if op == "disable":
                     require(data["name"] != u["name"], "Eigene Sperre unzulässig")
                     sql(c, "update users set enabled=false where name=:n", n=data["name"])
@@ -117,9 +183,11 @@ def auth(request, response, op, data):
                     "Benutzer vorhanden",
                     409,
                 )
+                # A step-up rotates the cookie but keeps the original session expiry.
+                invite_scope = digest(["invite", u["name"], u["expires"]])
                 if op == "user-factor":
-                    return factor(data["name"].strip(), u["token"])
-                return {"recovery": enroll(c, data, data["role"], u["token"])}
+                    return factor(data["name"].strip(), invite_scope)
+                return {"recovery": enroll(c, data, data["role"], invite_scope)}
             data["name"] = u["name"]
         else:
             require(op in ("login", "recover"), "Unbekannte Aktion", 404)
@@ -144,15 +212,10 @@ def auth(request, response, op, data):
             sql(c, "delete from sessions where name=:n", n=user["name"])
             event(c, a, "user.recovered", {}, actor=user["name"])
             return {"key": seed}
-        if op != "reauth":
-            try:
-                ph.verify(user["password"], data["password"])
-            except VerificationError:
-                raise Problem("Anmeldung fehlgeschlagen", 401) from None
-        otp = pyotp.TOTP(crypt().decrypt(user["mfa"].encode()).decode())
-        step = int(time.time() / 30)
-        require(step > user["last_step"] and otp.verify(data["otp"]), "Neuen MFA-Code verwenden", 401)
-        sql(c, "update users set last_step=:s where name=:n", s=step, n=user["name"])
+        if op not in ("reauth", "change-device"):
+            verify_password(user, data["password"])
+        if op not in ("setup", "change-device"):
+            consume_code(c, user, data["otp"])
         token = secrets.token_urlsafe(40)
         csrf = secrets.token_hex(24)
         sql(
@@ -168,6 +231,8 @@ def auth(request, response, op, data):
             x=csrf,
         )
         sql(c, "delete from failures where ip=:ip", ip=ip)
+        if op in ("reauth", "change-device"):
+            sql(c, "update sessions set expires=:e where token=:t", e=u["expires"], t=digest(token))
         event(c, a, "session.created", {}, actor=user["name"])
         response.set_cookie(
             "session", token, httponly=True, secure=secure_cookie(request), samesite="strict", max_age=28800

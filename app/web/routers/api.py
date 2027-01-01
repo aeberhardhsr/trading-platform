@@ -66,7 +66,7 @@ def output(value, status=200):
     return Response(enc(value), status_code=status, media_type="application/json")
 
 
-def query(c, a, path, request, listing=None):
+def query(c, a, path, request, listing=None, *, own_user=None):
     q = request.query_params
     page = max(1, int(q.get("page", 1)))
     size = min(100, max(1, int(q.get("size", 20))))
@@ -103,6 +103,9 @@ def query(c, a, path, request, listing=None):
         cond = ["true"]
         if kind == "users":
             table = "(select name as id,role,enabled,case when enabled then 'Aktiv' else 'Gesperrt' end as state from users)"
+            if own_user is not None:
+                cond.append("id=:own")
+                args["own"] = own_user
             sort = "id"
         else:
             table = "(select worker as id,seen as created,body from pulses)"
@@ -379,7 +382,14 @@ def stream(request: Request):
     def events():
         previous = None
         for _ in range(100):
-            _, cur = context(request)
+            try:
+                _, cur = context(request)
+            except Problem as exc:
+                if exc.status != 401:
+                    raise
+                # HTTP headers are committed. End the existing event stream in-band.
+                yield "event: session-ended\ndata: {}\n\n"
+                return
             with engine(cur["mode"]).begin() as c:
                 a = account(c, False)
                 seq = sql(c, "select max(seq) from events").scalar()

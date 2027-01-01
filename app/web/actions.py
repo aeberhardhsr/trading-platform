@@ -1,6 +1,7 @@
 import json
 from datetime import timedelta
 
+from app.auth.service import require_fresh
 from app.core.db import (
     Problem,
     dec,
@@ -44,8 +45,15 @@ def permission(c, a, user, path, data):
     )
     allowed = user["role"] == "owner" or (user["role"] == "operator" and operator)
     require(allowed, "Berechtigung fehlt", 403)
-    if not operator:
-        require(now() - user["mfa_at"] <= timedelta(minutes=5), "MFA erneuern", 403)
+    # Reading a preview and ordinary research work cannot activate trading.
+    routine = (
+        op in {"events", "news", "models"}
+        or path in {"demo", "paper-sessions", "settings/pilot-preview", "safety/reduce-preview"}
+        or (path == "policy" and data.get("preview") is True)
+        or (op == "risk-groups" and parts[-1] == "preview")
+    )
+    if not operator and not routine:
+        require_fresh(user)
 
 
 def validate(c, a, kind, data, i):
