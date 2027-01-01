@@ -1,10 +1,37 @@
 {% extends "base.html" %}
+{% block styles %}<link rel="stylesheet" href="/static/css/cockpit.css">{% endblock %}
 {% block actions %}
-    <a class="button" href="/paper-trading">Simulation</a><a class="button primary" href="/bots">Bots verwalten →</a>
+    {% if a.mode == "PAPER" %}<a class="button" href="/paper-trading">Simulation</a>{% endif %}
+    <a class="button primary" href="/bots">Bots verwalten →</a>
 {% endblock %}
 {% block content %}
-    {% include "partials/account_cards.html" %}
-    {% include "dashboard/partials/summary.html" %}
-    {% include "partials/markets.html" %}
+    {% set d = cockpit %}
+    {% macro change(value, unit='') -%}
+        <span class="{{ 'gain' if value and value>0 else 'drop' if value and value<0 else '' }}">{{ '+' if value and value>0 else '' }}{{ value|money }}{{ unit if value is not none else '' }}</span>
+    {%- endmacro %}
+    <div class="cockpit">
+        <div class="ticker">
+            <strong class="{{ 'caution' if d.stale or not d.markets else 'gain' }}"><i></i>{{ 'Kurse prüfen' if d.stale else 'Marktdaten' if d.markets else 'Keine Kursquelle' }}</strong>
+            {% for m in d.markets[:5] %}
+                <span>{{ m.symbol }} <b>{{ m.bid|money }}</b> {{ change(m.delta, ' %') if m.status=='TRADING' else m.status }}</span>
+            {% endfor %}
+            <time>{{ d.instant.strftime('%H:%M:%S') }} UTC</time>
+        </div>
+        {% if s.missing %}<section class="notice">Bewertung fehlt für {{ s.missing|unique|join(', ') }}. Der Verlauf endet beim letzten bewerteten Stand.</section>{% endif %}
+        <div class="tiles">
+            {% for label, value, href, icon in [('Gesamtvermögen',s.equity,'portfolio','square-3-stack-3d'),('Tagesergebnis',d.today,'performance','chart-bar'),('Frei für Käufe',s.available,'risk-groups','circle-stack'),('Nettoergebnis',s.net,'performance','bars-arrow-down')] %}
+                <a href="/{{ href }}" class="kpi">
+                    <span>{{ label }}<svg aria-hidden="true"><use href="/static/vendor/heroicons-outline-2.2.0.svg#{{ icon }}"/></svg></span>
+                    <strong>{{ change(value) if loop.index in (2,4) else value|money }} <small>USDT</small></strong>
+                    <small>{% if loop.first %}{{ 'Letzte bekannte Kurse' if d.stale else 'Zum Geldkurs bewertet' }}
+                        {% elif loop.index==2 %}Seit 00:00 UTC · ohne Einzahlungen
+                        {% elif loop.index==3 %}Reserviert · {{ s.reserved|money }} USDT
+                        {% else %}Einzahlungen netto · {{ s.flows|money }} USDT{% endif %}</small>
+                </a>
+            {% endfor %}
+        </div>
+        {% include "dashboard/partials/summary.html" %}
+        {% include "dashboard/partials/markets.html" %}
+    </div>
     {% include "partials/table.html" %}
 {% endblock %}

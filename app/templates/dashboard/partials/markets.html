@@ -1,0 +1,35 @@
+<section {% if d.markets %}data-grid="local" data-column="5"{% endif %}>
+    <div class="row">
+        <h2>Marktübersicht</h2>
+        <a href="/operations">Betrieb →</a>
+    </div>
+    {% if d.markets %}
+        {% with local=true, filter_label="Kursstatus" %}
+            {% include "partials/list_controls.html" %}
+            <div class="scroll">
+                <table class="watch">
+                    <thead><tr>
+                        <th>Markt</th><th>Geld · USDT</th><th>Brief · USDT</th><th title="Vergleich mit dem letzten Stundenschluss vor 24 Stunden">Δ ca. 24 Std.</th>
+                        <th>Verlauf · 24 Std.</th><th>Status</th><th>Alter</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for m in d.markets %}
+                            <tr>
+                                <td><b>{{ m.symbol }}</b></td><td>{{ m.bid|money }}</td><td>{{ m.ask|money }}</td>
+                                <td>{{ change(m.delta,' %') }}</td>
+                                <td>{% if m.trend %}
+                                    <svg class="spark {{ 'gain' if m.trend.delta>=0 else 'drop' }}" viewBox="0 0 1000 250" preserveAspectRatio="none" role="img" aria-label="Kursverlauf {{ m.symbol }}">
+                                        <polyline points="{{ m.trend.points }}" fill="none" stroke="currentColor" stroke-width="1.7" vector-effect="non-scaling-stroke"/>
+                                    </svg>
+                                {% else %}–{% endif %}</td>
+                                <td class="{{ 'gain' if m.status=='TRADING' else 'caution' }}">{{ m.status }}</td>
+                                <td>{{ m.age }} s</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "partials/pagination.html" %}
+        {% endwith %}
+    {% else %}<p>Keine Kursquelle aktiv.</p>{% endif %}
+</section>

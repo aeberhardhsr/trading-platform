@@ -1,49 +1,85 @@
-<div class="columns">
-    <section>
+{% set curve=d.curve %}
+<div class="charts">
+    <section class="trajectory">
         <div class="row">
             <h2>Vermögensverlauf</h2>
-            <span class="muted">USDT · UTC</span>
+            <nav aria-label="Zeitraum" class="ranges">
+                {% for key, option in d.spans.items() %}
+                    <a href="?curve={{ d.metric }}&span={{ key }}" {% if key==d.span %}aria-current="true"{% endif %}>{{ option[0] }}</a>
+                {% endfor %}
+            </nav>
         </div>
-        {% if points and " " in points %}
-            <a href="/ledger">
-                <svg viewBox="0 0 600 150" role="img" aria-label="Verlauf des Vermögens">
-                    <defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#00ac88" stop-opacity=".22" /><stop offset="100%" stop-color="#00ac88" stop-opacity="0" /></linearGradient></defs>
-                    <path d="M0 25H600M0 75H600M0 125H600" stroke="#e5e9ee" fill="none" />
-                    <polygon points="0,150 {{ points }} 600,150" fill="url(#shade)" /><polyline points="{{ points }}" stroke="#00977d" fill="none" stroke-width="2.5" />
-                </svg>
-            </a>
+        <nav class="measures" aria-label="Kennzahl">
+            {% for key,label in [('equity','Vermögen'),('net','Nettoergebnis')] %}
+                <a href="?curve={{ key }}&span={{ d.span }}" {% if key==d.metric %}aria-current="true"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+        {% if curve %}
+            <div class="trend-caption">
+                <strong>{{ curve.last|money }} USDT</strong>
+                {{ change(curve.delta, ' USDT') }} <small>seit {{ curve.start.strftime('%d.%m. %H:%M') }} UTC</small>
+            </div>
+            <div class="chart-frame">
+                <div class="scale">{% for tick in curve.ticks %}<span>{{ tick|money }}</span>{% endfor %}</div>
+                <div class="line-art">
+                    <svg viewBox="0 0 1000 250" preserveAspectRatio="none" role="img"
+                         aria-label="Verlauf in USDT von {{ curve.first|money }} bis {{ curve.last|money }}, Tief {{ curve.low|money }}, Hoch {{ curve.high|money }}">
+                        <defs><linearGradient id="equity-shade" x1="0" y1="0" x2="0" y2="1">
+                            <stop stop-color="currentColor" stop-opacity=".22"/>
+                            <stop offset="100%" stop-color="currentColor" stop-opacity=".01"/>
+                        </linearGradient></defs>
+                        <path d="M0 0H1000M0 62.5H1000M0 125H1000M0 187.5H1000M0 250H1000" stroke="var(--border)" stroke-dasharray="4 5" fill="none" vector-effect="non-scaling-stroke"/>
+                        <polygon points="0,250 {{ curve.points }} 1000,250" fill="url(#equity-shade)"/>
+                        <polyline points="{{ curve.points }}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+                    </svg>
+                    <div class="axis">{% for label in curve.labels %}<span>{{ label }}</span>{% endfor %}</div>
+                </div>
+            </div>
+            <div class="legend">
+                <span>Tief <b>{{ curve.low|money }}</b></span><span>Hoch <b>{{ curve.high|money }}</b></span>
+                <span>{{ 'Inkl. Geldflüsse' if d.metric=='equity' else 'Ohne Geldflüsse' }} · USDT</span>
+            </div>
         {% else %}
-            <div class="empty">
-                Noch keine Zeitreihe. <a href="/paper-trading">Virtuelles Guthaben einrichten →</a>
-            </div>
+            <div class="blank">Noch keine vergleichbaren Werte in diesem Zeitraum.</div>
         {% endif %}
-        <div class="row">
-            <span>Einzahlungen netto</span><b>{{ s.flows|money }}</b>
-        </div>
     </section>
-    <section>
-        <h2>Risikostatus</h2>
-        {% for name,val in [('Handelsbudget',s.budget),('Investiert',s.invested),('Reserve',s.reserve),('Tagesverlust',metrics.get('loss'))] %}
-            <div class="line">
-                <span>{{ name }}</span><b>{{ val|money }}</b>
+    <section class="composition">
+        <h2>Vermögensaufteilung</h2>
+        {% if d.allocation %}
+            <div class="ring">
+                <svg viewBox="0 0 120 120" role="img" aria-label="Anteile am Gesamtvermögen">
+                    {% for asset in d.allocation %}
+                        <circle class="slice-{{ loop.index }}" cx="60" cy="60" r="52" pathLength="100"
+                                stroke-dasharray="{{ asset.pct }} 100" stroke-dashoffset="-{{ asset.offset }}"
+                                transform="rotate(-90 60 60)" fill="none" stroke="currentColor" stroke-width="13"/>
+                    {% endfor %}
+                </svg>
+                <div><small>Gesamt · USDT</small><b>{{ s.equity|money }}</b></div>
             </div>
-        {% endfor %}
-        <div class="line">
-            <span>Max. Rückgang</span><b>{{ (metrics.get("maximum",metrics.drawdown)|float*100)|money if metrics else '–'}} %</b>
-        </div>
-        <progress max="{{ s.budget or 1 }}" value="{{ s.invested+s.reserved }}"></progress>
+            {% for asset in d.allocation %}
+                <div class="portion"><i class="slice-{{ loop.index }}"></i>{{ asset.name }} <b>{{ asset.pct|money }} %</b></div>
+            {% endfor %}
+        {% else %}<div class="blank">Keine vollständige positive Bewertung vorhanden.</div>{% endif %}
     </section>
 </div>
-<section>
-    <div class="row">
-        <h2>Offene Alarme · {{ issues|length }}</h2>
-        <a href="/alerts">Alle anzeigen →</a>
-    </div>
-    {% for issue in issues %}
-        <div class="line">
-            {{ issue.body.message }}<b>{{ issue.body.level }}</b>
-        </div>
-    {% else %}
-        <p>Keine offenen Alarme</p>
-    {% endfor %}
-</section>
+<div class="insights">
+    <section>
+        <h2>Risikostatus</h2>
+        <div class="line"><span>Investiert / Budget</span><b>{{ s.invested|money }} / {{ s.budget|money }}</b></div>
+        <progress aria-label="Belegtes Budget" max="{{ s.budget or 1 }}" value="{{ s.invested+s.reserved }}"></progress>
+        <div class="line"><span>Reserve</span><b>{{ s.reserve|money }} USDT</b></div>
+        <div class="line"><span>Tagesverlust</span><b>{{ metrics.get("loss")|money }} USDT</b></div>
+        <div class="line"><span>Max. Rückgang</span><b>{{ (metrics.get('maximum',metrics.drawdown)|float*100)|money if metrics else '–' }} %</b></div>
+    </section>
+    <section>
+        <div class="row"><h2>Modellanalysen</h2><a href="/intelligence">Ereignisse →</a></div>
+        <strong class="count">{{ d.stats.runs }}</strong><p>Gespeicherte Läufe in 30 Tagen inklusive Tests</p>
+        <div class="line"><span>Als validiert markiert</span><b>{{ d.stats.validated }}</b></div>
+    </section>
+    <section>
+        <div class="row"><h2>Offene Alarme · {{ issues|length }}</h2><a href="/alerts">Alle anzeigen →</a></div>
+        {% for issue in issues[:3] %}
+            <div class="line"><span>{{ issue.body.message }}</span><b class="caution">{{ issue.body.level }}</b></div>
+        {% else %}<p class="gain">Keine offenen Alarme</p>{% endfor %}
+    </section>
+</div>

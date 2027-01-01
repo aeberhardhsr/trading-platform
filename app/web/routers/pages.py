@@ -277,18 +277,11 @@ def view(request: Request, page: str, item: str = ""):
             c, "select id,body from docs where kind='alerts' and state='OPEN' and aid=:a", a=a["id"]
         )
         assets = allrows(c, "select * from quotes_current order by symbol")
-        curve = allrows(
-            c,
-            "select body->'after' as v from events where aid=:a and kind='performance.changed' order by seq desc limit 90",
-            a=a["id"],
-        )
-        curve = [float(x["v"]["equity"]) for x in reversed(curve) if x["v"].get("equity") is not None]
-        lower = min(curve, default=0)
-        height = max(curve, default=0) - lower or 1
-        points = " ".join(
-            f"{i * 600 / max(1, len(curve) - 1):.1f},{125 - 105 * (v - lower) / height:.1f}"
-            for i, v in enumerate(curve)
-        )
+        cockpit = None
+        if page == "dashboard":
+            from app.modules.portfolio.cockpit import overview
+
+            cockpit = overview(c, a, s, assets, latest["body"] if latest else {}, request.query_params)
         details = (
             allrows(
                 c,
@@ -380,7 +373,7 @@ def view(request: Request, page: str, item: str = ""):
             errors=errors,
             standby=standby,
             strategies=TEMPLATES,
-            points=points,
+            cockpit=cockpit,
             metrics=latest["body"] if latest else {},
             dump=lambda x: json.dumps(x, default=str, ensure_ascii=False, indent=2),
             age=lambda t: int((now() - t).total_seconds()) if t else None,

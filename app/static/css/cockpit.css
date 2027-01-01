@@ -1,0 +1,117 @@
+.cockpit {
+    --plot: #3064e8;
+    --positive: #007762;
+    --negative: #b82e51;
+    --warn: #a05a09;
+    font-variant-numeric: tabular-nums;
+    container-type: inline-size;
+    display: grid;
+    gap: 18px;
+    grid-template-columns: minmax(0,1fr);
+    margin-bottom: 18px;
+}
+[data-theme=dark] .cockpit {
+    --plot: #86adff;
+    --positive: #64ddbf;
+    --negative: #ff90a7;
+    --warn: #ffcb85;
+}
+.cockpit .gain {color: var(--positive)}
+.cockpit .drop {color: var(--negative)}
+.cockpit .caution {color: var(--warn)}
+.cockpit section,.ticker,.kpi {
+    margin: 0;
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 5px #11285305;
+    padding: clamp(16px,2cqw,26px);
+    border-radius: 14px;
+}
+.cockpit section.notice {background: var(--hover)}
+.cockpit h2 {margin: 0}
+.cockpit .row {margin-bottom: 16px}
+.cockpit small {text-transform: none;letter-spacing: 0;font-weight: 400}
+.cockpit small,.cockpit p,.cockpit .line span {color: var(--sub);font-size: 12px}
+.cockpit .row>a {color: var(--green);font-size: 13px}
+.ticker,.ticker>span,.ticker strong,.portion,.legend,.trend-caption {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+.ticker {
+    gap: 12px 24px;
+    padding-block: 13px;
+    white-space: nowrap;
+    overflow: auto;
+    color: var(--sub);
+    font-size: 12px;
+}
+.ticker b,.legend b {color: var(--ink)}
+.ticker strong {border-right: 1px solid var(--border);padding-right: 22px}
+.ticker i,.portion i {border-radius: 50%;width: 8px;height: 8px;background: currentColor}
+.ticker time,.portion b,.legend span:last-child {margin-left: auto}
+.tiles,.charts,.insights {display: grid;gap: 16px}
+.tiles {grid-template-columns: repeat(4,minmax(0,1fr))}
+.charts {grid-template-columns: minmax(0,2.65fr) minmax(260px,1fr)}
+.insights {grid-template-columns: repeat(3,minmax(0,1fr))}
+.kpi {display: grid;grid-template-rows: auto auto 1fr;gap: 12px;align-content: space-between;color: var(--ink);overflow-wrap: anywhere}
+.kpi:hover {border-color: var(--plot)}
+.kpi>span {display: flex;justify-content: space-between;font-size: 13px;color: var(--sub);gap: 5px}
+.kpi svg {width: 19px;height: 19px;stroke: currentColor;fill: none;stroke-width: 1.5;flex: none}
+.kpi strong,.cockpit .count {font-size: clamp(20px,2.1cqw,32px);letter-spacing: -.04em;line-height: 1.25}
+.kpi strong small {letter-spacing: 0;font-size: 11px;font-weight: 500}
+.ranges,.measures {display: flex;gap: 3px;flex-wrap: wrap;font-size: 12px;color: var(--sub)}
+.ranges a {padding: 5px 9px;border-radius: 7px}
+.ranges a:hover,.ranges [aria-current] {color: var(--plot);background: color-mix(in srgb,var(--plot) 10%,transparent)}
+.measures {gap: 18px;margin-bottom: 14px}
+.measures a {border-bottom: 2px solid transparent;padding-bottom: 6px}
+.measures [aria-current] {border-color: currentColor;color: var(--plot)}
+.trend-caption {flex-wrap: wrap;font-size: 13px}
+.trend-caption strong {font-size: 18px}
+.chart-frame {display: flex;margin: 24px 5px 40px 0;gap: 14px}
+.scale,.axis {display: flex;justify-content: space-between;font-size: 11px;line-height: 1;color: var(--sub)}
+.scale {flex-direction: column;text-align: right;margin-block: -5.5px}
+.line-art {position: relative;min-width: 0;flex: 1}
+.line-art svg {width: 100%;height: clamp(210px,20cqw,330px);color: var(--plot);overflow: visible}
+.axis {position: absolute;inset: calc(100% + 14px) 0 auto}
+.legend {border-top: 1px solid var(--border);padding-top: 14px;gap: 8px 18px;color: var(--sub);font-size: 12px;flex-wrap: wrap}
+.blank {display: grid;place-items: center;min-height: 210px;color: var(--sub);text-align: center}
+.composition {display: flex;flex-direction: column}
+.ring {width: min(90%,225px);margin: auto;display: grid;padding: 20px 0}
+.ring>* {grid-area: 1/1}
+.ring>div {align-self: center;justify-self: center;text-align: center;max-width: 70%;overflow-wrap: anywhere}
+.ring b {display: block;font-size: 19px;letter-spacing: -.04em}
+.ring svg {width: 100%}
+.slice-1 {color: var(--plot)}
+.slice-2 {color: #28b7a0}
+.slice-3 {color: #9d85ee}
+.slice-4 {color: #f2ad58}
+.slice-5 {color: #86aecb}
+.portion {font-size: 13px;padding-top: 10px}
+.insights .line {gap: 10px;overflow-wrap: anywhere}
+.insights .line b {text-align: right}
+.watch {font-variant-numeric: tabular-nums}
+.watch .spark {width: 108px;height: 32px}
+.cockpit .watch :is(td,th) {text-align: left}
+@container (max-width: 900px) {
+    .tiles,.insights {grid-template-columns: repeat(2,minmax(0,1fr))}
+    .insights section:last-child {grid-column: 1/-1}
+    .charts {grid-template-columns: minmax(0,1fr)}
+    .composition {display: grid;grid-template-columns: 1fr 1fr;align-items: center}
+    .composition h2 {grid-column: 1/-1}
+    .ring {grid-row: 2/span 5}
+}
+@container (max-width: 540px) {
+    .tiles,.insights,.charts {gap: 10px}
+    .cockpit section,.kpi {padding: 14px}
+    .kpi strong {font-size: 18px}
+    .kpi strong small {display: block;margin-top: 3px}
+    .kpi svg {display: none}
+    .insights {grid-template-columns: minmax(0,1fr)}
+    .composition {display: flex;align-items: stretch}
+    .ring {width: 180px}
+    .axis span:nth-child(even) {display: none}
+    .chart-frame {gap: 8px}
+    .legend span:last-child {margin: 0}
+}
