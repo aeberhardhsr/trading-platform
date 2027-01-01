@@ -21,6 +21,7 @@ from app.core.db import (
     sql,
 )
 from app.integrations.connections import save_connection
+from app.integrations.probes import queue_check
 from app.modules.operations.release import control, switch
 from app.modules.trading.book import snapshot
 from app.web.actions import RESOURCES, action
@@ -261,7 +262,9 @@ def write(request: Request, data: dict = Body(...)):
             if path == "settings/mode":
                 require(u["role"] == "owner", "Eigentümer erforderlich", 403)
             else:
-                if path == "settings/connections":
+                if path == "settings/connections/test":
+                    result = queue_check(c, c if mode == "PAPER" else gate, a, u, data)
+                elif path == "settings/connections":
                     require(
                         data.get("provider") not in ("live", "testnet") or mode == "PAPER",
                         "Binance-Zugang nur aus PAPER ändern",
@@ -339,6 +342,7 @@ routes(
         "proposals",
         "settings/mode",
         "settings/connections",
+        "settings/connections/test",
         "settings/pilot-preview",
         "settings/pilot-approve",
         "policy",

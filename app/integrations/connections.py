@@ -39,11 +39,12 @@ def summary(c):
     return {r["name"]: r for r in records}
 
 
-def read_connection(name):
+def read_connection(name, version=None):
     with engine().begin() as c:
-        row = one(c, "select payload from connection_settings where name=:n", n=name)
+        row = one(c, "select payload,version from connection_settings where name=:n", n=name)
     if not row:
         return None  # Existing installations can still read their original key files.
+    require(version is None or row["version"] == version, "Zugang geändert", 409)
     if not row["payload"]:
         raise FileNotFoundError("Verbindung entfernt")
     value = json.loads(Fernet(secret("connections").encode()).decrypt(row["payload"].encode()))

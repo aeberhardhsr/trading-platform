@@ -132,7 +132,21 @@ def run(role, mode):
             time.sleep(4 + random.random())
 
 
+def connection_checks(role):
+    # A slow external read must never stall order submission or the watchdog.
+    while True:
+        for mode in MODES:
+            try:
+                with engine(mode).connect() as c:
+                    work(c, role, checks_only=True)
+            except Exception as exc:
+                print("Verbindungstest", role, type(exc).__name__)
+        time.sleep(2)
+
+
 if __name__ == "__main__":
     role = os.environ["DB_ROLE"]
+    if role in ("news", "watchdog", "execution", "gateway"):
+        threading.Thread(target=connection_checks, args=(role,), daemon=True).start()
     for mode in MODES:
         threading.Thread(target=run, args=(role, mode)).start()

@@ -22,6 +22,7 @@ from app.core.db import (
 )
 from app.integrations.broker import reconcile
 from app.integrations.connections import read_connection
+from app.integrations.probes import run_check
 from app.modules.research.research import Profile, Source, article, budget, fetch, model
 from app.modules.trading.book import update_order
 from app.modules.trading.planner import cycle, net
@@ -228,14 +229,15 @@ def handle(c, a, j, broker):
     return "OK"
 
 
-def work(c, role, broker=None):
+def work(c, role, broker=None, *, checks_only=False):
     with c.begin():
-        j = claim(c, TASKS[role])
+        j = claim(c, ["check-" + role] if checks_only else TASKS[role])
     if not j:
         return False
     try:
         with c.begin():
-            a = account(c, role not in ("research", "news", "watchdog", "gateway"))
+            probe = j["task"].startswith("check-")
+            a = account(c, not probe and role not in ("research", "news", "watchdog", "gateway"))
             # Hold the claimed row until its effects commit. Other claimants skip it even after expiry.
             if not one(
                 c,
@@ -248,7 +250,7 @@ def work(c, role, broker=None):
                 finish(c, j, "Alte Sitzung")
                 return True
             c.info["trace"] = j["id"]
-            result = handle(c, a, j, broker)
+            result = run_check(c, a, j) if probe else handle(c, a, j, broker)
             finish(c, j, result)
     except Exception as e:
         print(role, j["task"], type(e).__name__, getattr(getattr(e, "orig", None), "sqlstate", ""))
