@@ -28,12 +28,12 @@ Route | Gegenstand
 /portfolio | Bestand, Kosten und Reservierung über test_at18
 /bots | Erstellen, Abbrechen, Escape und gespeicherter Name. Rückkehr mit test_bot_compatibility
 /master | Nettoziele über test_at03 und test_at05
-/risk-groups | Vorschau und Pause über test_group_pause
+/risk-groups | Phasenfaktoren anlegen und bearbeiten. Vorschau und Pause über test_group_pause
 /strategies | Vorlagen und Versionsvergleich über test_bot_compatibility
 /sources | Acht Kategorien, separater Abrufstatus, Wartezeit und Rückstau mit test_feed_backlog
 /news | Doppelte Demo-Nachricht und Korrektur
 /intelligence | Bestätigung und Widerruf über test_evidence
-/research | Eingefrorene Hypothese mit Vorgänger
+/research | Varianten in Modalformularen, eingefrorene Hypothese mit Vorgänger
 /backtesting | Variantengrenze über test_experiment und Abschlussfenster über test_holdout
 /paper-trading | Neue Sitzung und expliziter Seed
 /approvals | Widerruf über test_decision_revocation
@@ -43,9 +43,9 @@ Route | Gegenstand
 /performance | Tagesabschluss, CHF-Lücke, Zeichenvorzeichen
 /models | Modelltest und Aktivierung über test_model_worker
 /alerts | Quittierung bei bestehender harter Sperre
-/audit | Änderungsnachweis über test_audit
-/operations | Messwerte über test_pages
-/settings | Gesperrter Wechsel, Wiederanlauf, zusätzlich isolierter Wechsel mit Rückkehr über test_ui_switch
+/audit | Seitengrösse, Seitenwechsel, Live-Suche, Filter zurücksetzen und Änderungsnachweis über test_audit
+/operations | Lokale Live-Suche, Zurücksetzen und Messwerte über test_pages
+/settings | Zugänge, MFA-Sperre, Modellprofile, gesperrter Wechsel, Wiederanlauf, zusätzlich isolierter Wechsel mit Rückkehr über test_ui_switch
 
 ## Schnittstellen
 

@@ -3,6 +3,10 @@
     360,
     1440
   ],
+  "widescreen": 2300,
+  "theme_switch": true,
+  "connection_cycle": true,
+  "structured_forms": true,
   "pages": [
     "/dashboard",
     "/portfolio",

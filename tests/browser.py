@@ -69,6 +69,37 @@ with sync_playwright() as pw:
     if first:
         page.locator("#continue").click()
     page.wait_for_url("**/dashboard")
+    assert page.locator(".section-toggle[aria-expanded=true]").count() == 1
+    assert "Handel" in page.locator(".section-toggle[aria-expanded=true]").text_content()
+    page.locator(".section-toggle").last.click()
+    goto("settings")
+    assert page.locator(".section-toggle").last.get_attribute("aria-expanded") == "true"
+    page.locator(".section-toggle").last.click()
+    click("Benutzermenü öffnen")
+    page.locator("[data-theme-choice=dark]").click()
+    page.reload()
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+    assert page.locator("[name=json]").count() == 0
+    page.locator("[data-open=connect-testnet]").click()
+    assert page.locator("dialog[open] [type=password]").count() == 2
+    page.keyboard.press("Escape")
+    page.locator("[data-open=connect-openai]").click()
+    test_key = secrets.token_hex(16)
+    fill("token", test_key)
+    with page.expect_navigation():
+        click("Bestätigen")
+    assert test_key not in page.content()
+    page.locator(".integration").filter(has=page.locator("#connect-openai")).get_by_role(
+        "button", name="Entfernen"
+    ).click()
+    with page.expect_navigation():
+        click("Bestätigen")
+    click("Pilot konfigurieren")
+    assert page.locator("dialog[open] [name=account]").input_value().startswith("testnet-")
+    page.locator("dialog[open] [name=mode]").select_option("LIVE")
+    assert page.locator("dialog[open] [name='criteria.min_days']").is_visible()
+    assert page.locator("dialog[open] .primary").is_disabled()
+    page.keyboard.press("Escape")
     goto("paper-trading")
     click("Neue Sitzung")
     with page.expect_navigation():
@@ -79,6 +110,85 @@ with sync_playwright() as pw:
     page.wait_for_timeout(4500)
     goto("dashboard")
     assert "10’" in page.locator("main").inner_text(), page.locator("main").inner_text()[:400]
+    page.set_viewport_size(dict(width=2300, height=1080))
+    goto("settings?tab=models")
+    assert page.locator("main").bounding_box()["width"] > 2000
+    click("+ Modell erstellen")
+    fill("name", "Lokales Modell")
+    fill("model", "Beispiel")
+    with page.expect_navigation():
+        click("Bestätigen")
+    row = page.locator("tr").filter(has_text="Lokales Modell").first
+    row.locator(".row-toggle").click()
+    click("Ändern")
+    assert page.locator("dialog[open] [name=model]").input_value() == "Beispiel"
+    fill("name", "Modell aktualisiert")
+    with page.expect_navigation():
+        click("Bestätigen")
+    page.get_by_text("Modell aktualisiert", exact=True).first.wait_for()
+    goto("audit")
+    page.locator("[name=size]").select_option("10")
+    page.wait_for_url("**/audit?*size=10*")
+    click("Weiter")
+    page.wait_for_url("**/audit?*page=2")
+    page.locator("[type=search]").fill("nichtvorhanden1234")
+    page.get_by_text("0–0 von 0").wait_for()
+    page.locator("[data-reset]").click()
+    page.get_by_text("0–0 von 0").wait_for(state="hidden")
+    assert "q=" not in page.url
+    goto("operations")
+    grid = page.locator("[data-grid=local]")
+    grid.locator("[type=search]").fill("nichtvorhanden1234")
+    grid.get_by_text("0–0 von 0").wait_for()
+    grid.locator("[data-reset]").click()
+    grid.locator("tbody tr:visible").first.wait_for()
+    goto("bots")
+    page.locator(".row-toggle").first.click()
+    click("Details")
+    page.locator("#details dl").first.wait_for()
+    page.keyboard.press("Escape")
+    page.screenshot(path=out / "bots-dark.png")
+    page.locator(".row-toggle").first.click()
+    click("Verlauf")
+    page.locator("#details dl").first.wait_for()
+    page.keyboard.press("Escape")
+    goto("risk-groups")
+    click("+ Neuer Eintrag")
+    fill("name", "Testgruppe")
+    for key, value in dict(
+        weight="0",
+        limit="0",
+        positions="1",
+        asset="100",
+        risk="10",
+        loss="10",
+        drawdown="0.05",
+        turnover="500",
+        cooldown="60",
+    ).items():
+        fill(key, value)
+    click("+ Hinzufügen")
+    fill("value", "0.6")
+    with page.expect_navigation(timeout=7000):
+        click("Bestätigen")
+    row = page.locator("tr").filter(has_text="Testgruppe").first
+    row.locator(".row-toggle").click()
+    click("Ändern")
+    assert page.locator("dialog[open] [name=value]").input_value() == "0.6"
+    page.keyboard.press("Escape")
+    goto("research")
+    click("+ Neuer Eintrag")
+    fill("name", "Testlauf")
+    for key in ("assumption", "success", "abort", "dataset"):
+        fill(key, "Versuch")
+    page.locator("[data-collection=variants] [data-add]").click()
+    assert page.locator("dialog[open] [name=fast]").count() == 2
+    page.locator("[data-collection=variants] [data-drop]").last.click()
+    with page.expect_navigation(timeout=7000):
+        click("Bestätigen")
+    page.get_by_text("Testlauf", exact=True).first.wait_for()
+    click("Benutzermenü öffnen")
+    page.locator("[data-theme-choice=light]").click()
     for width in (1440, 360):
         page.set_viewport_size(dict(width=width, height=960))
         goto("dashboard")
@@ -90,8 +200,13 @@ with sync_playwright() as pw:
         for path in pages:
             goto(path[1:])
             assert page.locator("h1").count() == 1, path
+            assert page.locator("table").count() == page.locator(".list-toolbar").count(), path
+            assert not page.locator("[name=json]").count(), path
             assert page.evaluate("document.documentElement.scrollWidth") <= width, (path, width)
         page.screenshot(path=out / f"settings-{width}.png")
+        click("Benutzermenü öffnen")
+        assert page.locator("#user-menu").is_visible()
+        page.keyboard.press("Escape")
         page.get_by_role("switch").click()
         click("Bestätigen")
         page.locator("#message").filter(has_text="Freigabe fehlt").wait_for()
@@ -112,7 +227,7 @@ with sync_playwright() as pw:
     # Reconnection must replace a stale snapshot, even after a dialog temporarily delays rendering.
     page.evaluate("document.querySelector('h1').textContent = 'alt'")
     page.locator("#connection").wait_for(state="hidden", timeout=15000)
-    page.wait_for_function("document.querySelector('h1').textContent !== 'alt'")
+    page.locator("h1").filter(has_text="Aufträge").wait_for()
     assert page.get_by_text("PARTIAL", exact=True).count() >= 1
     click("Bestand abbauen")
     position = page.locator("#reduce fieldset").first
@@ -135,6 +250,19 @@ with sync_playwright() as pw:
     browser.close()
     assert not errors, errors
     (out / "results.json").write_text(
-        json.dumps(dict(widths=[360, 1440], pages=pages, errors=errors), indent=2) + "\n", "utf8"
+        json.dumps(
+            dict(
+                widths=[360, 1440],
+                widescreen=2300,
+                theme_switch=True,
+                connection_cycle=True,
+                structured_forms=True,
+                pages=pages,
+                errors=errors,
+            ),
+            indent=2,
+        )
+        + "\n",
+        "utf8",
     )
     print("Browser OK · 360 / 1440 ·", len(pages), "Seiten")
