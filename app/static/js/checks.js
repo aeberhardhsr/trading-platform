@@ -35,7 +35,8 @@ document.addEventListener("click", async e => {
         }
         show("error", "Kein Ergebnis erhalten. Dienst und Netzwerk prüfen.");
     } catch (error) {
-        show("error", error.message);
+        if (error.name === "AbortError") status.hidden = true;
+        else show("error", error.message);
     } finally {
         button.disabled = false;
         card.removeAttribute("aria-busy");

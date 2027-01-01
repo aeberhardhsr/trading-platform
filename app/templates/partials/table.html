@@ -1,18 +1,19 @@
 <section data-grid="remote"
          data-context="{{ a.id }}-{{ ctl.generation }}-{{ u.name }}-{{ u.role }}">
     <div class="row">
-        <h2>{{'Aktivität' if page=='dashboard' else 'Benutzer' if page=='settings' else 'Einträge'}}</h2>
+        <h2>{{'Aktivität' if page=='dashboard' else ('Benutzer' if u.role=='owner' else 'Mein Konto') if page=='settings' else 'Einträge'}}</h2>
+        {% if page=="settings" and u.role=="owner" %}{{ open('Benutzer hinzufügen', 'account', 'primary') }}{% endif %}
     </div>
     {% if not item %}
         {% include "partials/list_controls.html" %}
     {% endif %}
     <div class="scroll">
-        <table>
+        <table {% if page=="settings" %}class="user-table"{% endif %}>
             <thead>
                 <tr>
-                    <th>Eintrag</th>
-                    <th>Status / Typ</th>
-                    <th>Zeit · UTC</th>
+                    <th>{{ 'Benutzername' if page=='settings' else 'Eintrag' }}</th>
+                    <th>{{ 'Rolle / Status' if page=='settings' else 'Status / Typ' }}</th>
+                    <th>{{ 'MFA' if page=='settings' else 'Zeit · UTC' }}</th>
                     <th>Aktionen</th>
                 </tr>
             </thead>
@@ -31,8 +32,14 @@
                             {% if page=="ledger" %} · {{ r.amount }}
                             {% endif %}
                         </td>
-                        <td>{{ r.get('state',r.get('status',r.get('kind',id if page=='operations' else '–'))) }}{% if r.role %} · {{ r.role }}{% endif %}</td>
-                        <td>{{ r.created.strftime("%d.%m.%Y %H:%M:%S") if r.created else '–' }}</td>
+                        <td>
+                            {% if page=="settings" %}
+                                {{ {'owner':'Eigentümer','reader':'Leser','operator':'Bediener'}[r.role] }}<span class="user-state">{{ r.state }}</span>
+                            {% else %}
+                                {{ r.get('state',r.get('status',r.get('kind',id if page=='operations' else '–'))) }}
+                            {% endif %}
+                        </td>
+                        <td>{% if page=="settings" %}Authenticator{% else %}{{ r.created.strftime("%d.%m.%Y %H:%M:%S") if r.created else '–' }}{% endif %}</td>
                         <td>
                             <div class="actions">
                                 {% if page=="orders" %}
@@ -54,28 +61,35 @@
                                 {% if page=="intelligence" %}
                                     <small>Qualität {{ body.quality }} · Aktualität {{ body.freshness }} · Relevanz {{ body.relevance if body.relevance is not none else 'offen' }} · Stimmung {{ body.sentiment if body.sentiment is not none else 'offen' }}</small>
                                 {% endif %}
-                                <button class="row-toggle"
+                                <button class="icon-button row-toggle"
                                         type="button"
+                                        data-action-menu-button
                                         aria-expanded="false"
                                         aria-label="Aktionen für {{ body.get('name',id) }}"
                                         popovertarget="row-{{ loop.index }}">
-                                    <svg width="18"
-                                         height="18"
-                                         viewBox="0 0 20 20"
+                                    <svg class="list-icon"
+                                         width="20"
+                                         height="20"
+                                         viewBox="0 0 24 24"
                                          fill="none"
                                          stroke="currentColor"
-                                         stroke-width="1.8"
-                                         stroke-linecap="round"
+                                         stroke-width="1.5"
                                          aria-hidden="true">
-                                        <path d="M3 5h14M3 10h14M3 15h14" />
+                                        <use href="/static/vendor/heroicons-outline-2.2.0.svg#ellipsis-horizontal" />
                                     </svg>
                                 </button>
-                                <div popover id="row-{{ loop.index }}" class="popover row-menu">
+                                <div popover
+                                     id="row-{{ loop.index }}"
+                                     class="popover row-menu action-menu"
+                                     data-action-menu>
                                     <button type="button" data-details-value="{{ dump(r) }}">Details</button>
+                                    {% if page=="settings" %}
+                                        {% include "settings/partials/row_actions.html" %}
+                                    {% endif %}
                                     {% if page in ["bots","orders"] and not item %}
                                         <button type="button" data-history="/{{ page }}/{{ id }}">Verlauf</button>
                                     {% endif %}
-                                    {% if u.role!="reader" and (page not in ["settings","intelligence","models","risk-groups","news","approvals"] or u.role=="owner") %}
+                                    {% if page!="settings" and u.role!="reader" and (page not in ["intelligence","models","risk-groups","news","approvals"] or u.role=="owner") %}
                                         {% include page ~ "/partials/row_actions.html" ignore missing %}
                                         {% if page in ["models","sources","strategies","risk-groups","research"] %}
                                             <button type="button"

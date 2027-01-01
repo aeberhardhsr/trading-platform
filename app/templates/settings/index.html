@@ -21,10 +21,6 @@
         {% endwith %}
     {% elif tab=="security" %}
         {% include "settings/partials/security.html" %}
-        {% if u.role=="owner" %}
-            {% include "settings/partials/user_modal.html" %}
-            {% include "partials/table.html" %}
-        {% endif %}
     {% elif tab=="emergency" %}
         {% include "partials/emergency_controls.html" %}
     {% endif %}

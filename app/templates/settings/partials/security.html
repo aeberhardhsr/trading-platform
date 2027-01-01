@@ -1,11 +1,47 @@
-<section>
-    <h2>Zugang und Sicherheit</h2>
-    <p>{{ u.name }} · {{ u.role }} · MFA aktiv · UTC · USDT</p>
-    <div class="row">
-        {{ open('MFA erneuern', 'reauth') }}
-        {% if u.role=="owner" %}
-            {{ open('Benutzer hinzufügen', 'account') }}
-        {% endif %}
-        {{ button('Abmelden', 'auth/logout') }}
+{% if u.role=="owner" %}
+    {% include "settings/partials/user_modal.html" %}
+{% endif %}
+{% include "partials/table.html" %}
+{% call dialog('device','MFA erneuern','auth/device-factor') %}
+    <div data-current-device>
+        <h3 class="field-section">Bisheriges Gerät bestätigen</h3>
+        <p>Du wechselst das Gerät für <strong>{{ u.name }}</strong>. Dein bisheriger Authenticator bleibt bis zur Bestätigung des neuen Geräts aktiv.</p>
+        <label>
+            Aktuelles Passwort<input name="password"
+                                     type="password"
+                                     autocomplete="current-password"
+                                     required>
+        </label>
+        <label>
+            Code vom bisherigen Gerät<input name="otp"
+                                            inputmode="numeric"
+                                            autocomplete="one-time-code"
+                                            pattern="[0-9]{6}"
+                                            required>
+        </label>
+        <p class="hint">Wurde der Code bereits für die Anmeldung verwendet, warte auf den nächsten.</p>
     </div>
-</section>
+    <div data-new-device hidden>
+        <h3 class="field-section">Neues Gerät einrichten</h3>
+        <p>Scanne den QR-Code mit deinem neuen Gerät und gib den Code innerhalb von fünf Minuten ein.</p>
+        <img width="212" height="212" alt="QR-Code für den neuen Authenticator">
+        <details>
+            <summary>Schlüssel manuell eingeben</summary>
+            <code></code>
+        </details>
+        <input name="challenge" type="hidden" disabled>
+        <label>
+            Code vom neuen Gerät<input name="otp"
+                                       inputmode="numeric"
+                                       autocomplete="one-time-code"
+                                       pattern="[0-9]{6}"
+                                       required
+                                       disabled>
+        </label>
+        <p>Die Bestätigung ersetzt das alte Gerät und den Wiederherstellungscode. Alle anderen Sitzungen werden beendet.</p>
+    </div>
+{% endcall %}
+{% call dialog('recovery-code','Wiederherstellungscode sichern') %}
+    <p>Dieser Code wird einmal angezeigt. Bewahre ihn getrennt vom Authenticator auf.</p>
+    <code data-recovery></code>
+{% endcall %}

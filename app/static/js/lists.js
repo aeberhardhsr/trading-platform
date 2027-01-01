@@ -60,9 +60,45 @@ const lists = (() => {
         button(page + 1, "›", "Weiter", page === pages);
     }
 
+    function decorateAction(button) {
+        const d = button.dataset;
+        const action = d.body ? JSON.parse(d.body).action : "";
+        const mode = d.open || d.path?.split("/").pop() || "";
+        const icon = "detailsValue" in d ? "information-circle" : d.history ? "clock" :
+            d.id && mode === "create" ? "pencil" : mode.startsWith("copy") ? "square-3-stack-3d" :
+            mode.startsWith("rollback") ? "arrow-uturn-left" :
+            ({
+                device: "shield-check",
+                create: "square-3-stack-3d",
+                disable: "x-mark",
+                test: "arrow-path",
+                start: "arrow-right",
+                pause: "clock",
+                exit_only: "arrow-left",
+                archive: "cube",
+                cancel: "x-mark",
+                ack: "check",
+                decision: "check",
+                judge: "pencil"
+            })[action || mode] || "magnifying-glass";
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.classList.add("list-icon");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        const use = document.createElementNS(svg.namespaceURI, "use");
+        use.setAttribute("href", "/static/vendor/heroicons-outline-2.2.0.svg#" + icon);
+        svg.append(use);
+        const label = document.createElement("span");
+        label.textContent = button.textContent.trim();
+        button.replaceChildren(svg, label);
+        button.classList.add("action-menu-item");
+        if (["disable", "archive", "cancel"].includes(action || mode)) button.classList.add("destructive");
+    }
+
     function init() {
         document.querySelectorAll('[data-grid="local"]').forEach(grid => populate(grid));
         document.querySelectorAll(".row-menu dialog").forEach(dialog => dialog.closest("td").append(dialog));
+        document.querySelectorAll("[data-action-menu] > button:not(.action-menu-item)").forEach(decorateAction);
     }
     async function update(form, page) {
         const grid = form.closest("[data-grid]");
