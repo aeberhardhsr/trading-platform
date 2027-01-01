@@ -1,0 +1,2 @@
+# Betriebsmodus
+Vorrang der direkten Betreiberanweisung vor getrennter Bereitstellung. Ein Compose-Projekt, ein PostgreSQL-Cluster, separate Datenbanken für PAPER, TESTNET und LIVE. Die Steuerung liegt in der PAPER-Datenbank. Jede Freigabe ist lokal gebunden. Beim Wechsel zuerst die bisherige Seite sperren, erst dann die neue freigeben. Eine Unterbrechung darf beide Seiten anhalten. Alte Browserseiten müssen den Modus und seine Generation mitsenden. Simulation übernimmt keine Liveobjekte. Separate Compose-Projekte dienen ausschliesslich isolierten automatischen Tests.
