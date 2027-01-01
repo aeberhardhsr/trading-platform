@@ -45,12 +45,14 @@ Route | Gegenstand
 /alerts | Quittierung bei bestehender harter Sperre
 /audit | Seitengrösse, Seitenwechsel, Live-Suche, Suchfeld leeren und Änderungsnachweis über test_audit
 /operations | Lokale Live-Suche, Suchfeld leeren und Messwerte über test_pages
+/settings?tab=security | QR-Gerätewechsel mit bisherigem und neuem Faktor, Sitzungswechsel und eigener Menüaktion über test_change_authenticator, test_security_own_row und Browserlauf
 /settings?tab=connections | Rollen der Prüfaufträge, simulierte Antworten aller sieben Verbindungsarten und redigierte Fehler über test_probes.py und test_connection_check
 /settings | Tabs, Zugänge, MFA-Sperre, Modellprofile, gesperrter Wechsel, Wiederanlauf, zusätzlich isolierter Wechsel mit Rückkehr über test_ui_switch
 
 ## Schnittstellen
 
 - [x] Generierte [OpenAPI-Datei](../contracts/openapi.json) und JSON-Schemata gegen den Quellstand prüfen mit `python -m scripts.contracts`. Für beabsichtigte Änderungen zusätzlich `--write` verwenden und den Unterschied prüfen.
+- [x] Sitzungsablauf bei laufendem Stream über test_stream_ends_after_logout, Abbruch und erneute Bestätigung im Browser sowie Rollenfehler über test_step_up.
 - [x] Schreibschutz, Versionskonflikte, CSRF, Rollen, Sitzung, Idempotenz und asynchrone Antwort mit `python -m scripts.qa test-integration tests/test_api.py tests/test_switch_api.py`.
 - [x] Lokale REST-, WebSocket-, Feed-, Modell- und Telegram-Verträge mit `python -m scripts.qa test-integration tests/test_contracts.py tests/test_reconnect.py tests/test_workers.py`.
 - [ ] Extern freigegebenes Testnet einschliesslich symbolbezogener Schutz- und Stornovorgänge. Die Leseprobe im Betriebsbuch ist nur der erste Schritt.

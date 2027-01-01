@@ -17,6 +17,14 @@ Nach der Einrichtung den zentralen Proxy auf `http://127.0.0.1:8000` richten, we
 
 Nach der Umschaltung HTTPS-Zertifikat, Anmeldung mit Secure-Cookie, Statusänderungen per Stream und Zugriffsgrenze prüfen. `/api/v1/health/live` prüft den Webdienst. `/api/v1/health/ready` liefert bei einer Handelssperre oder veraltetem Abgleich HTTP 503. Im Proxy für die Erreichbarkeit des Cockpits den ersten Endpunkt verwenden, damit die Bedienung bei einer Sperre möglich bleibt.
 
+### Gerätewechsel
+
+Für einen geplanten Wechsel unter **Einstellungen → Benutzer & Sicherheit** (für andere Rollen **Sicherheit**) im Drei-Punkte-Menü der eigenen Zeile **MFA erneuern** wählen. Passwort und einen noch nicht verwendeten Code des alten Geräts eingeben. Den neuen QR-Code scannen und innerhalb von fünf Minuten einen Code vom neuen Gerät bestätigen. Abbruch oder eine ungültige Eingabe lassen den bisherigen Faktor bestehen. Beim erfolgreichen Wechsel werden die anderen Sitzungen beendet und der bisherige Wiederherstellungscode ersetzt. Den neuen Code vor dem Schliessen des Dialogs sichern. Bei fehlendem Altgerät gilt die Wiederherstellung aus Schritt 4.
+
+### Bestätigung geschützter Aktionen
+
+Eine Sitzung läuft höchstens acht Stunden. Wenn der letzte Nachweis älter als fünf Minuten ist, zeigt die Webapp vor einer geschützten Aktion einen eigenen Dialog an. Der aktuelle Code bestätigt genau den unterbrochenen Auftrag. Nach Abbruch bleiben die Eingaben im ursprünglichen Dialog erhalten. Ein neuer QR-Code ist dafür nicht erforderlich.
+
 ## Betriebsarten und Notfall
 
 * Unter Einstellungen zeigt der Schalter PAPER oder LIVE. Die Umschaltung gilt global für alle angemeldeten Bediener. Ein zweiter Browser muss seine Ansicht aktualisieren. Alte Schreibzugriffe ergeben 409. Testnet hat eine eigene Schaltfläche und dasselbe Bedienkonzept.
@@ -31,7 +39,7 @@ Nach der Umschaltung HTTPS-Zertifikat, Anmeldung mit Secure-Cookie, Statusänder
 
 ### Verbindungen
 
-Unter **Einstellungen → Verbindungen** kann der Eigentümer Zugänge einrichten, ersetzen oder entfernen. Für Änderungen und Tests darf die letzte MFA-Prüfung höchstens fünf Minuten zurückliegen. Über die User-Pill oben rechts lässt sie sich erneuern. Beim Ändern alle Werte neu eingeben. Die Oberfläche zeigt den Speicherstatus, keine bereits hinterlegten Geheimnisse. Ein gespeicherter Zugang ist noch kein erfolgreicher Verbindungstest.
+Unter **Einstellungen → Verbindungen** kann der Eigentümer Zugänge einrichten, ersetzen oder entfernen. Für Änderungen und Tests darf die letzte MFA-Prüfung höchstens fünf Minuten zurückliegen. Bei Bedarf erscheint der Bestätigungsdialog automatisch. Beim Ändern alle Werte neu eingeben. Die Oberfläche zeigt den Speicherstatus, keine bereits hinterlegten Geheimnisse. Ein gespeicherter Zugang ist noch kein erfolgreicher Verbindungstest.
 
 | Dienst | Eingaben und Verwendung |
 |---|---|
@@ -44,7 +52,7 @@ Unter **Einstellungen → Verbindungen** kann der Eigentümer Zugänge einrichte
 
 **Verbindung testen** prüft den gespeicherten Stand. Das Ergebnis steht direkt beim jeweiligen Zugang. Der Dienst liest bei Binance das Spot-Konto, bei OpenAI und Ollama die Modellliste und bei Telegram die Chatdaten. Er verschickt keine Nachricht und löst weder eine Order noch eine Modellanfrage zur Textgenerierung aus. Der Test gibt keine Handelsrechte frei und ersetzt weder die Pilotprüfung noch den fachlichen Profiltest.
 
-Für Nachrichtenquellen prüft der Dienst die HTTPS-Erreichbarkeit der freigegebenen Hosts. Ein Feed benötigt zusätzlich eine kostenfreie, nicht archivierte Quelle im aktuellen Konto mit passender Kennung und passendem Zielhost. Der Dienst ruft die hinterlegte URL mit dem gespeicherten Token ab. Zwischen zwei Tests desselben Zugangs mindestens zehn Sekunden warten. Bei abgelaufener MFA über das Benutzermenü **MFA erneuern** wählen. In der isolierten Testsuite bleiben externe Abrufe gesperrt.
+Für Nachrichtenquellen prüft der Dienst die HTTPS-Erreichbarkeit der freigegebenen Hosts. Ein Feed benötigt zusätzlich eine kostenfreie, nicht archivierte Quelle im aktuellen Konto mit passender Kennung und passendem Zielhost. Der Dienst ruft die hinterlegte URL mit dem gespeicherten Token ab. Zwischen zwei Tests desselben Zugangs mindestens zehn Sekunden warten. In der isolierten Testsuite bleiben externe Abrufe gesperrt.
 
 Die Verbindungen gelten installationsweit. Modellprofile bleiben dem ausgewählten Konto zugeordnet. Bei der Übernahme bestehender Installationen lesen die Worker bisherige Dienstdateien nur so lange, bis für den jeweiligen Zugang ein Webeintrag vorliegt. Nach dem Entfernen eines Webeintrags greift der Dienst nicht wieder auf alte Zugangsdaten zurück. Veraltete Schlüssel beim Anbieter widerrufen.
 

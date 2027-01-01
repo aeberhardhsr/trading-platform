@@ -10,9 +10,19 @@ Nach dem Vorbild von [itops-platform](https://github.com/Wild-Kupfer-AG/itops-pl
 
 Die Sidebar verwendet native `details`-Elemente und dieselben Klassen für Abschnittstitel, Links und Symbolansicht wie die Vorlage. Die User-Pill zeigt Initialen, Benutzername und Rolle. Die lokalen SVG-Symbole stammen aus Heroicons 2.2.0 ([MIT-Lizenz](../../app/static/vendor/heroicons-LICENSE)). Die Modellverwaltung ist ein Tab in `settings/index.html`. Der bisherige Einstieg `/models` liefert eine permanente Weiterleitung mit den vorhandenen Listenparametern. Die Ressource `/api/v1/models` bleibt unverändert.
 
+### Sitzungen, MFA und Ereignisstream
+
+Für einen fehlenden aktuellen Nachweis meldet die API HTTP 403 mit `MFA_REQUIRED`. Andere Berechtigungsfehler lösen keinen MFA-Dialog aus. Der Browser zeigt den Dialog über dem laufenden Formular. `POST /api/v1/auth/reauth` ersetzt Sitzungscookie und CSRF-Wert unter Beibehaltung der ursprünglichen Ablaufzeit. Danach wird der Stream neu verbunden und die Anfrage einmal mit demselben Idempotenzschlüssel wiederholt. Beim Abbruch entfällt die Wiederholung.
+
+Für den Gerätewechsel prüft `POST /api/v1/auth/device-factor` das Passwort und einen unbenutzten Code des vorhandenen Geräts. Der QR-Nachweis ist an die Sitzung und den bisherigen Faktor gebunden. Erst `POST /api/v1/auth/change-device` mit einem gültigen Code des neuen Geräts ersetzt Faktor und Wiederherstellungscode, beendet andere Sitzungen und protokolliert den Wechsel ohne Geheimnisse.
+
+Die Prüfung einer ungültigen Sitzung beim Öffnen von `/api/v1/stream` ergibt HTTP 401. Bei einem bereits laufenden Stream sendet der Server stattdessen das Ereignis `session-ended` und beendet den Generator. Damit entfällt der Versuch, nach Beginn einer Streaming-Antwort einen zweiten HTTP-Status zu senden.
+
 ### Formulare und Listen
 
 Das Makro in `app/templates/partials/modal.html` stellt den einzigen Dialograhmen für Datenpflege, Detailansichten und Bestätigungen. `app/web/forms.py` bildet die Eingabemodelle auf Felder ab. `partials/fields.html` rendert verschachtelte Gruppen, wiederholbare Varianten und Zeiträume. Die serverseitigen Modelle prüfen jede Änderung. Die Not-Aus-Taste bleibt sofort wirksam.
+
+`notifications.js` zeigt Rückmeldungen über die Popover-API an. Nach zwei Sekunden beginnt die Ausblendung. Für einen Seitenwechsel speichert die Anwendung nur einen festen Bestätigungstext im Sitzungsspeicher des Tabs. Feldfehler und Wiederherstellungscodes bleiben direkt im jeweiligen Formular oder Dialog.
 
 `partials/list_controls.html` und `partials/pagination.html` werden für die serverseitig gefilterten Tabellen und die vollständigen lokalen Messwert- und Kostenlisten verwendet. `X-List-Only` fordert das Tabellenfragment mit denselben Sitzungs- und Rollenprüfungen an. Konto und Generation werden vor dem Austausch verglichen.
 
