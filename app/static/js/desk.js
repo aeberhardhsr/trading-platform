@@ -199,7 +199,8 @@ async function execute(path, data, method, el) {
             message("Ausführungen und offene Restmengen unter Aufträge kontrollieren.", "success");
         } else if (res.recovery) {
             clearFactor();
-            el.form?.reset();
+            if (path === "auth/change-device") security.deviceStage(el.form);
+            else el.form?.reset();
             $("dialog[open]")?.close();
             if (ctx.csrf) {
                 security.recovery(res.recovery);
