@@ -20,14 +20,13 @@
     {% endif %}
     {% if u.role=="owner" and a.mode=="PAPER" %}
         {{ open('Pilot konfigurieren', 'pilot') }}
+        {% call dialog('pilot','Pilot prüfen und freigeben','settings/pilot-approve') %}
+            <p>Die Freigabe ist an das Zielkonto, den Schlüssel und diese Konfiguration gebunden.</p>
+            <div data-pilot-form data-accounts="{{ dump(pilot_accounts) }}">{{ render(schema) }}</div>
+            <button type="button" data-pilot>Auswirkung prüfen</button>
+            <output></output>
+        {% endcall %}
     {% endif %}
-    {% call dialog('pilot','Pilot prüfen und freigeben','settings/pilot-approve') %}
-        <label>
-            Geprüftes Pilotprofil · JSON<textarea required name="json"></textarea>
-        </label>
-        <button type="button" data-pilot>Auswirkung prüfen</button>
-        <pre></pre>
-    {% endcall %}
     {% if standby %}
         <div class="notice">
             <b>LIVE · {{ standby.id }} · {{ standby.state }} · {{ standby.reason }}</b>

@@ -1,9 +1,31 @@
 {% extends "base.html" %}
 {% block content %}
-    {% include "settings/partials/mode.html" %}
-    {% include "settings/partials/security.html" %}
-    {% include "settings/partials/reauth_modal.html" %}
-    {% include "settings/partials/user_modal.html" %}
-    {% include "partials/emergency_controls.html" %}
-    {% include "partials/table.html" %}
+    {% if u.role=="owner" %}
+        <nav class="tabs" aria-label="Einstellungen">
+            <a href="/settings" {% if not model_tab %}aria-current="page"{% endif %}>Übersicht</a>
+            <a href="/settings?tab=models"
+               {% if model_tab %}aria-current="page"{% endif %}>Modelle</a>
+        </nav>
+    {% endif %}
+    {% if model_tab %}
+        {% with page="models" %}
+            <div class="row">
+                <h2>Modellprofile</h2>
+                {{ open('+ Modell erstellen', 'create', 'primary') }}
+            </div>
+            {% include "partials/create_modal.html" %}
+            {% include "partials/table.html" %}
+        {% endwith %}
+    {% else %}
+        {% include "settings/partials/mode.html" %}
+        {% include "settings/partials/security.html" %}
+        {% if u.role=="owner" %}
+            {% include "settings/partials/connections.html" %}
+            {% include "settings/partials/user_modal.html" %}
+        {% endif %}
+        {% include "partials/emergency_controls.html" %}
+        {% if u.role=="owner" %}
+            {% include "partials/table.html" %}
+        {% endif %}
+    {% endif %}
 {% endblock %}

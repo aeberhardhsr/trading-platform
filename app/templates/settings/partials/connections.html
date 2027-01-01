@@ -1,0 +1,58 @@
+{% macro integration(provider,alias='') %}
+    {% set worker, title, fields = providers[provider] %}
+    {% set name = 'feed-' ~ alias if alias else provider %}
+    {% set saved = connections.get(name,{}) %}
+    <div class="integration">
+        <div>
+            <strong>{{ title }}{% if alias %} · {{ alias }}{% endif %}</strong>
+            <p class="muted">{{ 'Gespeichert · ' ~ saved.changed.strftime("%d.%m.%Y") if saved.configured else 'Kein Eintrag in der Webapp' }}</p>
+        </div>
+        <div class="row">
+            {{ open('Ändern' if saved.configured else 'Einrichten','connect-' ~ name) }}
+            {% if saved.configured %}
+                {{ button('Entfernen','settings/connections',{'provider':provider,'alias':alias,'version':saved.version,'remove':true}) }}
+            {% endif %}
+        </div>
+        {% call dialog('connect-' ~ name,title ~ (' · ' ~ alias if alias else ''),'settings/connections') %}
+            <input type="hidden" name="provider" value="{{ provider }}">
+            <input type="hidden" name="version" value="{{ saved.version or 0 }}">
+            {% if worker=="execution" %}<p>Nur Spot ohne Auszahlungsrechte. Änderungen setzen eine erneute Pilotprüfung voraus. Eine Speicherung aktiviert keinen Handel.</p>{% endif %}
+            {% if provider=="feed" %}
+                <label>Kennung<input name="alias"
+                                     required
+                                     pattern="[a-zA-Z0-9_\-]+"
+                                     value="{{ alias }}"
+                                     {% if alias %}readonly{% endif %}></label>
+            {% endif %}
+            {% if saved.configured %}<p>Alle Werte erneut eingeben. Speichern ersetzt den bisherigen Zugang.</p>{% endif %}
+            {% for field, label in fields.items() %}
+                <label>
+                    {{ label }}
+                    {% if provider=="ollama" %}
+                        <select name="host">{% for host in ollama %}<option>{{ host }}</option>{% endfor %}</select>
+                    {% elif field=="hosts" %}
+                        <textarea name="hosts" required placeholder="news.example.org"></textarea>
+                    {% else %}
+                        <input name="{{ field }}"
+                               required
+                               type="{{ 'text' if field in ['host','channel'] else 'password' }}"
+                               autocomplete="off">
+                    {% endif %}
+                </label>
+            {% endfor %}
+        {% endcall %}
+    </div>
+{% endmacro %}
+<section>
+    <div class="row">
+        <h2>Verbindungen</h2>
+        <a class="button" href="/settings?tab=models">Modelle verwalten</a>
+    </div>
+    <p class="muted">Zugänge gelten für die gesamte Installation. Für Änderungen ist eine aktuelle MFA erforderlich.</p>
+    <div class="integration-grid">
+        {% for provider in providers %}{{ integration(provider) }}{% endfor %}
+        {% for name, entry in connections.items() if name.startswith('feed-') %}
+            {{ integration('feed', name[5:]) }}
+        {% endfor %}
+    </div>
+</section>

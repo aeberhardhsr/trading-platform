@@ -1,4 +1,4 @@
 {% call dialog('replay','Historischer Vergleich','backtests') %}
-    {{ input('Bot-ID', 'bot') }}
+    {{ select('Bot', 'bot',bot_names) }}
     {{ input('Startkapital', 'capital', '10000') }}
 {% endcall %}

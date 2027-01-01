@@ -6,5 +6,8 @@
             Anzahl {{ quality.n }} · Fehlalarme {{ quality.false }} · Übersehen {{ quality.missed }} · Präzision {{ quality.precision|money }} · Trefferquote {{ quality.recall|money }} · Kosten je Ereignis {{ quality.cost|money }}
         </div>
     </section>
+    {% call dialog('judge','Belege prüfen','events') %}
+        {{ render(schema) }}
+    {% endcall %}
     {% include "partials/table.html" %}
 {% endblock %}

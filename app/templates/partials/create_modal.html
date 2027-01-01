@@ -1,5 +1,17 @@
-{% call dialog('create','Eintrag erstellen','hypotheses' if page=='research' else page) %}
-    <label>
-        Konfiguration · JSON<textarea name="json" required></textarea>
-    </label>
+{% set resource = 'hypotheses' if page=='research' else page %}
+{% call dialog('create', 'Bot erstellen' if page=='bots' else 'Eintrag erstellen', resource) %}
+    <div data-editor="{{ resource }}">
+        {{ render(schema) }}
+        {% if page not in ["bots","research"] %}
+            <label data-status hidden>
+                Status
+                <select name="state" disabled>
+                    <option>DRAFT</option>
+                    <option>ACTIVE</option>
+                    <option>PAUSED</option>
+                    <option>ARCHIVED</option>
+                </select>
+            </label>
+        {% endif %}
+    </div>
 {% endcall %}

@@ -1,0 +1,81 @@
+{% macro render(specs, prefix='') %}
+    <div class="form-grid">
+        {% for f in specs %}
+            {% set key = prefix ~ f.name %}
+            {% set live = key in ['testnet','paper','history','criteria'] %}
+            {% if f.type == "group" %}
+                <fieldset class="wide group" {% if live %}data-live{% endif %}>
+                    <legend>{{ f.label }}</legend>
+                    {{ render(f.children, key ~ '.') }}
+                </fieldset>
+            {% elif f.type in ["periods","repeat","mapping"] %}
+                <fieldset class="wide group"
+                          data-collection="{{ key }}"
+                          data-kind="{{ f.type }}">
+                    <legend>{{ f.label }}</legend>
+                    <template>
+                        <div class="collection-item">
+                            {% if f.type=="repeat" %}
+                                {{ render(f.children) }}
+                            {% elif f.type=="periods" %}
+                                <label>
+                                    Beginn (UTC)<input type="datetime-local" name="from" required>
+                                </label>
+                                <label>
+                                    Ende (UTC)<input type="datetime-local" name="to" required>
+                                </label>
+                            {% else %}
+                                {% if f.name=="phase_factors" %}
+                                    <label>Marktphase<select name="key">{% for phase in ['NORMAL','TREND','VOLATILE','ILLIQUID','UNKNOWN'] %}<option>{{ phase }}</option>{% endfor %}</select></label>
+                                {% else %}
+                                    <label>
+                                        Asset<input name="key" required pattern="[A-Z0-9]+">
+                                    </label>
+                                {% endif %}
+                                <label>
+                                    Wert<input name="value" type="number" step="any" min="0" required>
+                                </label>
+                            {% endif %}
+                            <button type="button" data-drop>Entfernen</button>
+                        </div>
+                    </template>
+                    <button type="button" data-add>+ Hinzufügen</button>
+                </fieldset>
+            {% elif f.type=="hidden" %}
+                <input type="hidden" name="{{ key }}" value="{{ f.value }}">
+            {% elif f.type=="checkbox" %}
+                <label class="check"><input name="{{ key }}"
+                                            type="checkbox"
+                                            {% if f.value %}checked{% endif %}>{{ f.label }}</label>
+            {% else %}
+                <label {% if f.type in ['memo','multiple','list'] %}class="wide"{% endif %}
+                       {% if live %}data-live{% endif %}>
+                    {{ f.label }}{% if f.type=="datetime-local" %} (UTC){% endif %}
+                    {% if f.type in ["select","multiple"] %}
+                        <select name="{{ key }}"
+                                {% if f.type=='multiple' %}multiple{% endif %}
+                                {% if f.required %}required{% endif %}>
+                            {% for code, title in f.options.items() %}
+                                <option value="{{ code }}"
+                                        {% if code==f.value or (f.type=='multiple' and code in f.value) %}selected{% endif %}>{{ title }}</option>
+                            {% endfor %}
+                        </select>
+                    {% elif f.type=="memo" %}
+                        <textarea name="{{ key }}" {% if f.required %}required{% endif %}>{{ f.value }}</textarea>
+                    {% elif f.type=="list" %}
+                        <textarea name="{{ key }}"
+                                  data-list
+                                  placeholder="Ein Wert pro Zeile"
+                                  {% if f.required %}required{% endif %}>{{ f.value|join('\n') }}</textarea>
+                    {% else %}
+                        <input name="{{ key }}"
+                               type="{{ f.type }}"
+                               value="{{ f.value }}"
+                               {% if f.step %}step="{{ f.step }}"{% endif %}
+                               {% if f.required %}required{% endif %}>
+                    {% endif %}
+                </label>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endmacro %}

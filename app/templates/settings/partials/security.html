@@ -9,7 +9,3 @@
         {{ button('Abmelden', 'auth/logout') }}
     </div>
 </section>
-<section>
-    <h2>Verbindungen</h2>
-    <p>Binance Spot · {{ 'Schlüssel hinterlegt' if a.policy.get("fingerprint") else 'Nicht konfiguriert'}}. Telegram und Modellzugänge werden über lokale Secret-Dateien eingerichtet.</p>
-</section>

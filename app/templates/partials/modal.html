@@ -1,0 +1,23 @@
+{% macro dialog(id, title, path='', method='POST', disabled=false) -%}
+    <dialog id="{{ id }}" class="modal" aria-labelledby="{{ id }}-title">
+        <form method="post"
+              {% if path %}data-path="{{ path }}" data-method="{{ method }}"{% else %}data-display{% endif %}>
+            <div class="modal-head">
+                <div>
+                    <small>{{ a.mode }} · {{ a.id }}</small>
+                    <h2 id="{{ id }}-title">{{ title }}</h2>
+                </div>
+                <button type="button" data-close aria-label="Schliessen">×</button>
+            </div>
+            <div class="modal-content">{{ caller() }}</div>
+            <p role="alert"></p>
+            <div class="modal-foot">
+                <button type="button"
+                        data-close>{{ 'Schliessen' if not path and id!='confirm' else 'Abbrechen' }}</button>
+                {% if path or id=="confirm" %}
+                    <button type="submit" class="primary" {% if disabled %}disabled{% endif %}>Bestätigen</button>
+                {% endif %}
+            </div>
+        </form>
+    </dialog>
+{%- endmacro %}

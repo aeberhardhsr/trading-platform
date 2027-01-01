@@ -2,10 +2,9 @@
 {% block content %}
     {% include "partials/emergency_controls.html" %}
     {% if comparison %}
-        <section>
-            <h2>Ausführung und Simulation</h2>
-            <pre>{{dump(comparison)}}</pre>
-        </section>
+        <button type="button"
+                data-comparison
+                data-details-value="{{ dump(comparison) }}">Ausführung und Simulation</button>
     {% endif %}
     {% include "partials/table.html" %}
 {% endblock %}

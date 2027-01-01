@@ -1,4 +1,9 @@
 {{ open('Analysieren','analyse'+id) }}
-{% call dialog('analyse'+id,'Modelllauf anfordern','news/'+id+'/analyse') %}
-    {{ input('Aktive Profil-ID', 'profile') }}
+{% call dialog('analyse'+id,'Modelllauf anfordern','news/'+id+'/analyse', disabled=not profiles) %}
+    {% if profiles %}
+        {{ select('Aktives Modellprofil', 'profile', profiles) }}
+    {% else %}
+        <p>Kein aktives Profil. <a href="/settings?tab=models">Modell einrichten</a></p>
+        <input type="hidden" name="profile" value="">
+    {% endif %}
 {% endcall %}
