@@ -20,6 +20,7 @@ from app.core.db import (
     require,
     sql,
 )
+from app.integrations.connections import save_connection
 from app.modules.operations.release import control, switch
 from app.modules.trading.book import snapshot
 from app.web.actions import RESOURCES, action
@@ -64,7 +65,7 @@ def output(value, status=200):
     return Response(enc(value), status_code=status, media_type="application/json")
 
 
-def query(c, a, path, request):
+def query(c, a, path, request, listing=None):
     q = request.query_params
     page = max(1, int(q.get("page", 1)))
     size = min(100, max(1, int(q.get("size", 20))))
@@ -79,12 +80,10 @@ def query(c, a, path, request):
         from app.modules.operations.operations import metrics
 
         return metrics(c, a)
-    if kind == "users":
-        return allrows(c, "select name as id,role,enabled from users order by name")
+
     if kind == "sessions":
         return allrows(c, "select id,mode,state,since from accounts order by since desc")
-    if kind == "pulses":
-        return allrows(c, "select worker as id,seen as created,body from pulses order by worker")
+
     table = {
         "audit": "events",
         "discrepancies": "events",
@@ -95,7 +94,19 @@ def query(c, a, path, request):
     }.get(kind, "docs")
     args = {"aid": a["id"], "size": size, "offset": (page - 1) * size}
     cond = ["aid=:aid"]
-    if table == "docs":
+    status = {"orders": "state", "events": "kind", "jobs": "status", "ledger": "kind", "fills": "asset"}.get(
+        table, "state"
+    )
+    sort = "seq" if table in ("events", "ledger") else "created"
+    if kind in ("users", "pulses"):
+        cond = ["true"]
+        if kind == "users":
+            table = "(select name as id,role,enabled,case when enabled then 'Aktiv' else 'Gesperrt' end as state from users)"
+            sort = "id"
+        else:
+            table = "(select worker as id,seen as created,body from pulses)"
+            status = "id"
+    elif table == "docs":
         cond.append("kind=:k")
         args["k"] = kind
     if kind == "discrepancies":
@@ -110,16 +121,46 @@ def query(c, a, path, request):
         cond.append("cast(t as text) ilike :search")
         args["search"] = "%" + q["q"][:100] + "%"
     for key, op in [("from", ">="), ("to", "<")]:
-        if q.get(key):
+        if q.get(key) and kind != "users":
             cond.append(f"created {op} cast(:{key} as timestamptz)")
             args[key] = q[key]
-    sort = "seq" if table in ("events", "ledger") else "created"
+    current = q.get("status", "")
+    if listing is not None and not item:
+        counts = allrows(
+            c,
+            f"select {status} as label,count(*) as n from {table} t where "
+            + " and ".join(cond)
+            + f" group by {status} order by {status}",
+            **args,
+        )
+        options = {r["label"]: r["n"] for r in counts}
+        total = options.get(current, 0) if current else sum(options.values())
+        if current:
+            options.setdefault(current, 0)
+        pages = max(1, (total + size - 1) // size)
+        page = min(page, pages)
+        args["offset"] = (page - 1) * size
+        listing.update(
+            page=page,
+            size=size,
+            total=total,
+            pages=pages,
+            options=options,
+            first=args["offset"] + 1 if total else 0,
+            last=min(page * size, total),
+        )
+    if current and not item:
+        cond.append(f"{status}=:selected")
+        args["selected"] = current
     direction = "asc" if q.get("sort") == "asc" else "desc"
+    order = f"{sort} {direction}"
+    if table in ("orders", "jobs", "docs") or kind == "pulses":
+        order += ",id " + direction
     rows = allrows(
         c,
         f"select * from {table} t where "
         + " and ".join(cond)
-        + f" order by {sort} {direction} limit :size offset :offset",
+        + f" order by {order} limit :size offset :offset",
         **args,
     )
     if item:
@@ -220,7 +261,15 @@ def write(request: Request, data: dict = Body(...)):
             if path == "settings/mode":
                 require(u["role"] == "owner", "Eigentümer erforderlich", 403)
             else:
-                result = action(c, a, u, path, data, request.method)
+                if path == "settings/connections":
+                    require(
+                        data.get("provider") not in ("live", "testnet") or mode == "PAPER",
+                        "Binance-Zugang nur aus PAPER ändern",
+                        409,
+                    )
+                    result = save_connection(c if mode == "PAPER" else gate, u, data)
+                else:
+                    result = action(c, a, u, path, data, request.method)
                 event(c, a, "command." + path, dict(result=result), scope)
                 sql(c, "insert into commands values(:k,:h,:r)", k=scope, h=fingerprint, r=enc(result))
                 return output(result, status)
@@ -289,6 +338,7 @@ routes(
         "news/{id}/analyse",
         "proposals",
         "settings/mode",
+        "settings/connections",
         "settings/pilot-preview",
         "settings/pilot-approve",
         "policy",

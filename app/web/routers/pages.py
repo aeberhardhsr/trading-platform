@@ -7,8 +7,10 @@ from fastapi.templating import Jinja2Templates
 from app.core.config import APP_DIR, local_setup
 from app.core.db import Problem, account, allrows, doc, engine, now, one, require
 from app.core.domain import TEMPLATES
+from app.integrations.connections import OLLAMA, PROVIDERS, summary
 from app.modules.operations.release import checks
 from app.modules.trading.book import snapshot
+from app.web.forms import LABELS, MODELS, describe
 from app.web.routers.api import context, query
 
 router = APIRouter()
@@ -37,6 +39,13 @@ pages = {
     "operations": "Betrieb",
     "settings": "Einstellungen",
 }
+sections: dict[str, list[tuple[str, str]]] = {}
+for idx, (slug, label) in enumerate(pages.items()):
+    if slug in ("dashboard", "sources", "orders", "alerts"):
+        section = {"dashboard": "Handel", "sources": "Labor", "orders": "Finanzen", "alerts": "System"}[slug]
+        sections[section] = []
+    sections[section].append((slug, "◫◉◇◎▥⊞◈▤◌△▦◧✓⇄≡⊙↗◍△▧⊕⚙"[idx]))
+
 mapping = {
     "master": "targets",
     "intelligence": "events",
@@ -82,17 +91,24 @@ def view(request: Request, page: str, item: str = ""):
         u, ctl = context(request)
     except Problem:
         return RedirectResponse("/login")
+    model_tab = page == "settings" and request.query_params.get("tab") == "models" and u["role"] == "owner"
+    list_page = "models" if model_tab else page
+    require(not item or page in ("bots", "orders"), "Seite fehlt", 404)
+    listing: dict = {}
+    connections = {}
+    pilot_accounts = {}
     with engine(ctl["mode"]).begin() as c:
         a = account(c, False)
-        path = mapping.get(page, page)
+        path = mapping.get(list_page, list_page)
         if path == "users" and u["role"] != "owner":
             rows = []
         else:
             if path == "users":
                 with engine().begin() as identities:
-                    rows = query(identities, a, path, request)
+                    rows = query(identities, a, path, request, listing)
+                    connections = summary(identities)
             else:
-                rows = query(c, a, path + ("/" + item if item else ""), request)
+                rows = query(c, a, path + ("/" + item if item else ""), request, listing)
         if item:
             rows = [rows]
         if page == "sources":
@@ -120,11 +136,39 @@ def view(request: Request, page: str, item: str = ""):
                     trade["slippage_usdt"] = (trade["price"] - Decimal(order["plan"]["reference"])) * (
                         1 if order["side"] == "BUY" else -1
                     )
+        from app.modules.research.research import CATEGORIES
+
+        profiles = (
+            {
+                r["id"]: r["name"]
+                for r in allrows(
+                    c,
+                    "select id,body->>'name' as name from docs where aid=:a and kind='models' and state='ACTIVE' order by name",
+                    a=a["id"],
+                )
+            }
+            if page == "news"
+            else {}
+        )
+        list_context = dict(
+            profiles=profiles,
+            page=list_page,
+            rows=rows,
+            item=item,
+            listing=listing,
+            categories=CATEGORIES,
+            model_tab=model_tab,
+            a=a,
+            u=u,
+            ctl=ctl,
+            dump=lambda x: json.dumps(x, default=str, ensure_ascii=False),
+        )
+        if request.headers.get("X-List-Only") == "1" and not item and listing:
+            return templates.TemplateResponse(request, "partials/table_fragment.html", list_context)
         s = snapshot(c, a)
         from app.modules.portfolio.analytics import chf, compare
         from app.modules.portfolio.report import report
         from app.modules.research.quality import report as quality_report
-        from app.modules.research.research import CATEGORIES
 
         quality = quality_report(c, a) if page == "intelligence" else None
         conversion = chf(c, a, s["equity"])
@@ -162,9 +206,23 @@ def view(request: Request, page: str, item: str = ""):
             else []
         )
         groups = allrows(c, "select id,body from docs where aid=:a and kind='risk-groups'", a=a["id"])
+        bots = (
+            allrows(c, "select id,body from docs where aid=:a and kind='bots'", a=a["id"])
+            if page in ("approvals", "research", "backtesting")
+            else []
+        )
+    schema_key = "pilot" if list_page == "settings" else list_page
+    schema = describe(schema_key, groups, bots) if schema_key in MODELS else []
     errors = []
     standby = {}
-    if page == "settings":
+    if list_page == "settings" and u["role"] == "owner":
+        for mode in ("TESTNET", "LIVE"):
+            with engine(mode).begin() as target:
+                pilot_accounts[mode] = dict(
+                    account=account(target, False)["id"],
+                    fingerprint=connections.get(mode.lower(), {}).get("fingerprint") or "",
+                )
+    if list_page == "settings":
         with engine("LIVE").begin() as c:
             real = account(c, False)
             errors = checks(real, now())
@@ -191,6 +249,17 @@ def view(request: Request, page: str, item: str = ""):
         dict(
             categories=CATEGORIES,
             pages=pages,
+            profiles=profiles,
+            bot_names={b["id"]: b["body"]["name"] for b in bots},
+            sections=sections,
+            schema=schema,
+            labels=LABELS,
+            listing=listing,
+            model_tab=model_tab,
+            providers=PROVIDERS,
+            ollama=OLLAMA,
+            connections=connections,
+            pilot_accounts=pilot_accounts,
             page=page,
             rows=rows,
             item=item,

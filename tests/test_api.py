@@ -279,3 +279,87 @@ def test_invite_factor(api):
     )
     assert api.post("/api/v1/auth/add-user", json=data).status_code == 200
     assert api.post("/api/v1/auth/user-factor", json=name).status_code == 409
+
+
+def test_connection_settings(api, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    from app.integrations import connections
+
+    key = Fernet.generate_key().decode()
+    monkeypatch.setattr(connections, "secret", lambda k: key)
+    url = "/api/v1/settings/connections"
+    token = secrets.token_hex(24)
+    data = dict(provider="openai", token=token, version=0)
+
+    def send(body):
+        return api.post(url, json=body, headers={"Idempotency-Key": uid()})
+
+    assert send(data).status_code == 200
+    assert send(data).status_code == 409
+    assert connections.read_connection("openai") == {"token": token}
+    for path in ("/settings", "/settings?tab=models", "/api/v1/audit", "/api/v1/settings"):
+        res = api.get(path)
+        assert res.status_code == 200 and token not in res.text
+    with engine().begin() as c:
+        assert token not in sql(c, "select payload from connection_settings").scalar()
+        sql(c, "set local role news")
+        assert sql(c, "select count(*) from connection_settings").scalar() == 0
+        sql(c, "reset role")
+        sql(c, "set local role gateway")
+        assert sql(c, "select count(*) from connection_settings").scalar() == 1
+    assert send(dict(provider="openai", version=1, remove=True)).status_code == 200
+    with pytest.raises(FileNotFoundError):
+        connections.read_connection("openai")
+    assert send(dict(provider="ollama", version=0, host="invalid.test")).status_code == 422
+    assert (
+        send(dict(provider="feed", version=0, alias="wire", host="example.org", token=token)).status_code
+        == 200
+    )
+    assert connections.read_connection("feed-wire")["host"] == "example.org"
+    with engine().begin() as c:
+        sql(c, "update sessions set mfa_at=now()-interval '6 minutes'")
+    assert send(dict(data, version=2)).status_code == 403
+    with engine().begin() as c:
+        sql(c, "update sessions set mfa_at=now()")
+        sql(c, "update users set role='operator'")
+    assert send(dict(data, version=2)).status_code == 403
+    assert "connect-live" not in api.get("/settings").text
+
+
+def test_exchange_keys(api, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    from app.integrations import connections
+
+    key = Fernet.generate_key().decode()
+    monkeypatch.setattr(connections, "secret", lambda k: key)
+    url = "/api/v1/settings/connections"
+    data = dict(provider="testnet", version=0, api=secrets.token_hex(24), private=secrets.token_hex(24))
+    with engine("TESTNET").begin() as c:
+        sql(c, "update accounts set enabled=true")
+    assert api.post(url, json=data).status_code == 409
+    with engine("TESTNET").begin() as c:
+        sql(c, "update accounts set enabled=false")
+    assert api.post(url, json=data).status_code == 200
+    assert connections.read_connection("testnet")["private"] == data["private"]
+    assert connections.read_connection("live") is None
+    for response in (api.get("/settings"), api.get("/api/v1/audit")):
+        assert data["api"] not in response.text and data["private"] not in response.text
+
+
+def test_live_list(api):
+    from app.core.db import put
+
+    with engine().begin() as c:
+        a = account(c)
+        for i in range(27):
+            put(c, a, "models", str(i), dict(name="Modell " + str(i)), "ACTIVE" if i < 23 else "PAUSED")
+    response = api.get(
+        "/settings?tab=models&size=10&page=3&status=ACTIVE&q=Modell", headers={"X-List-Only": "1"}
+    )
+    assert response.status_code == 200
+    assert "21–23 von 23" in response.text and "Modell 0" in response.text
+    assert "<aside" not in response.text and 'name="json"' not in response.text
+    assert len(api.get("/api/v1/models?status=PAUSED").json()) == 4
+    assert "0–0 von 0" in api.get("/models?q=missing").text
