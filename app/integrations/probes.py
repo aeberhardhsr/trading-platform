@@ -8,9 +8,10 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from app.auth.service import require_fresh
-from app.core.db import allrows, job, now, one, require
+from app.core.db import Problem, allrows, job, now, one, require
 from app.integrations.broker import Binance
-from app.integrations.connections import OLLAMA, PROVIDERS, read_connection, summary
+from app.integrations.connections import PROVIDERS, read_connection, summary
+from app.integrations.ollama import endpoint as ollama_endpoint
 from app.modules.research.research import safe_url
 
 
@@ -77,11 +78,10 @@ def check_endpoint(client, provider, values, *, hosts=(), urls=()):
         if isinstance(result.get("data"), list):
             return "API-Schlüssel akzeptiert. Modellliste abgerufen."
     elif provider == "ollama":
-        host = values["host"]
-        if host in OLLAMA:
-            result = client.get(f"http://{host}:11434/api/tags").raise_for_status().json()
-            if isinstance(result.get("models"), list):
-                return f"Ollama erreichbar. {len(result['models'])} lokale Modelle."
+        url, options = ollama_endpoint(values, "tags")
+        result = client.get(url, **options).raise_for_status().json()
+        if isinstance(result.get("models"), list):
+            return f"Ollama erreichbar. {len(result['models'])} lokale Modelle."
     elif provider == "telegram":
         token = values["token"]
         if all(c.isalnum() or c in "_-:" for c in token):
@@ -154,6 +154,10 @@ def run_check(c, a, j):
         return error("Zeitlimit erreicht. Netzwerk und Dienst prüfen.")
     except httpx.HTTPStatusError as exc:
         return error(f"HTTP {exc.response.status_code}. Zugang und Berechtigungen prüfen.")
+    except Problem as exc:
+        return error(
+            str(exc) if provider == "ollama" else "Prüfung fehlgeschlagen. Zugang und Freigaben prüfen."
+        )
     except httpx.RequestError:
         return error("Keine Verbindung. Netzwerk, Ziel und TLS prüfen.")
     except ValueError:

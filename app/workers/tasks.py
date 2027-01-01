@@ -168,7 +168,7 @@ def handle(c, a, j, broker):
         with httpx.Client(trust_env=False) as client:
             if p.provider == "Ollama":
                 local = read_connection("ollama")
-                result, tokens = model(p, item, client, ollama=local["host"] if local else "ollama")
+                result, tokens = model(p, item, client, ollama=local)
             else:
                 cloud = read_connection("openai") if p.cloud else None
                 result, tokens = model(

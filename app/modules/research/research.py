@@ -15,7 +15,8 @@ from pydantic import Field, ValidationError
 from app.core.db import Problem, dec, digest, doc, docs, enc, now, put, require, secret
 from app.core.domain import Strict, capacity, floor, performance, size, target
 from app.integrations.broker import virtual
-from app.integrations.connections import OLLAMA, read_connection
+from app.integrations.connections import read_connection
+from app.integrations.ollama import endpoint as ollama_endpoint
 
 CATEGORIES = [
     "Krypto",
@@ -283,7 +284,7 @@ def quality(labels, cost):
     )
 
 
-def model(profile, item, client, key=None, ollama="ollama"):
+def model(profile, item, client, key=None, ollama=None):
     p = profile
     require(item["license"] in ("LOCAL", "CLOUD") and p.task in TASKS, "Datenklasse gesperrt")
     text = enc({"reference": item["id"], "text": item["text"]})
@@ -300,9 +301,10 @@ def model(profile, item, client, key=None, ollama="ollama"):
     options = {} if p.temperature is None else {"temperature": p.temperature}
     try:
         if p.provider == "Ollama":
-            require(ollama in OLLAMA, "Unzulässiges Modellziel")
+            url, request_options = ollama_endpoint(ollama or {"host": "ollama"}, "chat")
             r = client.post(
-                f"http://{ollama}:11434/api/chat",
+                url,
+                **request_options,
                 json=dict(
                     model=p.model,
                     messages=messages,

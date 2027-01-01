@@ -494,3 +494,37 @@ def test_security_own_row(api):
     assert "Hidden" not in page.text and 'data-open="device"' in page.text
     assert 'data-open="reauth"' not in page.text and 'data-open="account"' not in page.text
     assert api.get("/api/v1/users").status_code == 403
+
+
+def test_ollama_connection_settings(api, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    from app.integrations import connections
+
+    key = Fernet.generate_key().decode()
+    monkeypatch.setattr(connections, "secret", lambda k: key)
+    path = "/api/v1/settings/connections"
+    token = secrets.token_urlsafe(20)
+
+    def save(version, **opts):
+        return api.post(
+            path, json=dict(provider="ollama", version=version, **opts), headers={"Idempotency-Key": uid()}
+        )
+
+    assert save(0, host="ollama").status_code == 200
+    assert connections.read_connection("ollama") == dict(
+        host="ollama", port=11434, scheme="http", api_path="/api"
+    )
+    values = dict(host="models.lan", scheme="https", port=8443, api_path="/local/api")
+    assert save(1, **values, token=token).status_code == 200
+    page = api.get("/settings?tab=connections")
+    assert page.status_code == 200 and 'value="models.lan"' in page.text and 'value="8443"' in page.text
+    assert token not in page.text and token not in api.get("/api/v1/audit").text
+    assert save(2, **values, token="").status_code == 200
+    assert connections.read_connection("ollama") == dict(values, token=token)
+    assert save(3, **dict(values, host="other.lan")).status_code == 422
+    assert save(3, **dict(values, scheme="http"), token=token).status_code == 422
+    assert save(3, **values, clear_token="on").status_code == 200
+    assert connections.read_connection("ollama") == values
+    assert save(4, remove=True).status_code == 200
+    assert api.get("/settings?tab=connections").status_code == 200

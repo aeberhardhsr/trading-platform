@@ -8,6 +8,7 @@ from cryptography.fernet import Fernet
 
 from app.auth.service import require_fresh
 from app.core.db import account, allrows, engine, one, require, secret, sql
+from app.integrations import ollama
 from app.modules.trading.book import pending
 
 # ID, service, display label, public form field descriptions
@@ -15,12 +16,11 @@ PROVIDERS = {
     "testnet": ("execution", "Binance Testnet", {"api": "API-Schlüssel", "private": "API-Secret"}),
     "live": ("execution", "Binance Live", {"api": "API-Schlüssel", "private": "API-Secret"}),
     "openai": ("gateway", "OpenAI", {"token": "API-Schlüssel"}),
-    "ollama": ("gateway", "Ollama", {"host": "Lokaler Server"}),
+    "ollama": ("gateway", "Ollama", {"token": "API-Schlüssel"}),
     "telegram": ("watchdog", "Telegram", {"token": "Bot-Token", "channel": "Chat-ID"}),
     "hosts": ("news", "Nachrichtenquellen", {"hosts": "Erlaubte Hosts, einer pro Zeile"}),
     "feed": ("news", "Feed-Zugang", {"host": "Zielhost", "token": "Bearer-Token"}),
 }
-OLLAMA = ("ollama", "host.docker.internal")
 
 
 def domain(value):
@@ -39,6 +39,26 @@ def summary(c):
     return {r["name"]: r for r in records}
 
 
+def decrypt_connection(name, payload, key):
+    value = json.loads(Fernet(secret(key).encode()).decrypt(payload.encode()))
+    require(value.pop("name") == name, "Verbindungszuordnung ungültig")
+    return value
+
+
+def saved_ollama(c):
+    row = one(c, "select payload from connection_settings where name='ollama'")
+    if row and row["payload"]:
+        return decrypt_connection("ollama", row["payload"], "connections-gateway")
+    return {}
+
+
+def ollama_form(c):
+    saved = saved_ollama(c)
+    return dict(
+        **ollama.settings(saved or {"host": "host.docker.internal"}), has_token=bool(saved.get("token"))
+    )
+
+
 def read_connection(name, version=None):
     with engine().begin() as c:
         row = one(c, "select payload,version from connection_settings where name=:n", n=name)
@@ -47,9 +67,7 @@ def read_connection(name, version=None):
     require(version is None or row["version"] == version, "Zugang geändert", 409)
     if not row["payload"]:
         raise FileNotFoundError("Verbindung entfernt")
-    value = json.loads(Fernet(secret("connections").encode()).decrypt(row["payload"].encode()))
-    require(value.pop("name") == name, "Verbindungszuordnung ungültig")
-    return value
+    return decrypt_connection(name, row["payload"], "connections")
 
 
 def save_connection(c, user, data):
@@ -72,9 +90,23 @@ def save_connection(c, user, data):
     if removing:
         require(existing.get("configured"), "Keine gespeicherte Verbindung")
     else:
-        values = {}
+        values = ollama.settings(data) if kind == "ollama" else {}
         for field in fields:
             value = data.get(field, "")
+            if kind == "ollama" and field == "token":
+                clear = data.get("clear_token") in (True, "on")
+                require(not (clear and value), "Schlüssel ersetzen oder entfernen wählen")
+                if not value and not clear:
+                    old = saved_ollama(c)
+                    if old.get("token"):
+                        require(
+                            ollama.settings(old) == values,
+                            "Ziel geändert. API-Schlüssel erneut eingeben oder entfernen.",
+                        )
+                        value = old["token"]
+                if not value:
+                    continue
+                require(values["scheme"] == "https", "Für einen Ollama-API-Schlüssel HTTPS wählen")
             require(
                 isinstance(value, str) and 0 < len(value.strip()) <= 4096, "Verbindungsdaten unvollständig"
             )
@@ -85,8 +117,6 @@ def save_connection(c, user, data):
                 )
             elif field == "host" and kind == "feed":
                 value = domain(value.lower())
-            elif field == "host":
-                require(value in OLLAMA, "Unzulässiges Modellziel")
             else:
                 require(
                     value.isascii() and value.isprintable() and " " not in value, "Ungültige Zugangsdaten"

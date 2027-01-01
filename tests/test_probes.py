@@ -1,6 +1,7 @@
 import httpx
 import pytest
 
+from app.core.db import Problem
 from app.integrations import probes
 
 
@@ -46,7 +47,8 @@ def test_read_only(monkeypatch, provider, values, path, payload):
 
 def test_restrict_destinations():
     with httpx.Client(transport=httpx.MockTransport(lambda r: pytest.fail("unexpected request"))) as client:
-        assert not probes.check_endpoint(client, "ollama", {"host": "localhost"})
+        with pytest.raises(Problem):
+            probes.check_endpoint(client, "ollama", {"host": "localhost"})
         with pytest.raises(ValueError):
             probes.check_endpoint(
                 client,
@@ -142,3 +144,93 @@ def test_probe_failure(monkeypatch, failure):
     assert "abgelaufen" in probes.run_check(None, None, dict(job, attempts=2))["message"]
     monkeypatch.setenv("DB_ROLE", "execution")
     assert "Unzuständiger" in probes.run_check(None, None, job)["message"]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        dict(host="127.0.0.1"),
+        dict(host="::1"),
+        dict(host="169.254.169.254"),
+        dict(host="8.8.8.8"),
+        dict(host="http://host.lan"),
+        dict(host="name@server"),
+        dict(host="host:123"),
+        dict(host="db"),
+        dict(scheme="file"),
+        dict(port="0"),
+        dict(port=65536),
+        dict(port=1.1),
+        dict(api_path="/prefix/../api"),
+        dict(api_path="/api?secret"),
+        dict(api_path="/%2e/api"),
+    ],
+)
+def test_invalid_ollama_settings(values):
+    from app.integrations.ollama import settings
+
+    with pytest.raises(Problem):
+        settings({"host": "ollama", **values})
+
+
+def test_custom_ollama_probe_and_chat(monkeypatch):
+    import json
+
+    from app.integrations import ollama
+    from app.modules.research.research import Profile, model
+
+    monkeypatch.setattr(
+        ollama.socket, "getaddrinfo", lambda *a, **kw: [(0, 0, 0, "", ("192.168.10.5", 8443))]
+    )
+    values = dict(
+        host="models.lan", scheme="https", port="8443", api_path="/ollama/api/", token="proxy-secret"
+    )
+    calls = []
+
+    def respond(request):
+        calls.append((request.method, request.url.path))
+        assert (
+            request.url.host == "192.168.10.5" and request.url.port == 8443 and request.url.scheme == "https"
+        )
+        assert (
+            request.extensions["sni_hostname"] == "models.lan"
+            and request.headers["host"] == "models.lan:8443"
+        )
+        assert request.headers["authorization"] == "Bearer proxy-secret"
+        if request.method == "GET":
+            return httpx.Response(200, json={"models": [{"name": "local"}]})
+        result = json.dumps(dict(summary="Test", direction="UNKNOWN", confidence=0.2, sources=["ref"]))
+        return httpx.Response(200, json={"message": {"content": result}, "eval_count": 5})
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as c:
+        assert "1 lokale" in probes.check_endpoint(c, "ollama", values)
+        p = Profile(name="Test", task="Bericht", provider="Ollama", model="local")
+        assert model(p, dict(id="ref", license="LOCAL", text="Test"), c, ollama=values)[1] == 5
+    assert calls == [("GET", "/ollama/api/tags"), ("POST", "/ollama/api/chat")]
+
+
+def test_ollama_redirect_and_dns(monkeypatch):
+    from app.integrations import ollama
+
+    assert (
+        ollama.endpoint(dict(host="host.docker.internal"), "chat")[0]
+        == "http://host.docker.internal:11434/api/chat"
+    )
+    assert ollama.endpoint(dict(host="fd00::1", port=8888), "tags")[0] == "http://[fd00::1]:8888/api/tags"
+    monkeypatch.setattr(
+        ollama.socket,
+        "getaddrinfo",
+        lambda *a, **kw: [(0, 0, 0, "", (ip, 11434)) for ip in ("10.0.1.1", "8.8.8.8")],
+    )
+    with pytest.raises(Problem):
+        ollama.endpoint(dict(host="models.lan"), "tags")
+
+    def redirect(req):
+        assert req.url.host == "10.0.1.1" and "authorization" not in req.headers
+        return httpx.Response(302, headers={"Location": "https://example.org/"})
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(redirect), follow_redirects=True) as c,
+        pytest.raises(httpx.HTTPStatusError),
+    ):
+        probes.check_endpoint(c, "ollama", dict(host="10.0.1.1"))
