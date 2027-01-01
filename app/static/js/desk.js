@@ -2,11 +2,19 @@
 const $ = s => document.querySelector(s);
 const ctx = document.body.dataset;
 
-function showDetails(value) {
+function showDetails(value, text = "Details geladen.") {
     const modal = $("#details");
-    const labels = { ...JSON.parse(modal.querySelector("[data-details]").dataset.labels),
-        body: "Konfiguration", id: "ID", created: "Erstellt", updated: "Aktualisiert",
-        kind: "Art", aid: "Konto", actor: "Benutzer", result: "Ergebnis" };
+    const labels = {
+        ...JSON.parse(modal.querySelector("[data-details]").dataset.labels),
+        body: "Konfiguration",
+        id: "ID",
+        created: "Erstellt",
+        updated: "Aktualisiert",
+        kind: "Art",
+        aid: "Konto",
+        actor: "Benutzer",
+        result: "Ergebnis"
+    };
 
     function render(obj) {
         if (obj === null || typeof obj !== "object") return document.createTextNode(obj == null ? "–" : String(obj));
@@ -23,6 +31,7 @@ function showDetails(value) {
     }
     modal.querySelector("[data-details]").replaceChildren(render(value));
     modal.showModal();
+    notifications.show(text);
 }
 
 function applyTheme(mode) {
@@ -39,18 +48,36 @@ if (ctx.csrf) {
         const opening = e.newState === "open";
         trigger?.setAttribute("aria-expanded", String(opening));
         if (!trigger || !opening) return;
+        positionMenu(box, trigger);
+    }, true);
+
+    function positionMenu(box, trigger) {
         const rect = trigger.getBoundingClientRect();
-        box.style.left = Math.max(8, rect.right - Math.min(242, innerWidth - 16)) + "px";
+        const width = box.offsetWidth || Math.min(192, innerWidth - 16);
+        box.style.right = Math.max(8, Math.min(innerWidth - rect.right, innerWidth - width - 8)) + "px";
         const above = rect.bottom > innerHeight * 0.55;
         box.style.top = above ? "auto" : rect.bottom + 6 + "px";
         box.style.bottom = above ? innerHeight - rect.top + 6 + "px" : "auto";
         box.style.maxHeight = Math.max(80, (above ? rect.top : innerHeight - rect.bottom) - 16) + "px";
+    }
+
+    function followMenu() {
+        const box = $(".row-menu:popover-open");
+        if (!box) return;
+        const trigger = box.previousElementSibling;
+        const rect = trigger.getBoundingClientRect();
+        const bounds = trigger.closest(".scroll").getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > innerHeight || rect.right < bounds.left || rect.left > bounds.right) {
+            box.hidePopover();
+        } else positionMenu(box, trigger);
+    }
+    document.addEventListener("toggle", e => {
+        if (e.target.matches(".row-menu:popover-open")) followMenu();
     }, true);
-    document.addEventListener("scroll", e => {
-        if (!e.target.closest?.(".popover")) document.querySelector(".popover:popover-open")?.hidePopover();
-    }, true);
+    window.addEventListener("resize", followMenu);
+    document.addEventListener("scroll", followMenu, true);
     document.addEventListener("keydown", e => {
-        if (e.key === "Escape" && !document.querySelector("dialog[open],:popover-open")) $("aside").classList.remove("show");
+        if (e.key === "Escape" && !document.querySelector("dialog[open],.popover:popover-open")) $("aside").classList.remove("show");
     });
 }
 
@@ -114,54 +141,79 @@ function fields(form) {
     if (data.version) data.version = Number(data.version);
     return data
 }
-async function send(path, data, method = "POST", key = crypto.randomUUID()) {
-    const r = await fetch("/api/v1/" + path, {
-        method,
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRF": ctx.csrf || "",
-            "X-Generation": ctx.generation || "",
-            "X-Mode": ctx.mode || "",
-            "X-Account": ctx.account || "",
-            "Idempotency-Key": key,
-            "X-Requested-With": "desk"
-        },
-        body: JSON.stringify(data)
-    });
-    const answer = await r.json();
-    if (!r.ok) throw new Error([answer.message, ...(answer.fields || [])].join(" · "));
-    return answer
+let stream;
+async function send(path, data, method = "POST", key = crypto.randomUUID(), retried = false) {
+    const rotates = ["auth/reauth", "auth/change-device"].includes(path);
+    if (rotates) stream?.close();
+    try {
+        return await request();
+    } finally {
+        if (rotates) connectStream();
+    }
+
+    async function request() {
+        const r = await fetch("/api/v1/" + path, {
+            method,
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF": ctx.csrf || "",
+                "X-Generation": ctx.generation || "",
+                "X-Mode": ctx.mode || "",
+                "X-Account": ctx.account || "",
+                "Idempotency-Key": key,
+                "X-Requested-With": "desk"
+            },
+            body: JSON.stringify(data)
+        });
+        const answer = await r.json();
+        if (r.status === 403 && answer.code === "MFA_REQUIRED" && ctx.csrf && !retried && !rotates) {
+            if (!await security.stepUp()) throw new DOMException("Aktion abgebrochen.", "AbortError");
+            return send(path, data, method, key, true);
+        }
+        if (!r.ok) throw new Error([answer.message, ...(answer.fields || [])].join(" · "));
+        if (rotates) ctx.csrf = answer.csrf;
+        return answer;
+    }
 }
 
-function message(str) {
-    const el = $("dialog[open] [role=alert]") || $("#message");
-    el.hidden = false;
-    el.textContent = str
+function message(str, type = "error") {
+    const el = $("dialog[open] [role=alert]") || $(".login #message");
+    if (el) {
+        el.hidden = false;
+        el.textContent = str;
+    }
+    if (ctx.csrf) notifications.show(str, type);
 }
 async function execute(path, data, method, el) {
     el.disabled = true;
     try {
         if (["auth/setup", "auth/add-user"].includes(path) && !data.challenge) throw new Error("Zuerst QR-Code anzeigen und scannen");
         const res = await send(path, data, method);
-        if (path === "safety/reduce") {
+        const success = notifications.success(path, data, method);
+        if (path === "auth/device-factor") {
+            if (el.closest("dialog").open) security.deviceStage(el.form, res);
+        } else if (path === "safety/reduce") {
             const f = el.form;
             delete f.dataset.preview;
             showSales(f, res);
-            message("Ausführungen und offene Restmengen unter Aufträge kontrollieren.");
+            message("Ausführungen und offene Restmengen unter Aufträge kontrollieren.", "success");
         } else if (res.recovery) {
             clearFactor();
             el.form?.reset();
             $("dialog[open]")?.close();
-            message("Wiederherstellungscode sicher aufbewahren – " + res.recovery);
-            if ($("#continue")) {
+            if (ctx.csrf) {
+                security.recovery(res.recovery);
+                notifications.show(success);
+            } else if ($("#continue")) {
+                message("Wiederherstellungscode sicher aufbewahren – " + res.recovery);
                 $("#login").hidden = true;
                 $("#continue").hidden = false
             }
         } else if (path === "auth/logout") location.assign("/login");
         else if (path.startsWith("auth/") && $("#login")) location.assign("/dashboard");
-        else location.reload()
+        else notifications.reload(success);
     } catch (e) {
-        message(e.message)
+        if (e.name !== "AbortError") message(e.message)
     } finally {
         el.disabled = false
     }
@@ -181,7 +233,7 @@ document.addEventListener("submit", e => {
     try {
         execute(form.dataset.path || "auth/" + form.dataset.op, fields(form), form.dataset.method, form.querySelector(".primary"))
     } catch (err) {
-        message(err.message)
+        if (err.name !== "AbortError") message(err.message)
     }
 });
 document.addEventListener("click", async e => {
@@ -210,7 +262,7 @@ document.addEventListener("click", async e => {
             return showDetails(comparison ? {
                 Vergleich: JSON.parse(comparison.dataset.detailsValue),
                 Verlauf: history
-            } : history);
+            } : history, "Verlauf geladen.");
         } catch {
             message("Verlauf konnte nicht geladen werden");
             return
@@ -220,9 +272,12 @@ document.addEventListener("click", async e => {
         const dlg = document.getElementById(d.open);
         if (d.open === "account") clearFactor();
         editor.prepare(dlg, d);
+        if (d.open === "device") security.deviceStage(dlg.querySelector("form"));
         dlg.showModal();
         dlg.querySelector(".modal-content").scrollTop = 0;
-        dlg.querySelector(".modal-content :is(input:not([type=hidden]),select,textarea):enabled")?.focus({preventScroll: true});
+        dlg.querySelector(".modal-content :is(input:not([type=hidden]),select,textarea):enabled")?.focus({
+            preventScroll: true
+        });
         return;
     }
     if ("close" in d) b.closest("dialog").close();
@@ -237,7 +292,7 @@ document.addEventListener("click", async e => {
             });
             f.dataset.preview = res.preview;
             showSales(f, res);
-            message("Zwei Minuten gültig. Bestätigung beauftragt eine erneute Risikoprüfung.");
+            message("Zwei Minuten gültig. Bestätigung beauftragt eine erneute Risikoprüfung.", "success");
         }
         if (b.id === "factor") {
             const name = fields(b.form).name.trim();
@@ -289,13 +344,35 @@ document.addEventListener("click", async e => {
         modal.confirmAction = () => execute(d.path, data, "POST", b);
         modal.showModal()
     } catch (err) {
-        message(err.message)
+        if (err.name !== "AbortError") message(err.message)
     }
 });
-if (ctx.csrf) {
-    let version, refresh;
-    const stream = new EventSource("/api/v1/stream");
-    stream.onerror = () => $("#connection").hidden = false;
+if (ctx.csrf) connectStream();
+
+let refresh;
+
+function connectStream() {
+    let version;
+    stream = new EventSource("/api/v1/stream");
+    const source = stream;
+    source.addEventListener("session-ended", () => {
+        source.close();
+        if (source === stream) location.reload();
+    });
+    source.onerror = async () => {
+        if (source !== stream) return;
+        $("#connection").hidden = false;
+        if (source.readyState === EventSource.CLOSED) {
+            try {
+                const res = await fetch("/api/v1/settings");
+                if (source !== stream) return;
+                if (res.status === 401) return location.replace("/login");
+            } catch {}
+            setTimeout(() => {
+                if (stream === source) connectStream();
+            }, 3000);
+        }
+    };
     stream.onmessage = e => {
         const v = JSON.parse(e.data);
         if (v.generation != ctx.generation || v.account !== ctx.account) {
@@ -306,8 +383,9 @@ if (ctx.csrf) {
         $("#connection").hidden = true;
         if (gap || version && version !== e.data) {
             clearTimeout(refresh);
-            const busy = () => $("dialog[open],main details[open],[data-user-menu]:not(.hidden),:popover-open,input:focus,textarea:focus,select:focus,[aria-busy=true]");
+            const busy = () => $("dialog[open],main details[open],[data-user-menu]:not(.hidden),.popover:popover-open,input:focus,textarea:focus,select:focus,[aria-busy=true]");
             refresh = setTimeout(async function update() {
+                if (source !== stream) return;
                 if (busy()) {
                     refresh = setTimeout(update, 600);
                     return
@@ -324,9 +402,12 @@ if (ctx.csrf) {
                             refresh = setTimeout(update, 600);
                             return
                         }
-                        if (version === e.data) {
+                        if (source === stream && version === e.data) {
                             for (const old of document.querySelectorAll("[data-check-result]:not([hidden])")) {
-                                const {check, version: saved} = old.closest(".integration").querySelector("[data-check]").dataset;
+                                const {
+                                    check,
+                                    version: saved
+                                } = old.closest(".integration").querySelector("[data-check]").dataset;
                                 const updated = doc.querySelector('[data-check="' + CSS.escape(check) + '"]');
                                 if (updated?.dataset.version === saved) {
                                     updated.closest(".integration").querySelector("[data-check-result]").replaceWith(old.cloneNode(true));
