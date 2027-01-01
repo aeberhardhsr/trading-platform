@@ -1,0 +1,12 @@
+.venv/
+.env
+.secrets/
+.wheels/
+.runtime/
+node_modules/
+__pycache__/
+.*_cache/
+.coverage
+*.pyc
+*.dump
+test-results/

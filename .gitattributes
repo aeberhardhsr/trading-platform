@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+Codex_Prompt_Trading_Plattform.md -text
+docs/requirements/Trading_Plattform_Requirements.md -text
