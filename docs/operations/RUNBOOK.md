@@ -51,7 +51,7 @@ Unter **Einstellungen → Verbindungen** kann der Eigentümer Zugänge einrichte
 | Nachrichtenquellen | Freigegebene öffentliche DNS-Namen, ein Host pro Zeile. |
 | Feed-Zugang | Eindeutige Kennung, Host und Bearer-Token. Die Kennung im Quellenformular verwenden. Der Dienst übermittelt den Token nur an den hinterlegten Host. |
 
-**Verbindung testen** prüft den gespeicherten Stand. Das Ergebnis steht direkt beim jeweiligen Zugang. Der Dienst liest bei Binance das Spot-Konto, bei OpenAI und Ollama die Modellliste und bei Telegram die Chatdaten. Er verschickt keine Nachricht und löst weder eine Order noch eine Modellanfrage zur Textgenerierung aus. Der Test gibt keine Handelsrechte frei und ersetzt keinen fachlichen Profiltest.
+**Verbindung testen** prüft den gespeicherten Stand. Das Ergebnis steht direkt beim jeweiligen Zugang. Bei Telegram sendet der Bot eine Testnachricht an die gespeicherte Chat-ID. Dafür benötigt er Senderechte. Bei Binance liest der Dienst das Spot-Konto, bei OpenAI und Ollama die Modellliste. Der Test löst weder eine Order noch eine Modellanfrage zur Textgenerierung aus. Er gibt keine Handelsrechte frei und ersetzt keinen fachlichen Profiltest.
 
 Für Nachrichtenquellen prüft der Dienst die HTTPS-Erreichbarkeit der freigegebenen Hosts. Ein Feed benötigt zusätzlich eine kostenfreie, nicht archivierte Quelle im aktuellen Konto mit passender Kennung und passendem Zielhost. Der Dienst ruft die hinterlegte URL mit dem gespeicherten Token ab. Zwischen zwei Tests desselben Zugangs mindestens zehn Sekunden warten. In der isolierten Testsuite bleiben externe Abrufe gesperrt.
 

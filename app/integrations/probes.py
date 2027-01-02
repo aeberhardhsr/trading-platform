@@ -1,4 +1,4 @@
-"""Read-only checks executed by the worker holding the provider key."""
+"""Provider checks run by the worker holding the key. Only Telegram sends a test message."""
 
 import os
 import time
@@ -12,6 +12,7 @@ from app.core.db import Problem, allrows, job, now, one, require
 from app.integrations.broker import Binance
 from app.integrations.connections import PROVIDERS, read_connection, summary
 from app.integrations.ollama import endpoint as ollama_endpoint
+from app.integrations.telegram import send_message
 from app.modules.research.research import safe_url
 
 
@@ -83,17 +84,13 @@ def check_endpoint(client, provider, values, *, hosts=(), urls=()):
         if isinstance(result.get("models"), list):
             return f"Ollama erreichbar. {len(result['models'])} lokale Modelle."
     elif provider == "telegram":
-        token = values["token"]
-        if all(c.isalnum() or c in "_-:" for c in token):
-            result = (
-                client.get(
-                    f"https://api.telegram.org/bot{token}/getChat", params={"chat_id": values["channel"]}
-                )
-                .raise_for_status()
-                .json()
-            )
-            if result.get("ok") and result.get("result", {}).get("id") is not None:
-                return "Bot und Chat erreichbar. Keine Nachricht versendet."
+        send_message(
+            client,
+            values["token"],
+            values["channel"],
+            "Alpina · Testnachricht\nDie Telegram-Verbindung funktioniert.",
+        )
+        return "Testnachricht an den gespeicherten Telegram-Chat gesendet."
     elif provider == "hosts":
         names = values["hosts"].splitlines()
         started = time.monotonic()
@@ -153,6 +150,8 @@ def run_check(c, a, j):
     except (TimeoutError, httpx.TimeoutException):
         return error("Zeitlimit erreicht. Netzwerk und Dienst prüfen.")
     except httpx.HTTPStatusError as exc:
+        if provider == "telegram":
+            return error(f"HTTP {exc.response.status_code}. Bot-Token, Chat-ID und Senderechte prüfen.")
         return error(f"HTTP {exc.response.status_code}. Zugang und Berechtigungen prüfen.")
     except Problem as exc:
         return error(

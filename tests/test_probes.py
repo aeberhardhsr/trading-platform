@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 
@@ -12,12 +14,6 @@ from app.integrations import probes
         ("live", dict(api="test", private="secret"), "/api/v3/account", dict(uid=2, accountType="SPOT")),
         ("openai", dict(token="secret"), "/v1/models", dict(data=[])),
         ("ollama", dict(host="ollama"), "/api/tags", dict(models=[])),
-        (
-            "telegram",
-            dict(token="secret", channel="1"),
-            "/botsecret/getChat",
-            dict(ok=True, result=dict(id=1)),
-        ),
         ("hosts", dict(hosts="news.example.org"), "/", {}),
         ("feed", dict(host="news.example.org", token="secret"), "/rss", {}),
     ],
@@ -43,6 +39,40 @@ def test_read_only(monkeypatch, provider, values, path, payload):
             client, provider, values, hosts=["news.example.org"], urls=["https://news.example.org/rss"]
         )
     assert result and "secret" not in result
+
+
+@pytest.mark.parametrize("status,accepted", [(200, True), (200, False), (403, False)])
+def test_telegram_check_sends_once(monkeypatch, status, accepted):
+    monkeypatch.setenv("ISOLATED", "0")
+    monkeypatch.setenv("DB_ROLE", "watchdog")
+    monkeypatch.setattr(
+        probes, "read_connection", lambda name, version: dict(token="123:secret", channel="-42")
+    )
+    sent = []
+
+    def respond(self, request):
+        sent.append(request)
+        return httpx.Response(
+            status, json=dict(ok=accepted, description="private", result=dict(message_id=1))
+        )
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", respond)
+    job = dict(created=probes.now(), attempts=1, body=dict(name="telegram", version=1))
+    result = probes.run_check(None, None, job)
+    assert result["ok"] is accepted
+    assert "secret" not in str(result) and "private" not in str(result) and "-42" not in str(result)
+    if accepted:
+        assert "Testnachricht" in result["message"]
+    if status == 403:
+        assert "Senderechte" in result["message"]
+    assert not probes.run_check(None, None, dict(job, attempts=2))["ok"]
+    assert len(sent) == 1
+    assert (
+        sent[0].method == "POST" and str(sent[0].url) == "https://api.telegram.org/bot123:secret/sendMessage"
+    )
+    assert json.loads(sent[0].content) == dict(
+        chat_id="-42", text="Alpina · Testnachricht\nDie Telegram-Verbindung funktioniert."
+    )
 
 
 def test_restrict_destinations():

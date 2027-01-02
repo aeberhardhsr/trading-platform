@@ -23,6 +23,7 @@ from app.core.db import (
 from app.integrations.broker import reconcile
 from app.integrations.connections import read_connection
 from app.integrations.probes import run_check
+from app.integrations.telegram import send_message
 from app.modules.research.research import Profile, Source, article, budget, fetch, model
 from app.modules.trading.planner import cycle, net
 
@@ -47,13 +48,7 @@ def pulse(c, role, data):
 
 
 def telegram(client, token, channel, mode, level):
-    r = client.post(
-        "https://api.telegram.org/bot" + token + "/sendMessage",
-        json={"chat_id": channel, "text": "Alpina " + mode + " " + level + " – Cockpit prüfen"},
-        timeout=5,
-    )
-    r.raise_for_status()
-    require(r.json().get("ok"), "Kanalfehler")
+    send_message(client, token, channel, f"Alpina {mode} {level} – Cockpit prüfen")
 
 
 def handle(c, a, j, broker):
