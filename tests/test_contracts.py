@@ -139,7 +139,12 @@ def test_models(server):
         profile = Profile(name="x", provider=name, task="Bericht", model="test", cloud=True, price=0)
         result, tokens = model(profile, item, client, "dummy")
         assert result["sources"] == ["ref"] and tokens == 5
-        with pytest.raises(Problem):
+        payload = requests[-1][2]
+        schema = payload["format"] if name == "Ollama" else payload["text"]["format"]["schema"]
+        sources = schema["properties"]["sources"]
+        assert sources["minItems"] == sources["maxItems"] == 1
+        assert sources["items"]["enum"] == ["ref"]
+        with pytest.raises(Problem, match="Unbekannter Beleg"):
             model(profile, dict(item, id="wrong"), client, "dummy")
         with pytest.raises(Problem):
             model(profile, dict(item, license="META"), client, "dummy")

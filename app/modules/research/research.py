@@ -303,7 +303,10 @@ def quality(labels, cost):
 def model_request(p, item):
     require(item["license"] in ("LOCAL", "CLOUD") and p.task in TASKS, "Datenklasse gesperrt")
     response: type[Strict] = Analysis
-    instruction = p.prompt
+    instruction = (
+        p.prompt + '\nGib in "sources" ausschliesslich den Wert von "reference" aus der Eingabe '
+        "unverändert als einziges Listenelement zurück."
+    )
     text = enc({"reference": item["id"], "text": item["text"]})
     require(len(text) + len(instruction) <= p.context, "Kontextlimit")
     messages = [
@@ -315,6 +318,7 @@ def model_request(p, item):
         dict(role="user", content=text),
     ]
     schema = response.model_json_schema()
+    schema["properties"]["sources"].update(maxItems=1, items={"type": "string", "enum": [item["id"]]})
     require(len(enc([messages, schema]).encode()) <= 4 * p.context + 8192, "Kontextlimit")
     return messages, response, schema
 
@@ -373,7 +377,7 @@ def model(profile, item, client, key=None, ollama=None):
             raw = parts[0]["text"]
             tokens = data["usage"]["total_tokens"]
         result = Analysis.model_validate_json(raw)
-        require(result.sources == [item["id"]], "Unbekannter Beleg")
+        require(result.sources == [item["id"]], "Unbekannter Beleg – die Quellen-ID stimmt nicht überein")
         return result.model_dump(), tokens
     except httpx.TimeoutException:
         raise Problem("Modell-Zeitlimit", 503) from None

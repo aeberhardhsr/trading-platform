@@ -611,7 +611,9 @@ def update_order(c, oid, status, trades, cumulative, exchange_time=None):
         pause(c, a, "Ungeklärte Ausführung " + oid, True)
     from app.modules.trading.protection import monitor
 
-    monitor(c, a)
+    bought = o["side"] == "BUY" and done > o["filled"]
+    released = o["side"] == "SELL" and new == "FINAL" and done < o["qty"]
+    monitor(c, a, o if bought or released else None)
     if new != o["state"] or done != o["filled"]:
         event(
             c,

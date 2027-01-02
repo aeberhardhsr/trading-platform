@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
@@ -10,6 +11,7 @@ from app.core.domain import TEMPLATES
 from app.integrations.connections import PROVIDERS, ollama_form, summary
 from app.modules.operations.release import checks
 from app.modules.trading.book import snapshot
+from app.modules.trading.protection import protection_report
 from app.web.forms import LABELS, MODELS, describe
 from app.web.routers.api import context, query
 from app.web.timezones import local_time, zones
@@ -88,8 +90,35 @@ def fmt(x):
     return f"{float(x):,.2f}".replace(",", "’")
 
 
+def quantity(value):
+    text = format(Decimal(value), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+templates.env.filters["quantity"] = quantity
 templates.env.filters["money"] = fmt
 templates.env.filters["local_time"] = local_time
+
+
+def model_tests(c, a, rows):
+    tests = allrows(
+        c,
+        """select distinct on (j.body->>'id') j.body->>'id' as profile, j.status, j.created,
+                  j.result#>'{body,profile,body}' = m.body as matches,
+                  case when jsonb_typeof(j.result)='string' then j.result#>>'{}' end as reason,
+                  h.body->>'reason' as failure
+           from jobs j
+           join docs m on m.aid=j.aid and m.kind='models' and m.id=j.body->>'id'
+           left join docs h on h.aid=j.aid and h.kind='model-health' and h.id=m.id
+           where j.aid=:a and j.task='model' and j.body->>'test'='true' and m.id=any(:ids)
+           order by j.body->>'id', j.created desc, j.id desc""",
+        a=a["id"],
+        ids=[r["id"] for r in rows],
+    )
+    for test in tests:
+        if test["reason"] == "Modell vorübergehend gesperrt" and test["failure"]:
+            test["reason"] = test["failure"]
+    return {t["profile"]: t for t in tests}
 
 
 @router.get("/")
@@ -202,7 +231,9 @@ def view(request: Request, page: str, item: str = ""):
                     a=a["id"],
                 )
             }
+        tests = model_tests(c, a, rows) if tab == "models" and rows else {}
         list_context = dict(
+            model_tests=tests,
             profiles=profiles,
             page=list_page,
             rows=rows,
@@ -218,6 +249,7 @@ def view(request: Request, page: str, item: str = ""):
         if request.headers.get("X-List-Only") == "1" and not item and listing:
             return templates.TemplateResponse(request, "partials/table_fragment.html", list_context)
         s = snapshot(c, a)
+        protection = protection_report(c, a, s) if page == "reconciliation" else None
         from app.modules.portfolio.analytics import chf, compare
         from app.modules.portfolio.report import report
         from app.modules.research.quality import report as quality_report
@@ -255,7 +287,7 @@ def view(request: Request, page: str, item: str = ""):
         groups = allrows(c, "select id,body from docs where aid=:a and kind='risk-groups'", a=a["id"])
         bots = (
             allrows(c, "select id,body from docs where aid=:a and kind='bots'", a=a["id"])
-            if page in ("approvals", "research", "backtesting")
+            if page in ("approvals", "research", "backtesting", "reconciliation")
             else []
         )
     schema = describe(list_page, groups, bots) if list_page in MODELS else []
@@ -292,6 +324,7 @@ def view(request: Request, page: str, item: str = ""):
             initials=initials,
             profiles=profiles,
             bot_names={b["id"]: b["body"]["name"] for b in bots},
+            model_tests=tests,
             sections=sections,
             schema=schema,
             labels=LABELS,
@@ -306,6 +339,7 @@ def view(request: Request, page: str, item: str = ""):
             details=details,
             groups=groups,
             s=s,
+            protection=protection,
             quality=quality,
             costs=costs,
             conversion=conversion,

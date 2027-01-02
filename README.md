@@ -48,6 +48,8 @@ docker compose down
 - Nach dem Speichern erscheint für zwei Sekunden eine Bestätigung. Bei geschützten Aktionen fordert ein Dialog bei Bedarf einen aktuellen MFA-Code an und setzt die Aktion nach der Prüfung fort.
 - Bei einem Gerätewechsel unter **Einstellungen → Benutzer & Sicherheit** das Drei-Punkte-Menü der eigenen Zeile öffnen und **MFA erneuern** wählen. Den bisherigen Authenticator erst nach der Bestätigung des neuen Geräts entfernen. [Gerätewechsel](docs/operations/RUNBOOK.md#gerätewechsel)
 - **Einstellungen → Verbindungen** verwaltet die Zugänge für Binance Testnet und Live, OpenAI, Ollama, Telegram und Feeds. Nach dem Speichern prüft **Verbindung testen** den Zugang. Dafür ist eine aktuelle Eigentümer-MFA erforderlich. Modellprofile werden ausschliesslich unter **Einstellungen → Modelle** verwaltet. Alte Links auf `/models` führen zu `/settings?tab=models`. [Zugänge, Schlüssel und Sicherung](docs/operations/RUNBOOK.md#verbindungen)
+- Unter **Einstellungen → Modelle** das Profil als Entwurf speichern und im Drei-Punkte-Menü **Test** wählen. Die Zeile zeigt das Ergebnis oder den Fehlergrund. Nach erfolgreichem Test unter **Ändern** den Status auf **ACTIVE** setzen. Änderungen am Profil erfordern einen erfolgreichen Test der geänderten Konfiguration.
+- Bei **Schutzdeckung fehlt** zeigt **Abgleich** die aktuelle Mengenverteilung pro Bot und Paar sowie die letzten zehn Schutzprüfungen mit Lücke. Eine Lücke kann direkt nach einem Kauf entstehen, bevor der Schutzauftrag vorliegt. Auch reservierte Verkäufe binden Bestand. Auftragsstatus und Schutz an der Börse prüfen und das Konto abgleichen. Die Einstiegssperre bleibt bis zum dokumentierten Wiederanlauf bestehen.
 
 ## Projektaufbau
 

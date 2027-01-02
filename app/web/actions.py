@@ -399,7 +399,8 @@ def action(c, a, user, path, data, method):
                     and r["body"]["profile"]["body"] == json.loads(enc(obj))
                     for r in docs(c, a, "model-runs")
                 ),
-                "Zuerst dieses Modellprofil erfolgreich testen",
+                "Zuerst das Profil als Entwurf speichern und über «Test» erfolgreich prüfen. "
+                "Das Ergebnis steht in der Modellliste.",
                 409,
             )
         if sub == "preview":

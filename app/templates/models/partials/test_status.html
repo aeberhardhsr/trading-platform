@@ -1,0 +1,24 @@
+{% set test = model_tests.get(id) %}
+<br>
+<small>
+    {% if not test %}
+        Noch kein Test
+    {% else %}
+        {% if test.status == "DONE" and test.matches %}
+            Test erfolgreich
+        {% elif test.status == "DONE" %}
+            Profil geändert · erneut testen
+        {% elif test.status == "FAILED" %}
+            <strong>Test fehlgeschlagen</strong>
+        {% elif test.status == "WORKING" %}
+            Test läuft
+        {% else %}
+            {{ "Wiederholung geplant" if test.reason else "Test beauftragt" }}
+        {% endif %}
+        · {{ test.created|local_time(u.timezone) }}
+        {% if test.reason and test.status != "DONE" %}
+            <br>
+            {{ "Die Quellen-ID stimmt nicht überein" if test.reason == "Unbekannter Beleg" else test.reason }}
+        {% endif %}
+    {% endif %}
+</small>

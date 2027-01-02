@@ -72,6 +72,125 @@ def test_api_contract(api):
     assert api.get(path).status_code == 401
 
 
+def test_model_activation_by_profile(api, monkeypatch):
+    import json
+
+    import httpx
+
+    from app.modules.research.research import TASKS
+    from app.workers.tasks import work
+
+    def answer(self, url, **kwargs):
+        payload = kwargs["json"]
+        sources = payload["text"]["format"]["schema"]["properties"]["sources"]
+        assert sources["items"]["enum"] == ["synthetic"]
+        raw = dict(summary="Test", direction="UNKNOWN", confidence=0, sources=sources["items"]["enum"])
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json=dict(
+                status="completed",
+                output=[dict(content=[dict(type="output_text", text=json.dumps(raw))])],
+                usage={"total_tokens": 10},
+            ),
+        )
+
+    monkeypatch.setattr("app.workers.tasks.read_connection", lambda _: {"token": "dummy"})
+    for task in TASKS:
+        api.headers["Idempotency-Key"] = uid()
+        profile = dict(
+            name=task,
+            task=task,
+            provider="OpenAI",
+            model="test",
+            cloud=True,
+            price="0.000001",
+            daily=10,
+            monthly=50,
+        )
+        path = "/api/v1/models/" + api.post("/api/v1/models", json=profile).json()["id"]
+        assert api.post(path + "/test", json={}).status_code == 202
+        with engine().connect() as c, monkeypatch.context() as patch:
+            patch.setattr(httpx.Client, "post", answer)
+            assert work(c, "gateway")
+        assert api.patch(path, json=dict(version=1, state="ACTIVE")).status_code == 200
+    page = api.get("/settings?tab=models").text
+    assert page.count("Test erfolgreich") == len(TASKS)
+    assert page.count('user-state">ACTIVE') == len(TASKS)
+    api.headers["Idempotency-Key"] = uid()
+    assert api.patch(path, json=dict(version=2, prompt="Geändert")).status_code == 409
+
+
+def test_model_failure_visible_in_list(api):
+    from app.core.db import enc, job, put
+
+    with engine().begin() as c:
+        a = account(c)
+        put(c, a, "models", "p", dict(name="Profil"), "DRAFT")
+        put(c, a, "model-health", "p", dict(reason="Unbekannter Beleg"), "OPEN")
+        key = job(c, a, "model", dict(id="p", test=True))
+        sql(
+            c,
+            "update jobs set status='FAILED',result=:r where id=:i",
+            r=enc("Modell vorübergehend gesperrt"),
+            i=key,
+        )
+    page = api.get("/settings?tab=models", headers={"X-List-Only": "1"}).text
+    assert "Test fehlgeschlagen" in page and "Quellen-ID stimmt nicht überein" in page
+
+
+def test_protection_gap_history(api, db):
+    from conftest import intent
+
+    from app.modules.trading.book import prepare, reserve, update_order
+    from app.workers.tasks import work
+
+    with engine().begin() as c:
+        buy = reserve(c, intent(db))
+        prepare(c, buy["id"], 0)
+        trade = dict(id=1, qty="0.125", price=10, fee=0, asset="USDT")
+        update_order(c, buy["id"], "PARTIALLY_FILLED", [trade], "0.125")
+    page = api.get("/reconciliation").text
+    assert "Test · BTCUSDT" in page and "Kein Verkaufsauftrag" in page
+    assert "Prüfung ausstehend" in page and f"/orders/{buy['id']}" in page
+    with engine().connect() as c:
+        assert work(c, "risk")
+    page = api.get("/reconciliation").text
+    assert "Aktuell keine ungedeckte Menge" in page and "STOP_LOSS_LIMIT · RESERVED" in page
+    assert "Die Einstiegssperre bleibt" in page
+    with engine().begin() as c:
+        sell = sql(c, "select id from orders where side='SELL'").scalar_one()
+        update_order(c, sell, "NEW", [], 0)
+    page = api.get("/reconciliation").text
+    assert "Nach Kauf" in page and "Damals 0.125" in page
+    assert "Schutzauftrag · OPEN" in page and f"/orders/{sell}" in page
+    with engine().begin() as c:
+        # Jobs created before gap quantities were recorded only identify the bot and pair.
+        sql(c, "update jobs set body=jsonb_build_object('bot','b','symbol','BTCUSDT') where task='protect'")
+    page = api.get("/reconciliation").text
+    assert "Auftragsmenge 0.125 BTC" in page and "Damals" not in page
+    with engine().begin() as c:
+        update_order(c, sell, "CANCELED", [], 0)
+    page = api.get("/reconciliation").text
+    assert "Nach Ende eines Verkaufsauftrags" in page and "CANCELED" in page
+
+
+def test_protection_rejection(api, db):
+    from app.core.db import dec
+    from app.modules.trading.book import book
+    from app.modules.trading.protection import monitor
+    from app.workers.tasks import work
+
+    with engine().begin() as c:
+        book(c, db, "dust", "BTC", dec("0.00000001"), "fill", "b")
+        monitor(c, db)
+    with engine().connect() as c:
+        assert work(c, "risk")
+    page = api.get("/reconciliation").text
+    assert "Schutzauftrag abgelehnt" in page and "Mindestwert unterschritten" in page
+    assert "Kein Verkaufsauftrag" in page and "Damals 0.00000001 BTC" in page
+
+
 def test_repeated_job(api):
     path = "/api/v1/reconciliations"
     first = api.post(path, json={})

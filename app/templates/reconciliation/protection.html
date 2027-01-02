@@ -1,0 +1,90 @@
+<section>
+    <h2>Schutzdeckung</h2>
+    {% if protection.missing %}
+        <p><strong>Schutzdeckung fehlt.</strong> Für die offene Menge fehlt ein Verkaufsauftrag. Neue Einstiege sind gesperrt.</p>
+    {% elif protection.positions %}
+        <p><strong>Aktuell keine ungedeckte Menge.</strong> Der Bestand ist in Verkaufsaufträgen gebunden.</p>
+    {% else %}
+        <p>Kein abzusichernder Bestand vorhanden.</p>
+    {% endif %}
+    {% if protection.positions %}
+        <p>Die Berechnung zählt auch reservierte und noch unbestätigte Verkäufe. Prüfe Typ und Status der Aufträge an der Börse.</p>
+        <div class="scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Bot · Paar</th>
+                        <th>Bestand</th>
+                        <th>Gebunden</th>
+                        <th>Ungedeckt</th>
+                        <th>Verkaufsaufträge · Restmenge</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in protection.positions %}
+                        <tr>
+                            <td>{{ bot_names.get(p.bot, p.bot) }} · {{ p.symbol }}</td>
+                            <td>{{ p.held|quantity }} {{ p.symbol[:-4] }}</td>
+                            <td>{{ p.bound|quantity }}</td>
+                            <td><strong>{{ p.missing|quantity }}</strong></td>
+                            <td>
+                                {% for o, qty in p.sales %}
+                                    <div>
+                                        <a class="text-link"
+                                           href="/orders/{{ o.id }}">{{ o.plan.intent.type or 'LIMIT' }} · {{ o.state }}</a>
+                                        · {{ qty|quantity }}
+                                        {% if o.plan.intent.stopPrice %}
+                                            <br>
+                                            <small>Stop {{ o.plan.intent.stopPrice|quantity }} · Limit {{ o.price|quantity }} USDT</small>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    Kein Verkaufsauftrag
+                                {% endfor %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+    {% if a.hard and a.reason == "Schutzdeckung fehlt" %}
+        <p>Die Einstiegssperre bleibt auch nach Schliessung der Lücke bestehen. Vor dem Wiederanlauf Schutzaufträge an der Börse prüfen und das Konto erneut abgleichen.</p>
+    {% endif %}
+    {% if protection.history %}
+        <h3>Letzte Schutzprüfungen mit Lücke · {{ u.timezone }}</h3>
+        {% for j in protection.history %}
+            {% set b = j.body %}
+            <div class="line">
+                <div>
+                    <strong>{{ bot_names.get(b.bot, b.bot) }} · {{ b.symbol }}</strong>
+                    <br>
+                    <small>{{ j.created|local_time(u.timezone) }}</small>
+                    {% if b.order %}
+                        · <a class="text-link"
+                             href="/orders/{{ b.order }}">{{ "Nach Kauf" if b.side == "BUY" else "Nach Ende eines Verkaufsauftrags" }}</a>
+                    {% endif %}
+                    {% if b.missing %}
+                        <br>
+                        Damals {{ b.missing|quantity }} {{ b.symbol[:-4] }} ungedeckt · Bestand {{ b.held|quantity }} · gebunden {{ b.bound|quantity }}
+                    {% endif %}
+                </div>
+                <div>
+                    {% if j.oid %}
+                        <a class="text-link" href="/orders/{{ j.oid }}">Schutzauftrag · {{ j.state }}</a>
+                        {% if j.reason %}· {{ j.reason }}{% endif %}
+                        <br>
+                        Auftragsmenge {{ j.qty|quantity }} {{ b.symbol[:-4] }}
+                    {% elif j.rejection %}
+                        Schutzauftrag abgelehnt · {{ j.rejection }}
+                    {% elif j.status == "DONE" %}
+                        Prüfung abgeschlossen · kein neuer Auftrag
+                    {% else %}
+                        {{ {'PENDING':'Prüfung ausstehend','WORKING':'Prüfung läuft','FAILED':'Prüfung fehlgeschlagen'}[j.status] }}
+                        {% if j.result %}· {{ j.result }} (Versuch {{ j.attempts }}){% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+</section>
