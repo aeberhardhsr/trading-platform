@@ -8,6 +8,14 @@ Auf einem privaten Rechner mit Docker und Compose `docker compose up --build -d 
 
 Die Einstellungen aus `.env.example` sind optional und werden aus der Datei `.env` im Projektverzeichnis gelesen. `COMPOSE_PROJECT_NAME` bestimmt die Zuordnung von Volume, Image und Schlüsseln. Bei bestehenden Installationen zuerst mit `docker compose ls` den verwendeten Projektnamen prüfen. Falls die `.env` einen anderen Namen nennt, den bisherigen Namen explizit angeben, zum Beispiel `docker compose -p tpdesk27 up --build -d --wait`. Eine Namensänderung allein übernimmt weder Datenbankvolume noch Schlüssel und kann zu einem Portkonflikt führen. Vor dem Umzug Volume und Schlüssel zusammen sichern. Unter Linux `RUN_AS` bei Bedarf auf die numerische UID des zuständigen unprivilegierten Kontos setzen. `PUBLIC_FEEDS=0` schaltet den öffentlichen Kursstream ab. `OFFLINE=true` trennt die ausgehenden Worker-Netze. Die Betriebsart wird in der Webapp gespeichert.
 
+### DNS der externen Dienste
+
+`market`, `execution`, `news`, `gateway` und `watchdog` verwenden für externe Namen standardmässig Cloudflare (`1.1.1.1`) und Google (`8.8.8.8`). Docker löst interne Dienstnamen wie `db` weiter selbst auf. Im Gateway verweist `host.docker.internal` direkt auf den Docker-Host. Für private Ollama-Hostnamen oder Netze mit eigenen DNS-Vorgaben in `.env` unter `WORKER_DNS_PRIMARY` und `WORKER_DNS_SECONDARY` zwei geeignete DNS-Server eintragen. Beide müssen die benötigten Namen auflösen können.
+
+Bei `ConnectError` die Auflösung im betroffenen Container prüfen. Für das Testnet genügt `docker compose exec -T execution python -c "import socket; print(socket.gethostbyname('testnet.binance.vision'))"`. Den Test auch mit `market` wiederholen. Keine festen Börsen-IP-Adressen hinterlegen.
+
+Nach einer DNS-Änderung im Wartungsfenster bei gesperrten Einstiegen `docker compose config --quiet` und `docker compose up -d --no-deps --no-build --wait market execution news gateway watchdog` ausführen. Die Container werden neu erstellt. Anschliessend aktuelle Kurse, Kontenabgleich und Schutzaufträge prüfen. Eine bestehende Handelssperre bleibt bis zum kontrollierten Wiederanlauf erhalten.
+
 ## Zugang und vorgeschalteter Proxy
 
 1. Bei der ersten Einrichtung die Standardbindung `APP_HOST=127.0.0.1` verwenden. Direkt [lokal](http://127.0.0.1:8000/) öffnen, auf einem entfernten Rechner bei Bedarf über eine lokale SSH-Portweiterleitung. Bis zur Einrichtung nur vertrauenswürdigen lokalen Benutzern Zugang geben. Die App sperrt das Setup bei nicht lokaler Bindung, fremdem Host oder Weiterleitungsheadern.

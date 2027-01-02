@@ -12,6 +12,14 @@ x-app: &app
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
   networks: [core]
+
+# Docker resolves service names on core and forwards external lookups to these servers.
+x-external-worker: &external-worker
+  <<: *app
+  dns:
+    - "${WORKER_DNS_PRIMARY:-1.1.1.1}"
+    - "${WORKER_DNS_SECONDARY:-8.8.8.8}"
+
 services:
   init-secrets:
     image: ${COMPOSE_PROJECT_NAME}:local
@@ -68,12 +76,12 @@ services:
       interval: 5s
       retries: 10
   market:
-    <<: *app
+    <<: *external-worker
     networks: [core, market_out]
     environment: {PUBLIC_FEEDS: "${PUBLIC_FEEDS:-1}", DB_ROLE: market, ISOLATED: "${ISOLATED:-0}"}
     volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/market:/run/keys:ro"]
   news:
-    <<: *app
+    <<: *external-worker
     networks: [core, news_out]
     environment: {DB_ROLE: news, ISOLATED: "${ISOLATED:-0}"}
     volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/news:/run/keys:ro"]
@@ -84,7 +92,10 @@ services:
     cpus: 1
     mem_limit: 512m
   gateway:
-    <<: *app
+    <<: *external-worker
+    # Public resolvers do not know the Docker host used by local Ollama.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks: [core, gateway_out]
     environment: {DB_ROLE: gateway, ISOLATED: "${ISOLATED:-0}"}
     volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/gateway:/run/keys:ro"]
@@ -99,7 +110,7 @@ services:
     environment: {DB_ROLE: risk, ISOLATED: "${ISOLATED:-0}"}
     volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/risk:/run/keys:ro"]
   execution:
-    <<: *app
+    <<: *external-worker
     networks: [core, execution_out]
     environment: {DB_ROLE: execution, ISOLATED: "${ISOLATED:-0}"}
     volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/execution:/run/keys:ro"]
@@ -108,7 +119,7 @@ services:
     environment: {DB_ROLE: scheduler, ISOLATED: "${ISOLATED:-0}"}
     volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/scheduler:/run/keys:ro"]
   watchdog:
-    <<: *app
+    <<: *external-worker
     networks: [core, watchdog_out]
     environment: {DB_ROLE: watchdog, ISOLATED: "${ISOLATED:-0}"}
     volumes: ["./.secrets/${COMPOSE_PROJECT_NAME}/watchdog:/run/keys:ro"]
