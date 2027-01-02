@@ -1,24 +1,20 @@
 {% set test = model_tests.get(id) %}
-<br>
-<small>
-    {% if not test %}
-        Noch kein Test
+{% if not test %}
+    <span class="tag">Noch kein Test</span>
+{% else %}
+    {% if test.status == "DONE" and test.matches %}
+        <span class="tag good">Test erfolgreich</span>
+    {% elif test.status == "DONE" %}
+        <span class="tag warn">Profil geändert · erneut testen</span>
+    {% elif test.status == "FAILED" %}
+        <span class="tag bad">Test fehlgeschlagen</span>
+    {% elif test.status == "WORKING" %}
+        <span class="tag info">Test läuft</span>
     {% else %}
-        {% if test.status == "DONE" and test.matches %}
-            Test erfolgreich
-        {% elif test.status == "DONE" %}
-            Profil geändert · erneut testen
-        {% elif test.status == "FAILED" %}
-            <strong>Test fehlgeschlagen</strong>
-        {% elif test.status == "WORKING" %}
-            Test läuft
-        {% else %}
-            {{ "Wiederholung geplant" if test.reason else "Test beauftragt" }}
-        {% endif %}
-        · {{ test.created|local_time(u.timezone) }}
-        {% if test.reason and test.status != "DONE" %}
-            <br>
-            {{ "Die Quellen-ID stimmt nicht überein" if test.reason == "Unbekannter Beleg" else test.reason }}
-        {% endif %}
+        <span class="tag info">{{ "Wiederholung geplant" if test.reason else "Test beauftragt" }}</span>
     {% endif %}
-</small>
+    <small class="cell-note">{{ test.created|local_time(u.timezone) }}</small>
+    {% if test.reason and test.status != "DONE" %}
+        <small class="cell-note wrap-cell">{{ "Die Quellen-ID stimmt nicht überein" if test.reason == "Unbekannter Beleg" else test.reason }}</small>
+    {% endif %}
+{% endif %}

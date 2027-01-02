@@ -1,121 +1,70 @@
+{% set titles = {'dashboard':'Aktivität', 'models':'Modellprofile', 'model-runs':'Modellanalysen', 'reconciliation':'Fehlgeschlagene Abgleiche', 'settings':'Benutzer' if u.role=='owner' else 'Mein Konto'} %}
+{% set time_label = 'Zeit · ' ~ u.timezone %}
+{% if page=="models" %}
+    {% set columns = ["Modellprofil", "Status", "Anbieter", "Modell", "Aufgabe", "Kontext / Ausgabe", "Letzter Test", "Aktionen"] %}
+{% elif page=="model-runs" %}
+    {% set columns = [time_label,'Profil / Aufgabe','Lauf','Ergebnis','Richtung','Validierung','Verbrauch'] %}
+    {% set filter_label = "Laufart" %}
+{% elif page=="reconciliation" %}
+    {% set columns = [time_label,'Typ','Asset / Auftrag','Soll','Ist','Differenz','Toleranz','Aktionen'] %}
+    {% set filter_label = "Abweichung" %}
+{% elif page=="settings" %}
+    {% set columns = ["Benutzername", "Rolle / Status", "MFA", "Aktionen"] %}
+{% else %}
+    {% set columns = ['Eintrag','Status / Typ',time_label,'Aktionen'] %}
+{% endif %}
 <section data-grid="remote"
+         data-list="{{ page }}"
          data-context="{{ a.id }}-{{ ctl.generation }}-{{ u.name }}-{{ u.role }}">
     <div class="row">
-        <h2>{{ 'Aktivität' if page=='dashboard' else 'Modellprofile' if page=='models' else ('Benutzer' if u.role=='owner' else 'Mein Konto') if page=='settings' else 'Einträge' }}</h2>
+        <h2>{{ titles.get(page,'Einträge') }}</h2>
         {% if u.role=="owner" %}
             {% if page=="settings" %}{{ open('Benutzer hinzufügen', 'account', 'primary') }}{% endif %}
             {% if page=="models" %}{{ open('+ Modell erstellen', 'create', 'primary') }}{% endif %}
         {% endif %}
     </div>
+    {% if page=="model-runs" and (listing.from or listing.to) %}
+        <p class="run-period">
+            {% if listing.from %}Ab {{ listing.from|local_time(u.timezone) }}{% endif %}
+            {% if listing.to %}bis {{ listing.to|local_time(u.timezone) }}{% endif %}
+            · {{ u.timezone }} · inklusive Tests
+            <a class="text-link" href="/intelligence?tab=model-runs">Alle Zeiträume</a>
+        </p>
+    {% endif %}
     {% if not item %}
         {% include "partials/list_controls.html" %}
     {% endif %}
     <div class="scroll">
-        <table {% if page in ("settings","models") %}class="user-table"{% endif %}>
+        <table {% if page in ("settings","models") %}class="user-table"{% endif %}
+               {% if page in ("models","model-runs","reconciliation") %}data-stack{% endif %}>
             <thead>
                 <tr>
-                    <th>{{ 'Benutzername' if page=='settings' else 'Modellprofil' if page=='models' else 'Eintrag' }}</th>
-                    <th>{{ 'Rolle / Status' if page=='settings' else 'Anbieter / Status' if page=='models' else 'Status / Typ' }}</th>
-                    <th>{{ 'MFA' if page=='settings' else 'Aufgabe' if page=='models' else 'Zeit · ' ~ u.timezone }}</th>
-                    <th>Aktionen</th>
+                    {% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}
                 </tr>
             </thead>
             <tbody>
                 {% for r in rows %}
-                    {% set body = r.get('body') or {} %}{% set id = r.get('id',r.get('seq',''))|string %}
+                    {% set body = r.get('body') or {} %}
+                    {% set id = r.get('id',r.get('seq',''))|string %}
+                    {% set row_index = loop.index %}
+                    {% if page=="reconciliation" %}
+                        {% include "reconciliation/partials/discrepancy.html" %}
+                    {% elif page=="model-runs" %}
+                        {% include "intelligence/run.html" %}
+                    {% else %}
+                        <tr>
+                            {% if page=="models" %}
+                                {% include "models/partials/cells.html" %}
+                            {% else %}
+                                {% include "partials/default_cells.html" %}
+                            {% endif %}
+                            <td>{% include "partials/row_menu.html" %}</td>
+                        </tr>
+                    {% endif %}
+                {% else %}
                     <tr>
-                        <td>
-                            {% if page in ["bots","orders"] %}
-                                <button class="text-link"
-                                        data-row-details
-                                        type="button">{{ body.get('name',r.get('symbol',id)) }}</button>
-                            {% else %}
-                                {{ body.get('name',r.get('asset',r.get('task',r.get('kind',id)))) }}
-                            {% endif %}
-                            {% if page=="ledger" %} · {{ r.amount }}
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if page=="settings" %}
-                                {{ {'owner':'Eigentümer','reader':'Leser','operator':'Bediener'}[r.role] }}<span class="user-state">{{ r.state }}</span>
-                            {% elif page=="models" %}
-                                {{ body.provider }}<span class="user-state">{{ r.state }}</span>
-                                {% include "models/partials/test_status.html" %}
-                            {% else %}
-                                {{ r.get('state',r.get('status',r.get('kind',id if page=='operations' else '–'))) }}
-                            {% endif %}
-                        </td>
-                        <td>{% if page=="settings" %}Authenticator{% elif page=="models" %}{{ body.task }}{% else %}{{ r.created|local_time(u.timezone) }}{% endif %}</td>
-                        <td>
-                            <div class="actions">
-                                {% if page=="orders" %}
-                                    <span>{{ r.side }} · {{ r.filled }} / {{ r.qty }} · {{ r.wait_ms|money }} ms</span>
-                                    {% for t in r.trades %}
-                                        <small>Δ {{ t.slippage_usdt|money }} USDT</small>
-                                    {% endfor %}
-                                {% endif %}
-                                {% if page=="sources" %}
-                                    {% if r.stale %}
-                                        <small>Veraltet</small>
-                                    {% endif %}
-                                    {% if r.fetch %}
-                                        <small>{{ r.fetch.state }} · Rückstand {{ r.fetch.body.backlog or 0 }} · Fehler {{ r.fetch.body.errors or 0 }} · Nächster Abruf {{ r.fetch.body.next|local_time(u.timezone) }}</small>
-                                    {% else %}
-                                        <small>Noch kein Abruf</small>
-                                    {% endif %}
-                                {% endif %}
-                                {% if page=="intelligence" %}
-                                    <small>Qualität {{ body.quality }} · Aktualität {{ body.freshness }} · Relevanz {{ body.relevance if body.relevance is not none else 'offen' }} · Stimmung {{ body.sentiment if body.sentiment is not none else 'offen' }}</small>
-                                {% endif %}
-                                <button class="icon-button row-toggle"
-                                        type="button"
-                                        data-action-menu-button
-                                        aria-expanded="false"
-                                        aria-label="Aktionen für {{ body.get('name',id) }}"
-                                        popovertarget="row-{{ loop.index }}">
-                                    <svg class="list-icon"
-                                         width="20"
-                                         height="20"
-                                         viewBox="0 0 24 24"
-                                         fill="none"
-                                         stroke="currentColor"
-                                         stroke-width="1.5"
-                                         aria-hidden="true">
-                                        <use href="/static/vendor/heroicons-outline-2.2.0.svg#ellipsis-horizontal" />
-                                    </svg>
-                                </button>
-                                <div popover
-                                     id="row-{{ loop.index }}"
-                                     class="popover row-menu action-menu"
-                                     data-action-menu>
-                                    <button type="button" data-details-value="{{ dump(r) }}">Details</button>
-                                    {% if page=="settings" %}
-                                        {% include "settings/partials/row_actions.html" %}
-                                    {% endif %}
-                                    {% if page in ["bots","orders"] and not item %}
-                                        <button type="button" data-history="/{{ page }}/{{ id }}">Verlauf</button>
-                                    {% endif %}
-                                    {% if page!="settings" and u.role!="reader" and (page not in ["bots","strategies","intelligence","models","risk-groups","news","approvals"] or u.role=="owner") %}
-                                        {% include page ~ "/partials/row_actions.html" ignore missing %}
-                                        {% if page in ["models","sources","strategies","risk-groups","research"] %}
-                                            <button type="button"
-                                                    data-open="create"
-                                                    data-record="{{ dump(body) }}">Kopieren</button>
-                                        {% endif %}
-                                        {% if page in ["bots","models","sources","strategies","risk-groups"] and r.state!="ARCHIVED" %}
-                                            <button type="button"
-                                                    data-open="create"
-                                                    data-record="{{ dump(body) }}"
-                                                    data-id="{{ id }}"
-                                                    data-version="{{ r.version }}"
-                                                    data-state="{{ r.state }}">Ändern</button>
-                                        {% endif %}
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </td>
+                        <td class="list-empty" colspan="{{ columns|length }}">{{ 'Keine fehlgeschlagenen Abgleiche für diese Auswahl' if page=='reconciliation' else 'Keine Einträge für diese Auswahl' }}</td>
                     </tr>
-                {% else %}<tr><td colspan="4">Keine Einträge für diese Auswahl</td></tr>
                 {% endfor %}
             </tbody>
         </table>

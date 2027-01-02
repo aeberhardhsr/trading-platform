@@ -1,11 +1,26 @@
 {% extends "base.html" %}
 {% block actions %}
     {% if u.role!="reader" %}
-        {{ button('Jetzt abgleichen', 'reconciliations') }}
+        {{ button('Jetzt abgleichen', 'reconciliations', {}, 'primary') }}
     {% endif %}
 {% endblock %}
 {% block content %}
+    {% set uncovered = protection.positions|selectattr('missing')|list|length %}
+    <section class="recon-summary" aria-label="Kontostand und Schutzdeckung">
+        <div>
+            <span>Letzter erfolgreicher Abgleich · {{ u.timezone }}</span>
+            <strong>{{ a.sync|local_time(u.timezone) if a.sync else 'Kein aktueller Abgleich' }}</strong>
+        </div>
+        <div>
+            <span>Offene Positionen</span>
+            <strong>{{ protection.positions|length }}</strong>
+        </div>
+        <div>
+            <span>Positionen mit Schutzlücke</span>
+            <strong class="{{ 'difference' if uncovered else '' }}">{{ uncovered }}</strong>
+        </div>
+    </section>
     {% include "reconciliation/protection.html" %}
-    {% include "partials/emergency_controls.html" %}
     {% include "partials/table.html" %}
+    {% include "partials/emergency_controls.html" %}
 {% endblock %}

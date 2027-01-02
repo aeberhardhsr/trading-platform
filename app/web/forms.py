@@ -185,6 +185,7 @@ SECTIONS = {
 }
 
 HINTS = {
+    "frame": "Der Bot prüft Signale nach jeder geschlossenen Kerze. Ob er handelt, hängt von Strategie und Risikolimits ab.",
     "stop": "Als Dezimalzahl eingeben. 0.05 entspricht 5 %.",
     "auth": "Kennung des Feed-Zugangs aus den Verbindungen.",
     "model": "Exakten Modellnamen des Anbieters verwenden.",

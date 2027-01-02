@@ -1,0 +1,40 @@
+{% set profile = body.get('profile', {}).get('body', {}) %}
+{% set result = body.get('result') or {} %}
+<tr>
+    <td>
+        {{ r.created|local_time(u.timezone,'%d.%m.%Y') }}
+        <small class="cell-note">{{ r.created|local_time(u.timezone,'%H:%M:%S') }}</small>
+    </td>
+    <td class="wrap-cell">
+        <strong>{{ profile.name|default("–") }}</strong>
+        <small class="cell-note">{{ body.task }}</small>
+        <small class="cell-note">{{ profile.model }}</small>
+    </td>
+    <td><span class="tag {{ 'info' if body.test else '' }}">{{ 'Test' if body.test else 'Analyse' }}</span></td>
+    <td class="run-result">
+        {% if result.summary %}
+            <details>
+                <summary>{{ result.summary|truncate(90,true) }}</summary>
+                {% if result.summary|length>90 %}<p>{{ result.summary }}</p>{% endif %}
+                <small class="cell-note">Belege · {{ result.sources|join(", ") or body.ref }}</small>
+            </details>
+        {% else %}–{% endif %}
+    </td>
+    <td>
+        {{ {'UP':'Aufwärts','DOWN':'Abwärts','UNKNOWN':'Unklar'}.get(result.direction,'–') }}
+        {% if result.get("confidence") is not none %}
+            <small class="cell-note">Konfidenz {{ (result.confidence|float*100)|round(1) }} %</small>
+        {% endif %}
+    </td>
+    <td>
+        {% if body.validation=="VALID" %}
+            <span class="tag good">Validiert</span>
+        {% else %}
+            <span class="tag warn">{{ body.validation or 'Offen' }}</span>
+        {% endif %}
+    </td>
+    <td>
+        {{ body.tokens|default("–") }} Token
+        {% if body.seconds is defined %}<small class="cell-note">{{ body.seconds|money }} s</small>{% endif %}
+    </td>
+</tr>

@@ -17,6 +17,27 @@ def seed():
         a = setup(c)
         for i in range(2):
             put(c, a, "news", str(i), dict(name="Artikel " + str(i)))
+            put(
+                c,
+                a,
+                "model-runs",
+                str(i),
+                dict(
+                    profile=dict(body=dict(name="Marktbericht", model="Beispiel")),
+                    test=bool(i),
+                    task="Bericht",
+                    result=dict(summary="Auswertung " + str(i), sources=["Artikel " + str(i)]),
+                    validation="VALID",
+                    tokens=123,
+                    seconds=0.52,
+                ),
+            )
+        event(
+            c,
+            a,
+            "reconciliation.failed",
+            dict(gaps=[dict(asset="USDT", expected=100, actual=99, tolerance=0)]),
+        )
         oid = reserve(c, intent(a))["id"]
         prepare(c, oid, a["sender"])
         update_order(c, oid, "PARTIAL", [dict(id=1, qty=4, price=10, asset="USDT", fee=0)], 4)

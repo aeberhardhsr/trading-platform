@@ -6,7 +6,7 @@ from html import unescape
 
 from test_api import api as api
 
-from app.core.db import engine, sql, uid
+from app.core.db import engine, put, sql, uid
 from app.modules.portfolio.cockpit import allocation, chart
 from app.web.timezones import local_time
 
@@ -23,6 +23,44 @@ def test_chart():
     assert chart([(stamp, D(1))]) is None
     assert allocation(dict(missing=["BTC"], equity=None), {}) == []
     assert local_time("2026-12-31T23:30:00+00:00", "Europe/Zurich") == "01.01.2027 00:30:00"
+
+
+def test_dashboard_links_to_counted_runs(api, db, monkeypatch):
+    end = datetime(2026, 7, 1, 12, tzinfo=timezone.utc)
+    monkeypatch.setattr("app.modules.portfolio.cockpit.now", lambda: end)
+    with engine().begin() as c:
+        for name, age in [("Alt", 31), ("Grenze", 30), ("Testlauf", 2), ("Später", 0)]:
+            put(
+                c,
+                db,
+                "model-runs",
+                name,
+                dict(
+                    test=name == "Testlauf",
+                    profile=dict(body=dict(name="Profil", model="Beispiel", prompt="Interner Prompt")),
+                    result=dict(summary="Ergebnis " + name, confidence=0, direction="UNKNOWN"),
+                    validation="VALID",
+                ),
+            )
+            sql(
+                c,
+                "update docs set created=:t where kind='model-runs' and id=:i",
+                t=end - timedelta(days=age),
+                i=name,
+            )
+    dashboard = api.get("/dashboard").text
+    assert '<strong class="count">2</strong>' in dashboard
+    url = unescape(re.search(r'href="(/intelligence\?tab=model-runs[^"]+)"', dashboard)[1])
+    page = api.get(url).text
+    assert "1–2 von 2" in page and "Ergebnis Grenze" in page and "Ergebnis Testlauf" in page
+    assert "Ergebnis Alt" not in page and "Ergebnis Später" not in page and "Interner Prompt" not in page
+    assert "Manuell klassifizierte Stichprobe" not in page
+    assert "Manuell klassifizierte Stichprobe" in api.get("/intelligence").text
+    fragment = api.get(url + "&status=Test&q=Profil", headers={"X-List-Only": "1"}).text
+    assert "1–1 von 1" in fragment and "Ergebnis Testlauf" in fragment and "Ergebnis Grenze" not in fragment
+    for key in ("tab", "from", "to"):
+        assert f'type="hidden" name="{key}"' in fragment
+    assert api.get("/intelligence?tab=model-runs&from=invalid").status_code == 422
 
 
 def test_timezone(api, db):

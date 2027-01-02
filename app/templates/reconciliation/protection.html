@@ -1,5 +1,15 @@
-<section>
-    <h2>Schutzdeckung</h2>
+<section class="coverage"
+         {% if protection.positions %}data-grid="local" data-column="1"{% endif %}>
+    <div class="row">
+        <h2>Schutzdeckung</h2>
+        {% if protection.missing %}
+            <span class="tag bad">Schutzlücke</span>
+        {% elif protection.positions %}
+            <span class="tag good">Vollständig gebunden</span>
+        {% else %}
+            <span class="tag">Keine Positionen</span>
+        {% endif %}
+    </div>
     {% if protection.missing %}
         <p><strong>Schutzdeckung fehlt.</strong> Für die offene Menge fehlt ein Verkaufsauftrag. Neue Einstiege sind gesperrt.</p>
     {% elif protection.positions %}
@@ -9,24 +19,35 @@
     {% endif %}
     {% if protection.positions %}
         <p>Die Berechnung zählt auch reservierte und noch unbestätigte Verkäufe. Prüfe Typ und Status der Aufträge an der Börse.</p>
+        {% with local=true, filter_label="Handelspaar" %}
+            {% include "partials/list_controls.html" %}
+        {% endwith %}
         <div class="scroll">
-            <table>
+            <table data-stack>
                 <thead>
                     <tr>
-                        <th>Bot · Paar</th>
+                        <th>Bot</th>
+                        <th>Handelspaar</th>
                         <th>Bestand</th>
                         <th>Gebunden</th>
                         <th>Ungedeckt</th>
+                        <th>Bindungsquote</th>
                         <th>Verkaufsaufträge · Restmenge</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for p in protection.positions %}
                         <tr>
-                            <td>{{ bot_names.get(p.bot, p.bot) }} · {{ p.symbol }}</td>
+                            <td class="wrap-cell"><strong>{{ bot_names.get(p.bot, p.bot) }}</strong></td>
+                            <td>{{ p.symbol }}</td>
                             <td>{{ p.held|quantity }} {{ p.symbol[:-4] }}</td>
                             <td>{{ p.bound|quantity }}</td>
-                            <td><strong>{{ p.missing|quantity }}</strong></td>
+                            <td><strong class="{{ 'difference' if p.missing else '' }}">{{ p.missing|quantity }}</strong></td>
+                            <td>
+                                <span class="tag {{ 'warn' if p.missing else 'good' }}">
+                                    {{ (10000*p.bound//p.held/100)|quantity }} %
+                                </span>
+                            </td>
                             <td>
                                 {% for o, qty in p.sales %}
                                     <div>
@@ -47,6 +68,9 @@
                 </tbody>
             </table>
         </div>
+        {% with local=true %}
+            {% include "partials/pagination.html" %}
+        {% endwith %}
     {% endif %}
     {% if a.hard and a.reason == "Schutzdeckung fehlt" %}
         <p>Die Einstiegssperre bleibt auch nach Schliessung der Lücke bestehen. Vor dem Wiederanlauf Schutzaufträge an der Börse prüfen und das Konto erneut abgleichen.</p>

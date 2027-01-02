@@ -117,6 +117,9 @@ def test_model_activation_by_profile(api, monkeypatch):
     page = api.get("/settings?tab=models").text
     assert page.count("Test erfolgreich") == len(TASKS)
     assert page.count('user-state">ACTIVE') == len(TASKS)
+    assert "Kontext / Ausgabe" in page and "4096 / 512" in page
+    assert "Letzter Test" in page and 'class="tag good">Test erfolgreich' in page
+    assert 'class="tag info">OpenAI' in page
     api.headers["Idempotency-Key"] = uid()
     assert api.patch(path, json=dict(version=2, prompt="Geändert")).status_code == 409
 
@@ -137,6 +140,25 @@ def test_model_failure_visible_in_list(api):
         )
     page = api.get("/settings?tab=models", headers={"X-List-Only": "1"}).text
     assert "Test fehlgeschlagen" in page and "Quellen-ID stimmt nicht überein" in page
+
+
+def test_reconciliation_discrepancies(api, db):
+    from app.core.db import event
+
+    with engine().begin() as c:
+        cash = dict(asset="USDT", expected="12.3", actual="12.31", tolerance="0.001")
+        asset = dict(asset="BTC", expected="1", actual="0.99999999", tolerance=0)
+        for gaps in [[cash], [asset, dict(foreign="external-123")], []]:
+            event(c, db, "reconciliation.failed", dict(gaps=gaps))
+    page = api.get("/reconciliation").text
+    assert "1–3 von 3" in page and "Positionen mit Schutzlücke" in page
+    assert "+0.01" in page and "-0.00000001" in page
+    assert "external-123" in page and "Auftragsstatus unklar" in page
+    assert page.count("Zahlungsstrom belegen") == 1 and page.count("data-action-menu-button") == 3
+    url = "/reconciliation?status=Mehrere+Abweichungen"
+    fragment = api.get(url, headers={"X-List-Only": "1"}).text
+    assert "1–1 von 1" in fragment and "external-123" in fragment and "-0.00000001" in fragment
+    assert "Zahlungsstrom belegen" not in fragment
 
 
 def test_protection_gap_history(api, db):

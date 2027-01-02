@@ -2,7 +2,7 @@ import csv
 import io
 import time
 from contextlib import nullcontext
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Body, Request, Response
 from fastapi.responses import StreamingResponse
@@ -118,6 +118,13 @@ def query(c, a, path, request, listing=None, *, own_user=None):
         args["k"] = kind
     if kind == "discrepancies":
         cond.append("kind='reconciliation.failed'")
+        if listing is not None:
+            status = """case when jsonb_array_length(body->'gaps') > 1 then 'Mehrere Abweichungen'
+                        when body->'gaps'->0 ? 'foreign' then 'Fremdauftrag'
+                        when body->'gaps'->0 ? 'asset' then 'Bestand'
+                        else 'Auftragsstatus unklar' end"""
+    if kind == "model-runs" and listing is not None:
+        status = "case when body->>'test'='true' then 'Test' else 'Analyse' end"
     if item:
         cond.append("id=:id")
         args["id"] = item
@@ -129,8 +136,15 @@ def query(c, a, path, request, listing=None, *, own_user=None):
         args["search"] = "%" + q["q"][:100] + "%"
     for key, op in [("from", ">="), ("to", "<")]:
         if q.get(key) and kind != "users":
-            cond.append(f"created {op} cast(:{key} as timestamptz)")
             args[key] = q[key]
+            if kind == "model-runs" and listing is not None:
+                try:
+                    stamp = datetime.fromisoformat(q[key])
+                except ValueError:
+                    raise Problem("Ungültiger Analysezeitraum", 422) from None
+                require(stamp.tzinfo, "Zeitzone fehlt")
+                listing[key] = args[key] = stamp
+            cond.append(f"created {op} cast(:{key} as timestamptz)")
     current = q.get("status", "")
     if listing is not None and not item:
         counts = allrows(

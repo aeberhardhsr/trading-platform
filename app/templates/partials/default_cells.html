@@ -1,0 +1,17 @@
+<td>
+    {% if page in ["bots","orders"] %}
+        <button class="text-link" data-row-details type="button">{{ body.get('name',r.get('symbol',id)) }}</button>
+    {% else %}
+        {{ body.get('name',r.get('asset',r.get('task',r.get('kind',id)))) }}
+    {% endif %}
+    {% if page=="ledger" %} · {{ r.amount }}
+    {% endif %}
+</td>
+<td>
+    {% if page=="settings" %}
+        {{ {'owner':'Eigentümer','reader':'Leser','operator':'Bediener'}[r.role] }}<span class="user-state">{{ r.state }}</span>
+    {% else %}
+        {{ r.get('state',r.get('status',r.get('kind',id if page=='operations' else '–'))) }}
+    {% endif %}
+</td>
+<td>{% if page=="settings" %}Authenticator{% else %}{{ r.created|local_time(u.timezone) }}{% endif %}</td>

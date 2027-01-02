@@ -92,15 +92,16 @@
         <div class="line"><span>Tagesverlust</span><b>{{ metrics.get("loss")|money }} USDT</b></div>
         <div class="line"><span>Max. Rückgang</span><b>{{ (metrics.get('maximum',metrics.drawdown)|float*100)|money if metrics else '–' }} %</b></div>
     </section>
-    <section>
+    <a class="run-card"
+       href="/intelligence?tab=model-runs&amp;from={{ d.runs_since.isoformat()|urlencode }}&amp;to={{ d.instant.isoformat()|urlencode }}">
         <div class="row">
             <h2>Modellanalysen</h2>
-            <a href="/intelligence">Ereignisse →</a>
+            <span>Analysen anzeigen →</span>
         </div>
         <strong class="count">{{ d.stats.runs }}</strong>
         <p>Gespeicherte Läufe in 30 Tagen inklusive Tests</p>
         <div class="line"><span>Als validiert markiert</span><b>{{ d.stats.validated }}</b></div>
-    </section>
+    </a>
     <section>
         <div class="row">
             <h2>Offene Alarme · {{ issues|length }}</h2>

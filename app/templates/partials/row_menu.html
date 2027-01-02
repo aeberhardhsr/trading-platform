@@ -1,0 +1,64 @@
+<div class="actions">
+    {% if page=="orders" %}
+        <span>{{ r.side }} · {{ r.filled }} / {{ r.qty }} · {{ r.wait_ms|money }} ms</span>
+        {% for t in r.trades %}
+            <small>Δ {{ t.slippage_usdt|money }} USDT</small>
+        {% endfor %}
+    {% endif %}
+    {% if page=="sources" %}
+        {% if r.stale %}
+            <small>Veraltet</small>
+        {% endif %}
+        {% if r.fetch %}
+            <small>{{ r.fetch.state }} · Rückstand {{ r.fetch.body.backlog or 0 }} · Fehler {{ r.fetch.body.errors or 0 }} · Nächster Abruf {{ r.fetch.body.next|local_time(u.timezone) }}</small>
+        {% else %}
+            <small>Noch kein Abruf</small>
+        {% endif %}
+    {% endif %}
+    {% if page=="intelligence" %}
+        <small>Qualität {{ body.quality }} · Aktualität {{ body.freshness }} · Relevanz {{ body.relevance if body.relevance is not none else 'offen' }} · Stimmung {{ body.sentiment if body.sentiment is not none else 'offen' }}</small>
+    {% endif %}
+    <button class="icon-button row-toggle"
+            type="button"
+            data-action-menu-button
+            aria-expanded="false"
+            aria-label="Aktionen für {{ body.get('name',id) }}"
+            popovertarget="row-{{ row_index }}">
+        <svg class="list-icon"
+             width="20"
+             height="20"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.5"
+             aria-hidden="true">
+            <use href="/static/vendor/heroicons-outline-2.2.0.svg#ellipsis-horizontal" />
+        </svg>
+    </button>
+    <div popover
+         id="row-{{ row_index }}"
+         class="popover row-menu action-menu"
+         data-action-menu>
+        <button type="button" data-details-value="{{ dump(r) }}">Details</button>
+        {% if page=="settings" %}
+            {% include "settings/partials/row_actions.html" %}
+        {% endif %}
+        {% if page in ["bots","orders"] and not item %}
+            <button type="button" data-history="/{{ page }}/{{ id }}">Verlauf</button>
+        {% endif %}
+        {% if page!="settings" and u.role!="reader" and (page not in ["bots","strategies","intelligence","models","risk-groups","news","approvals"] or u.role=="owner") %}
+            {% include page ~ "/partials/row_actions.html" ignore missing %}
+            {% if page in ["models","sources","strategies","risk-groups","research"] %}
+                <button type="button" data-open="create" data-record="{{ dump(body) }}">Kopieren</button>
+            {% endif %}
+            {% if page in ["bots","models","sources","strategies","risk-groups"] and r.state!="ARCHIVED" %}
+                <button type="button"
+                        data-open="create"
+                        data-record="{{ dump(body) }}"
+                        data-id="{{ id }}"
+                        data-version="{{ r.version }}"
+                        data-state="{{ r.state }}">Ändern</button>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>

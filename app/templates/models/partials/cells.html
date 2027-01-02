@@ -1,0 +1,15 @@
+<td class="wrap-cell"><strong>{{ body.name }}</strong></td>
+<td>
+    <span class="tag {{ 'good' if r.state=='ACTIVE' else 'warn' if r.state=='PAUSED' else '' }} user-state">{{ r.state }}</span>
+</td>
+<td><span class="tag info">{{ body.provider|default("–") }}</span></td>
+<td class="wrap-cell">
+    {{ body.model|default("–") }}
+    {% if body.model_revision %}<small class="cell-note">{{ body.model_revision }}</small>{% endif %}
+</td>
+<td class="wrap-cell">{{ body.task|default("–") }}</td>
+<td>
+    {{ body.context|default("–") }} / {{ body.output|default("–") }}
+    <small class="cell-note">Token</small>
+</td>
+<td>{% include "models/partials/test_status.html" %}</td>

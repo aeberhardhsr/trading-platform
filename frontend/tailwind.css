@@ -834,7 +834,7 @@ output {
     justify-content: flex-end
 }
 
-[data-grid=remote] :is(td, th):last-child {
+[data-grid=remote] :is(td, th):last-child:not([colspan]) {
     text-align: right
 }
 
@@ -1937,23 +1937,23 @@ section:has(.integration) h3 {
 }
 
 @media(max-width:600px) {
-    .user-table {
+    [data-list=settings] .user-table {
         table-layout: fixed;
         width: 100%;
         min-width: 0
     }
 
-    .user-table :is(td, th) {
+    [data-list=settings] .user-table :is(td, th) {
         padding: 10px 4px;
         white-space: normal;
         overflow-wrap: anywhere
     }
 
-    .user-table :is(td, th):nth-child(3) {
+    [data-list=settings] .user-table :is(td, th):nth-child(3) {
         display: none
     }
 
-    .user-table :is(td, th):last-child {
+    [data-list=settings] .user-table :is(td, th):last-child {
         width: 68px
     }
 
@@ -1974,4 +1974,140 @@ section:has(.integration) h3 {
     overflow-wrap: anywhere;
     font-size: 13px;
     color: var(--ink);
+}
+
+.tag {
+    display: inline-block;
+    margin: 0;
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--sub);
+    background: color-mix(in srgb, currentColor 10%, var(--panel));
+}
+
+.tag.good {color: var(--green)}
+.tag.info {color: #305cba}
+.tag.warn {color: #91540a}
+.tag.bad, .difference {color: #b32949}
+[data-theme=dark] .tag.info {color: #96bcff}
+[data-theme=dark] .tag.warn {color: #ffcb85}
+[data-theme=dark] :is(.tag.bad,.difference) {color: #ff98ac}
+
+.cell-note {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.45;
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
+    color: var(--sub);
+}
+
+.wrap-cell, .run-result {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 110px;
+    max-width: 18rem;
+}
+
+.run-result {
+    min-width: 210px;
+    max-width: 32rem;
+    line-height: 1.55;
+}
+
+.run-result details[open] p {white-space: pre-line}
+.run-period {margin: 0 0 16px}
+.run-period a {margin-left: 8px}
+.list-empty {text-align: center; padding: 30px 10px; color: var(--sub); white-space: normal}
+
+.recon-summary {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    font-variant-numeric: tabular-nums;
+    gap: 18px;
+}
+
+.recon-summary div+div {
+    border-left: 1px solid var(--border);
+    padding-left: 22px;
+}
+
+.recon-summary span {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sub);
+}
+
+.recon-summary strong {
+    display: block;
+    margin-top: 6px;
+    font-size: 20px;
+    letter-spacing: -.5px;
+}
+
+.coverage h2 {margin: 0}
+.coverage p {margin: 10px 0 0}
+.coverage h3 {margin: 24px 0 12px; font-size: 14px}
+.coverage .line {align-items: flex-start; gap: 8px 24px; padding: 14px 0}
+.coverage .line>div {flex: 1 1 250px}
+.coverage .line small {text-transform: none; letter-spacing: 0; font-size: 12px}
+:is(.coverage,[data-list=reconciliation],[data-list=models],[data-list=model-runs]) table {
+    font-variant-numeric: tabular-nums;
+}
+.coverage tr>:nth-child(n+3):nth-child(-n+6),
+[data-list=reconciliation] th:nth-child(n+4), td.numeric {
+    text-align: right;
+}
+
+@media(max-width: 850px) {
+    .recon-summary {grid-template-columns: 1fr 1fr}
+    .recon-summary div:first-child {grid-column: 1/-1}
+    .recon-summary div:nth-child(2) {padding: 0; border: 0}
+    .recon-summary strong {font-size: 17px}
+}
+
+@media(max-width: 700px) {
+    .stack-ready, .stack-ready tbody, .stack-ready tr, .stack-ready td {
+        display: block;
+    }
+    .stack-ready thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+    .stack-ready tr {
+        padding: 10px 0;
+        border-top: 1px solid var(--border);
+    }
+    .stack-ready tr[data-continuation] {border-top-style: dashed}
+    [data-grid] .stack-ready td[data-label] {
+        position: relative;
+        min-height: 32px;
+        min-width: 0;
+        max-width: none;
+        padding: 7px 0 7px 42%;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        border: 0;
+    }
+    .stack-ready td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        width: 39%;
+        color: var(--sub);
+        font-size: 12px;
+    }
+    .stack-ready :is(.tag,.wrap-cell) {min-width: 0; max-width: 100%; white-space: normal}
+    .stack-ready .actions {justify-content: flex-start}
+    .stack-ready td[data-label]:has(.actions)::before {top: 16px}
+    .stack-ready td[data-label]:has(.cell-note) {min-height: 48px}
 }

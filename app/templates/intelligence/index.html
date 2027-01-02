@@ -1,13 +1,24 @@
 {% extends "base.html" %}
 {% block content %}
-    <section>
-        <h2>Manuell klassifizierte Stichprobe</h2>
-        <div class="line">
-            Anzahl {{ quality.n }} · Fehlalarme {{ quality.false }} · Übersehen {{ quality.missed }} · Präzision {{ quality.precision|money }} · Trefferquote {{ quality.recall|money }} · Kosten je Ereignis {{ quality.cost|money }}
-        </div>
-    </section>
-    {% call dialog('judge','Belege prüfen','events') %}
-        {{ render(schema) }}
-    {% endcall %}
-    {% include "partials/table.html" %}
+    <nav class="tabs" aria-label="Ereignisse und Analysen">
+        <a href="/intelligence" {% if not tab %}aria-current="page"{% endif %}>Ereignisse</a>
+        <a href="/intelligence?tab=model-runs"
+           {% if tab=="model-runs" %}aria-current="page"{% endif %}>Modellanalysen</a>
+    </nav>
+    {% if tab=="model-runs" %}
+        {% with page="model-runs" %}
+            {% include "partials/table.html" %}
+        {% endwith %}
+    {% else %}
+        <section>
+            <h2>Manuell klassifizierte Stichprobe</h2>
+            <div class="line">
+                Anzahl {{ quality.n }} · Fehlalarme {{ quality.false }} · Übersehen {{ quality.missed }} · Präzision {{ quality.precision|money }} · Trefferquote {{ quality.recall|money }} · Kosten je Ereignis {{ quality.cost|money }}
+            </div>
+        </section>
+        {% call dialog('judge','Belege prüfen','events') %}
+            {{ render(schema) }}
+        {% endcall %}
+        {% include "partials/table.html" %}
+    {% endif %}
 {% endblock %}

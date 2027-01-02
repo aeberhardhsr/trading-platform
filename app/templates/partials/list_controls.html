@@ -8,6 +8,11 @@
         <input type="hidden" name="span" value="{{ q.get('span', '1d') }}">
     {% endif %}
     {% if tab and not local|default(false) %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+    {% if page=="model-runs" %}
+        {% for key in ["from","to"] if listing.get(key) %}
+            <input type="hidden" name="{{ key }}" value="{{ listing[key].isoformat() }}">
+        {% endfor %}
+    {% endif %}
     <label class="searchbox">
         <svg viewBox="0 0 24 24"
              width="18"

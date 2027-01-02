@@ -116,6 +116,16 @@ with sync_playwright() as pw:
     if first:
         page.locator("#continue").click()
     page.wait_for_url("**/dashboard")
+    page.locator(".run-card .count").click()
+    page.wait_for_url("**/intelligence?tab=model-runs&*")
+    assert page.locator("tbody tr").count() == 2
+    page.locator("[name=status]").select_option("Test")
+    page.wait_for_url("**/intelligence?*status=Test*")
+    assert {"from", "to"} <= parse_qs(urlsplit(page.url).query).keys()
+    page.locator(".run-result summary").click()
+    assert "Artikel 1" in page.locator(".run-result").inner_text()
+    page.screenshot(path=out / "model-runs.png")
+    goto("dashboard")
     sections = page.locator("#sidebar-navigation details[open]")
     assert sections.count() == 1 and "Handel" in sections.text_content()
     page.locator(".sidebar-section-summary").last.click()
@@ -253,6 +263,12 @@ with sync_playwright() as pw:
     page.locator("[type=search]").fill("Modell aktualisiert")
     page.wait_for_url("**/settings?tab=models&q=*")
     assert page.locator("tbody tr").count() == 1
+    assert "Noch kein Test" in page.locator("tbody").inner_text()
+    goto("reconciliation")
+    assert page.locator("[data-list=reconciliation] .difference").inner_text() == "-1"
+    page.locator(".coverage [name=status]").select_option("BTCUSDT")
+    page.locator(".coverage .pager").filter(has_text="1–1 von 1").wait_for()
+    page.screenshot(path=out / "reconciliation.png", full_page=True)
     goto("audit")
     page.locator("[name=size]").select_option("10")
     page.wait_for_url("**/audit?*size=10*")
@@ -326,14 +342,21 @@ with sync_playwright() as pw:
             click("Menü")
         pages = page.locator("#sidebar-navigation a").evaluate_all("els=>els.map(e=>e.getAttribute('href'))")
         assert "/models" not in pages and len(pages) == 20
-        for path in pages + [
-            "/settings?tab=" + t for t in ("security", "models", "emergency", "timezone", "connections")
-        ]:
+        for path in (
+            pages
+            + ["/intelligence?tab=model-runs"]
+            + ["/settings?tab=" + t for t in ("security", "models", "emergency", "timezone", "connections")]
+        ):
             goto(path[1:])
             assert page.locator("h1").count() == 1, path
             assert page.locator("table").count() == page.locator(".list-toolbar").count(), path
             assert not page.locator("[name=json],[data-reset]").count(), path
             assert page.evaluate("document.documentElement.scrollWidth") <= width, (path, width)
+            if width == 360:
+                for table in page.locator("table[data-stack]").all():
+                    assert table.evaluate("t => t.scrollWidth <= t.parentElement.clientWidth"), path
+            if path == "/settings?tab=models":
+                page.screenshot(path=out / f"models-{width}.png")
         page.screenshot(path=out / f"settings-{width}.png")
         goto("settings?tab=security")
         assert "Zugang und Sicherheit" not in page.locator("main").inner_text()

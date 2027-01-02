@@ -95,6 +95,12 @@ def quantity(value):
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
+def difference(actual, expected):
+    delta = Decimal(str(actual)) - Decimal(str(expected))
+    return ("+" if delta > 0 else "") + quantity(delta)
+
+
+templates.env.filters["difference"] = difference
 templates.env.filters["quantity"] = quantity
 templates.env.filters["money"] = fmt
 templates.env.filters["local_time"] = local_time
@@ -164,7 +170,9 @@ def view(request: Request, page: str, item: str = ""):
     tab = request.query_params.get("tab", "mode") if page == "settings" else None
     if page == "settings" and tab not in tabs:
         return RedirectResponse("/settings")
-    list_page = "models" if tab == "models" else page
+    if page == "intelligence" and request.query_params.get("tab") == "model-runs":
+        tab = "model-runs"
+    list_page = tab if tab in ("models", "model-runs") else page
     require(not item or page in ("bots", "orders"), "Seite fehlt", 404)
     listing: dict = {}
     connections = {}
@@ -254,7 +262,7 @@ def view(request: Request, page: str, item: str = ""):
         from app.modules.portfolio.report import report
         from app.modules.research.quality import report as quality_report
 
-        quality = quality_report(c, a) if page == "intelligence" else None
+        quality = quality_report(c, a) if list_page == "intelligence" else None
         conversion = chf(c, a, s["equity"])
         comparison = compare(c, a, item) if page == "orders" and item else {}
         costs = report(c, a) if page in ("performance", "portfolio") else {}

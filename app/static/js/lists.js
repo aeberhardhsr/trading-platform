@@ -96,6 +96,19 @@ const lists = (() => {
     }
 
     function init() {
+        // Use the visible column names as labels when rows stack on narrow screens.
+        document.querySelectorAll("table[data-stack]:not(.stack-ready)").forEach(table => {
+            const headers = table.tHead.rows[0].cells;
+            for (const row of table.tBodies[0].rows) {
+                // Subsequent discrepancies share the first row's timestamp.
+                let column = row.hasAttribute("data-continuation") ? 1 : 0;
+                for (const cell of row.cells) {
+                    if (cell.colSpan < headers.length) cell.dataset.label = headers[column].textContent;
+                    column += cell.colSpan;
+                }
+            }
+            table.classList.add("stack-ready");
+        });
         document.querySelectorAll('[data-grid="local"]').forEach(grid => populate(grid));
         document.querySelectorAll(".row-menu dialog").forEach(dialog => dialog.closest("td").append(dialog));
         document.querySelectorAll("[data-action-menu] > button:not(.action-menu-item)").forEach(decorateAction);

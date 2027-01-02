@@ -19,7 +19,7 @@
 .cockpit .gain {color: var(--positive)}
 .cockpit .drop {color: var(--negative)}
 .cockpit .caution {color: var(--warn)}
-.cockpit section,.ticker,.kpi {
+.cockpit section,.ticker,.kpi,.run-card {
     margin: 0;
     min-width: 0;
     background: var(--panel);
@@ -91,6 +91,9 @@
 .portion {font-size: 13px;padding-top: 10px}
 .insights .line {gap: 10px;overflow-wrap: anywhere}
 .insights .line b {text-align: right}
+.run-card {color: inherit;font-weight: inherit}
+.run-card .row span {color: var(--green);font-size: 13px;font-weight: 550}
+.run-card:is(:hover,:focus-visible) {border-color: var(--green)}
 .watch {font-variant-numeric: tabular-nums}
 .watch .spark {width: 108px;height: 32px}
 .cockpit .watch :is(td,th) {text-align: left}

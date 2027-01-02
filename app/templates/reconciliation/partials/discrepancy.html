@@ -1,0 +1,26 @@
+{% for gap in body.gaps or [{}] %}
+    <tr {% if not loop.first %}data-continuation{% endif %}>
+        {% if loop.first %}
+            <td rowspan="{{ loop.length }}">
+                {{ r.created|local_time(u.timezone,'%d.%m.%Y') }}
+                <small class="cell-note">{{ r.created|local_time(u.timezone,'%H:%M:%S') }}</small>
+            </td>
+        {% endif %}
+        {% if gap.asset %}
+            <td><span class="tag warn">Bestand</span></td>
+            <td><strong>{{ gap.asset }}</strong></td>
+            <td class="numeric">{{ gap.expected|quantity }}</td>
+            <td class="numeric">{{ gap.actual|quantity }}</td>
+            <td class="numeric"><strong class="difference">{{ gap.actual|difference(gap.expected) }}</strong></td>
+            <td class="numeric">{{ gap.tolerance|quantity }}</td>
+        {% elif gap.foreign is defined %}
+            <td><span class="tag warn">Fremdauftrag</span></td>
+            <td colspan="5" class="wrap-cell">{{ gap.foreign }}</td>
+        {% else %}
+            <td colspan="6"><span class="tag warn">Auftragsstatus unklar</span></td>
+        {% endif %}
+        {% if loop.first %}
+            <td rowspan="{{ loop.length }}">{% include "partials/row_menu.html" %}</td>
+        {% endif %}
+    </tr>
+{% endfor %}

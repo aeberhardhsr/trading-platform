@@ -41,7 +41,8 @@
                 </div>
                 {% if a.state!="READY" %}
                     <section class="notice">
-                        <b>{{ a.state }} · {{ a.reason }}</b> <a href="/reconciliation">Abgleich prüfen →</a>
+                        <b>{{ a.state }} · {{ a.reason }}</b>
+                        {% if page!="reconciliation" %}<a href="/reconciliation">Abgleich prüfen →</a>{% endif %}
                     </section>
                 {% endif %}
                 {% block content %}{% endblock %}

@@ -163,13 +163,15 @@ def overview(c, a, s, assets, metrics, query, zone="UTC"):
         base = metrics.get("base") if metrics.get("day") == str(instant.date()) else metrics.get("net")
         if base is not None:
             day = s["net"] - dec(base)
+    cutoff = instant - timedelta(days=30)
     stats = one(
         c,
         """select count(*) as runs,
        count(*) filter(where body->>'validation'='VALID') as validated
-       from docs where aid=:aid and kind='model-runs' and created>=:cutoff""",
+       from docs where aid=:aid and kind='model-runs' and created>=:cutoff and created<:instant""",
         aid=a["id"],
-        cutoff=instant - timedelta(days=30),
+        cutoff=cutoff,
+        instant=instant,
     )
     quotes = {row["symbol"]: row for row in assets}
     markets = market_rows(c, a["id"], quotes, instant, a["policy"].get("max_age", 0))
@@ -181,6 +183,7 @@ def overview(c, a, s, assets, metrics, query, zone="UTC"):
         day_start=instant.replace(hour=0, minute=0, second=0, microsecond=0),
         today=day,
         stats=stats,
+        runs_since=cutoff,
         allocation=allocation(s, quotes),
         markets=markets,
         instant=instant,
