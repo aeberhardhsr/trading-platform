@@ -2050,13 +2050,12 @@ section:has(.integration) h3 {
     letter-spacing: -.5px;
 }
 
-.coverage h2 {margin: 0}
-.coverage p {margin: 10px 0 0}
-.coverage h3 {margin: 24px 0 12px; font-size: 14px}
-.coverage .line {align-items: flex-start; gap: 8px 24px; padding: 14px 0}
-.coverage .line>div {flex: 1 1 250px}
-.coverage .line small {text-transform: none; letter-spacing: 0; font-size: 12px}
-:is(.coverage,[data-list=reconciliation],[data-list=models],[data-list=model-runs]) table {
+:is(.coverage,.protection-history) h2 {margin: 0}
+:is(.coverage,.protection-history) p {margin: 10px 0 0}
+.coverage td:last-child>div+div {margin-top: 8px}
+.protection-history td.wrap-cell {max-width: 15rem}
+.protection-history a.tag:hover {text-decoration: underline}
+:is(.coverage,.protection-history,[data-list=reconciliation],[data-list=models],[data-list=model-runs]) table {
     font-variant-numeric: tabular-nums;
 }
 .coverage tr>:nth-child(n+3):nth-child(-n+6),

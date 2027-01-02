@@ -41,6 +41,7 @@ const lists = (() => {
         count.setAttribute("aria-live", "polite");
         count.textContent = (total ? first + 1 : 0) + "–" + Math.min(first + size, total) + " von " + total;
         bar.replaceChildren(count);
+        if (pages === 1) return;
 
         function button(n, title, label, disabled = false) {
             const el = document.createElement("button");

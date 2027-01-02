@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.core.db import dec, require
+from app.core.intervals import Frame
 
 TEMPLATES = {
     "trend": "Trendfolge",
@@ -62,7 +63,7 @@ class Bot(Strict):
     time_in_force: Literal["GTC", "IOC", "FOK"] = "GTC"
     group: str = Field(min_length=1)
     symbol: str = Field(pattern=r"^[A-Z0-9]{2,12}USDT$")
-    frame: Literal["15m", "1h"] = "15m"
+    frame: Frame = "15m"
     budget: D = Field(gt=0, le=10**16)
     priority: int = Field(default=1, ge=0, le=100)
     stop: D = Field(gt=0, lt=1)

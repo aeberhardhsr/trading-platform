@@ -7,6 +7,7 @@ from typing import Literal, get_args, get_origin
 from pydantic import AwareDatetime, BaseModel
 
 from app.core.domain import TEMPLATES, Bot, Group, Params
+from app.core.intervals import FRAMES
 from app.modules.research.lab import Experiment
 from app.modules.research.quality import Evaluation
 from app.modules.research.research import CATEGORIES, TASKS, Profile, Source
@@ -185,7 +186,7 @@ SECTIONS = {
 }
 
 HINTS = {
-    "frame": "Der Bot prüft Signale nach jeder geschlossenen Kerze. Ob er handelt, hängt von Strategie und Risikolimits ab.",
+    #"frame": "Der Bot prüft Signale bei Kerzenschluss. Kurze Intervalle erhöhen die Datenlast. Strategie und Risikolimits bestimmen, ob er handelt.",
     "stop": "Als Dezimalzahl eingeben. 0.05 entspricht 5 %.",
     "auth": "Kennung des Feed-Zugangs aus den Verbindungen.",
     "model": "Exakten Modellnamen des Anbieters verwenden.",
@@ -197,6 +198,8 @@ HINTS = {
 
 def describe(key, groups, bots):
     choices = {"strategy": TEMPLATES, "task": TASKS, "category": CATEGORIES}
+    units = {"s": "Sek.", "m": "Min.", "h": "Std.", "d": "Tage", "w": "Woche", "M": "Monat"}
+    choices["frame"] = {f: f"{f[:-1]} {'Tag' if f == '1d' else units[f[-1]]}" for f in FRAMES}
     choices.update(
         group={g["id"]: g["body"]["name"] for g in groups}, bot={b["id"]: b["body"]["name"] for b in bots}
     )

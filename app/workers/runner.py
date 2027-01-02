@@ -12,7 +12,7 @@ from app.core.db import (
     sql,
 )
 from app.integrations.broker import credentials, leader, reconcile, stream_event, tick
-from app.integrations.market import public
+from app.integrations.market import needs_second_cycles, public
 from app.modules.trading.book import pause
 from app.workers.scheduler import schedule
 from app.workers.tasks import TASKS, pulse, work
@@ -73,6 +73,7 @@ def run(role, mode):
                         time.sleep(4)
                         continue
                 last = 0.0
+                idle = 1.0 if role in TASKS else 5.0
                 while True:
                     if role == "execution":
                         with c.begin():
@@ -85,6 +86,10 @@ def run(role, mode):
                     if time.monotonic() - last >= 10:
                         with c.begin():
                             a = account(c, False)
+                            if role in ("portfolio", "risk", "execution"):
+                                # Each stage must wake up before a one-second signal expires.
+                                fast = a["enabled"] and needs_second_cycles(c, a)
+                                idle = 0.1 if fast else 1.0
                             if role == "scheduler":
                                 schedule(c, a)
                             if role == "watchdog":
@@ -117,7 +122,7 @@ def run(role, mode):
                             public(mode, symbols, **options)
                     busy = role in TASKS and work(c, role, broker)
                     if not busy:
-                        time.sleep(1 if role in TASKS else 5)
+                        time.sleep(idle)
         except Exception as e:
             print(role, mode, type(e).__name__, getattr(getattr(e, "orig", None), "sqlstate", ""))
             time.sleep(4 + random.random())

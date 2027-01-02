@@ -1,6 +1,8 @@
 # Strategien und Kennzahlen
 
-Die ausführbare Definition steht in app/core/domain.py. `python -m scripts.qa test-integration tests/test_strategies.py` prüft alle neun Vorlagen. Parameternamen, Grenzen und Standardwerte stehen im [Bot-Schema](../contracts/Bot.json). Jede Instanz bezieht sich auf ein Spot-Paar in USDT und einen der Zeitrahmen 15m oder 1h.
+Die ausführbare Definition steht in app/core/domain.py. `python -m scripts.qa test-integration tests/test_strategies.py` prüft alle neun Vorlagen. Parameternamen, Grenzen und Standardwerte stehen im [Bot-Schema](../contracts/Bot.json). Jede Instanz bezieht sich auf ein Spot-Paar in USDT und ein [Binance-Spot-Intervall](https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md#klinecandlestick-streams-for-utc).
+
+Zur Auswahl stehen `1s`, `1m`, `3m`, `5m`, `15m` (Standard), `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `3d`, `1w` und `1M`. Die Grossschreibung unterscheidet Minute und Kalendermonat. Kerzen beginnen und enden nach UTC. Fenster, Haltedauer und Takt zählen Kerzen. Bei kürzeren Intervallen steigt die Datenlast. Die Gültigkeit eines Signals endet spätestens mit dem nächsten Kerzenschluss. Nachgeladene Kerzen ergänzen den Verlauf und lösen keine nachträglichen Signale aus.
 
 Sei p der letzte bestätigte Schlusskurs, n die Fensterlänge, μ das arithmetische Mittel, σ die Populationsstreuung, H die bisherige Menge und Q das Botbudget geteilt durch p. Bei weniger als n abgeschlossenen Kerzen bleibt H unverändert. Die eigentliche Order hängt ausserdem von offenen Mengen, Reserven, Bot-, Gruppen- und Kontogrenzen ab.
 

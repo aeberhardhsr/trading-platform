@@ -52,20 +52,25 @@
             </select>
         </label>
     {% endif %}
+    {% set default_sort = (local|default(false) and not chronological|default(false)) or page=='settings' %}
     <label>
         Sortierung
         <select name="sort">
-            <option value="desc">{{ 'Standard' if local|default(false) or page=='settings' else 'Neueste' }}</option>
+            <option value="desc">{{ 'Standard' if default_sort else 'Neueste' }}</option>
             <option value="asc"
-                    {% if q.get('sort')=='asc' %}selected{% endif %}>{{ 'Umgekehrt' if local|default(false) or page=='settings' else 'Älteste' }}</option>
+                    {% if q.get('sort')=='asc' %}selected{% endif %}>{{ 'Umgekehrt' if default_sort else 'Älteste' }}</option>
         </select>
     </label>
-    <label>
-        Pro Seite
-        <select name="size">
-            {% for n in [10,20,50,100] %}
-                <option {% if q.get("size",20)|int==n %}selected{% endif %}>{{ n }}</option>
-            {% endfor %}
-        </select>
-    </label>
+    {% if fixed_size %}
+        <input type="hidden" name="size" value="{{ fixed_size }}">
+    {% else %}
+        <label>
+            Pro Seite
+            <select name="size">
+                {% for n in [10,20,50,100] %}
+                    <option {% if q.get("size",20)|int==n %}selected{% endif %}>{{ n }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    {% endif %}
 </form>

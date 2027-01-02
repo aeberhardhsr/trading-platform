@@ -4,6 +4,7 @@ from decimal import Decimal as D
 
 from app.core.db import Problem, account, allrows, dec, digest, doc, event, job, now, one, put, require
 from app.core.domain import Bot, regime, target
+from app.core.intervals import close_time
 from app.integrations.market import complete, history
 from app.modules.trading.book import book, market, order_plan, permit, reserve, snapshot
 from app.modules.trading.evaluator import bounded
@@ -17,10 +18,13 @@ def cycle(c, data):
     frame = data["frame"]
     rows = history(c, symbol, frame, stamp)
     require(complete(rows, frame), "Kerzenlücke")
-    require(
-        now() - stamp < timedelta(seconds=(900 if frame == "15m" else 3600) + 60),
-        "Kerze zu alt",
-    )
+    closed = close_time(stamp, frame)
+    instant = now()
+    require(instant < closed + timedelta(seconds=60), "Kerze zu alt")
+    # A delayed decision must not survive the next candle, especially for 1s.
+    deadline = min(instant + timedelta(seconds=30), close_time(closed, frame))
+    if deadline <= instant:
+        return
     bars = [r["body"] for r in rows]
     s = snapshot(c, a)
     key = digest([a["id"], symbol, frame, stamp])
@@ -74,7 +78,7 @@ def cycle(c, data):
                 reason=code,
                 input=data,
                 held=held,
-                valid_until=now() + timedelta(seconds=30),
+                valid_until=deadline,
             )
             event(c, a, "signal.created", signal, digest([key, i, bot.revision]))
             versions[i] = row["version"]
@@ -105,7 +109,7 @@ def cycle(c, data):
         wants=wants,
         phase=phase,
         version=a["version"],
-        until=now().timestamp() + 30,
+        until=deadline.timestamp(),
         origin=key,
     )
     put(c, a, "targets", key, result)

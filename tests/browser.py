@@ -268,6 +268,9 @@ with sync_playwright() as pw:
     assert page.locator("[data-list=reconciliation] .difference").inner_text() == "-1"
     page.locator(".coverage [name=status]").select_option("BTCUSDT")
     page.locator(".coverage .pager").filter(has_text="1–1 von 1").wait_for()
+    page.locator(".protection-history .pager").filter(has_text="1–1 von 1").wait_for()
+    assert "Schutzprüfungen" not in page.locator(".coverage").inner_text()
+    assert "Nach Kauf" in page.locator(".protection-history").inner_text()
     page.screenshot(path=out / "reconciliation.png", full_page=True)
     goto("audit")
     page.locator("[name=size]").select_option("10")
@@ -394,6 +397,9 @@ with sync_playwright() as pw:
         click("+ Bot erstellen")
         name = "Prüfung " + secrets.token_hex(3)
         fill("name", name)
+        frame = page.locator("dialog[open] select[name=frame]")
+        assert frame.input_value() == "15m" and frame.locator("option").count() == 16
+        frame.select_option("1M" if width == 360 else "1m")
         with page.expect_navigation():
             click("Bestätigen")
         page.get_by_text(name, exact=False).first.wait_for()

@@ -1,12 +1,13 @@
 import json
 import random
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import httpx
 from websockets.sync.client import connect
 
-from app.core.db import account, dec, digest, enc, engine, event, job, one, require, sql
+from app.core.db import account, dec, digest, docs, enc, engine, event, job, one, require, sql
+from app.core.intervals import FRAMES, close_time
 from app.modules.trading.book import pause, snapshot
 
 
@@ -62,9 +63,25 @@ def quote(c, symbol, data, gap=False):
     )
 
 
+def needs_second_cycles(c, a, symbol=None):
+    # Keep history for drafts and paused bots without creating 86,400 idle jobs per day.
+    return bool(
+        sql(
+            c,
+            """select 1 from docs where aid=:a and kind='bots'
+               and state in ('WARMING_UP','RUNNING') and body->>'profile'='RULES'
+               and body->>'frame'='1s' and (:all_symbols or body->>'symbol'=:symbol) limit 1""",
+            a=a["id"],
+            all_symbols=symbol is None,
+            symbol=symbol,
+        ).scalar()
+    )
+
+
 def candle(c, symbol, frame, stamp, body, historical=False):
     if not body.get("closed"):
         return False
+    require(frame in FRAMES, "Unbekannter Kerzenzeitrahmen")
     require(dec(body["close"]) > 0, "Ungültiger Schlusskurs")
     last = one(
         c,
@@ -92,7 +109,8 @@ def candle(c, symbol, frame, stamp, body, historical=False):
     key = digest([a["id"], symbol, frame, stamp])
     event(c, a, "market.candle.closed", data, key)
     if not historical and not last and a["enabled"]:
-        job(c, a, "cycle", data, key)
+        if frame != "1s" or needs_second_cycles(c, a, symbol):
+            job(c, a, "cycle", data, key)
     return True
 
 
@@ -114,8 +132,7 @@ def all_history(c, symbol, frame, end, n):
 
 
 def complete(rows, frame):
-    step = timedelta(minutes=15 if frame == "15m" else 60)
-    return bool(rows) and all(b["stamp"] - a["stamp"] == step for a, b in zip(rows, rows[1:]))
+    return bool(rows) and all(close_time(a["stamp"], frame) == b["stamp"] for a, b in zip(rows, rows[1:]))
 
 
 def backfill(c, s, f, rows, clock):
@@ -125,14 +142,21 @@ def backfill(c, s, f, rows, clock):
     return complete(history(c, s, f, utc(clock)), f)
 
 
-def subscriptions(c):
-    from app.core.db import docs
+def subscription_plan(c, a):
+    # Keep the hourly chart available even when a bot uses a different interval.
+    plan: dict[str, set[str]] = {}
+    for bot in docs(c, a, "bots"):
+        if bot["state"] != "ARCHIVED":
+            body = bot["body"]
+            plan.setdefault(body["symbol"], {"1h"}).add(body["frame"])
+    if not plan:
+        plan = {symbol: {"15m", "1h"} for symbol in ("BTCUSDT", "ETHUSDT")}
+    return {s: tuple(f for f in FRAMES if f in plan[s]) for s in sorted(plan)}
 
+
+def subscriptions(c):
     a = account(c, False)
-    if not a["policy"].get("public"):
-        return []
-    symbols = {row["body"]["symbol"] for row in docs(c, a, "bots") if row["state"] != "ARCHIVED"}
-    return sorted(symbols or {"BTCUSDT", "ETHUSDT"})
+    return list(subscription_plan(c, a)) if a["policy"].get("public") else []
 
 
 def public(mode, symbols, **options):
@@ -158,11 +182,16 @@ def _stream(
         return r.json()
 
     with engine(mode).begin() as c:
-        aid = account(c, False)["id"]
+        a = account(c, False)
+        aid = a["id"]
+        plan = subscription_plan(c, a)
+        if list(plan) != symbols:
+            return
         sql(c, "update markets set gap=true where aid=current_account_id()")
     clock = get("time")["serverTime"]
     drift = time.time() - clock / 1000
-    for s in symbols:
+    expected = {}
+    for s, frames in plan.items():
         d = filters(get("exchangeInfo", symbol=s)["symbols"][0])
         ticker = get("ticker/bookTicker", symbol=s)
         d.update(
@@ -172,37 +201,68 @@ def _stream(
             liquidity=min(dec(ticker["bidQty"]), dec(ticker["askQty"])),
         )
         ok = True
-        for f in ("15m", "1h"):
+        for f in frames:
             rows = get("klines", symbol=s, interval=f, limit=502)
             with engine(mode).begin() as c:
                 require(account(c, False)["id"] == aid, "Kontowechsel")
                 ok = backfill(c, s, f, rows, clock) and ok
+                last = history(c, s, f, utc(clock), 1)
+                if last:
+                    expected[s, f] = close_time(last[0]["stamp"], f)
         with engine(mode).begin() as c:
             require(account(c, False)["id"] == aid, "Kontowechsel")
             quote(c, s, d, not ok)
-    channels = "/".join(s.lower() + "@" + k for s in symbols for k in ("bookTicker", "kline_15m", "kline_1h"))
+    channels = "/".join(
+        s.lower() + "@" + channel
+        for s, frames in plan.items()
+        for channel in ("bookTicker", *("kline_" + f for f in frames))
+    )
     with connect(stream + channels, ping_interval=20, proxy=None) as ws:
         end = time.time() + 900 + random.random() * 60
         check_at = time.time() + 3
         while time.time() < end:
             if time.time() >= check_at:
                 with engine(mode).begin() as c:
-                    if subscriptions(c) != symbols:
+                    current = account(c, False)
+                    if not current["policy"].get("public") or subscription_plan(c, current) != plan:
                         return
                 check_at = time.time() + 3
             data = json.loads(ws.recv(timeout=45))["data"]
+            k = data.get("k")
+            missing = None
+            if k is not None:
+                s, f = k["s"], k["i"]
+                if not k["x"] or f not in plan.get(s, ()):
+                    continue
+                stamp = utc(k["t"])
+                # Short frames may close between the initial REST snapshot and WS subscription.
+                if (s, f) in expected and stamp > expected[s, f]:
+                    missing = get(
+                        "klines",
+                        symbol=s,
+                        interval=f,
+                        startTime=int(expected[s, f].timestamp() * 1000),
+                        endTime=k["t"] - 1,
+                        limit=501,
+                    )
             with engine(mode).begin() as c:
                 if account(c, False)["id"] != aid:
                     return
-                if "k" in data:
-                    k = data["k"]
+                if k is not None:
+                    if missing is not None:
+                        require(
+                            missing and missing[-1][6] == k["t"] - 1 and backfill(c, s, f, missing, k["t"]),
+                            "Kerzenlücke",
+                        )
                     candle(
                         c,
-                        k["s"],
-                        k["i"],
-                        utc(k["t"]),
+                        s,
+                        f,
+                        stamp,
                         dict(high=k["h"], low=k["l"], close=k["c"], volume=k["v"], closed=k["x"]),
                     )
+                    if stamp >= expected.get((s, f), stamp):
+                        expected[s, f] = close_time(stamp, f)
                 else:
                     changes = dict(
                         bid=data["b"],

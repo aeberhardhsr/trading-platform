@@ -1,10 +1,11 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from decimal import Decimal
 
 from pydantic import AwareDatetime, Field
 
 from app.core.db import Problem, allrows, dec, doc, event, job, now, put, require, sql
 from app.core.domain import Bot, Params, Strict
+from app.core.intervals import close_time
 from app.modules.operations.release import build_identity
 from app.modules.research.research import Simulation, replay, windows
 
@@ -65,10 +66,9 @@ def dataset(c, a, b, until):
         f=b.frame,
         t=until,
     )
-    interval = timedelta(minutes=15 if b.frame == "15m" else 60)
     bars = []
     for r in reversed(rows):
-        closed = r["stamp"] + interval
+        closed = close_time(r["stamp"], b.frame)
         if closed <= until:
             bars.append(dict(r, stamp=closed.isoformat()))
     evidence: list[dict] = []
