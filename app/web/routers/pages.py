@@ -276,11 +276,13 @@ def view(request: Request, page: str, item: str = ""):
         assets = allrows(c, "select * from quotes_current order by symbol")
         cockpit = None
         if page in ("dashboard", "performance"):
-            from app.modules.portfolio.cockpit import overview
+            from app.modules.portfolio.cockpit import bot_activity, overview
 
             cockpit = overview(
                 c, a, s, assets, latest["body"] if latest else {}, request.query_params, u["timezone"]
             )
+            if page == "dashboard":
+                cockpit["bots"] = bot_activity(c, a, s, cockpit)
         details = (
             allrows(
                 c,

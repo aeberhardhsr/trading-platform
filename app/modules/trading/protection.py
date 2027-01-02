@@ -1,6 +1,9 @@
-from app.core.db import allrows, dec, doc, job, now, one, require, uid
+from app.core.db import allrows, dec, digest, doc, job, now, one, require, uid
 from app.core.domain import floor
-from app.modules.trading.book import market, pause, reserve, snapshot
+from app.modules.trading.book import market, pause, permit, reserve, snapshot, state
+
+AWAITING_COVER = "Schutzauftrag wird bestätigt"
+CONFIRM_SECONDS = 30
 
 
 def sales_for(s, bot, symbol):
@@ -29,8 +32,86 @@ def gaps(s):
     return [(p["bot"], p["symbol"]) for p in positions_with_coverage(s) if p["missing"]]
 
 
+def validate_exit(c, a, s, intent, release, bid, at):
+    permit(a, at)
+    require(
+        confirmed(s)
+        and intent["side"] == "SELL"
+        and len(intent["parts"]) == 1
+        and not intent.get("review")
+        and intent.get("type", "LIMIT") == "LIMIT",
+        "Schutzdeckung prüfen",
+    )
+    bot, qty = next(iter(intent["parts"].items()))
+    target = doc(c, a, "targets", intent.get("target"))
+    require(
+        target
+        and target["body"]["symbol"] == intent["symbol"]
+        and target["body"]["version"] == a["version"]
+        and target["body"]["versions"].get(bot) == intent["versions"][bot]
+        and target["body"]["until"] == intent["until"]
+        and dec(target["body"]["wants"].get(bot, 0)) == -dec(qty),
+        "Kein passendes Verkaufsziel",
+    )
+    b = doc(c, a, "bots", bot)
+    require(
+        b
+        and b["state"] == "RUNNING"
+        and doc(c, a, "risk-groups", b["body"]["group"])["state"] == "ACTIVE"
+        and b["body"]["profile"] == "RULES"
+        and intent["versions"][bot] == b["version"],
+        "Bot oder Gruppe pausiert oder geändert",
+    )
+    orders = [o for o in s["orders"] if bot in o["plan"]["parts"]]
+    require(
+        {o["id"] for o in orders} == set(release)
+        and len(orders) == len(release)
+        and all(
+            o["side"] == "SELL"
+            and o["symbol"] == intent["symbol"]
+            and o["state"] == "OPEN"
+            and o["reason"] == "NEW"
+            and not o["filled"]
+            and len(o["plan"]["parts"]) == 1
+            and o["plan"]["intent"].get("type") == "STOP_LOSS_LIMIT"
+            and o["seal"] == digest(o["plan"])
+            and o["qty"] == dec(o["plan"]["parts"][bot])
+            and bid > dec(o["plan"]["intent"]["stopPrice"])
+            for o in orders
+        ),
+        "Offener Auftrag oder ausgelöster Schutzstopp",
+    )
+    require(sum(o["qty"] for o in orders) == dec(qty), "Teilverkauf würde Schutzdeckung aufheben")
+
+
+def confirmed(s):
+    # Reservations prevent double selling, but do not prove exchange coverage.
+    return not gaps(s) and not any(
+        o["state"] in ("UNKNOWN", "SENDING", "CANCEL_PENDING")
+        or (
+            o["side"] == "SELL"
+            and (
+                o["state"] not in ("OPEN", "PARTIAL")
+                or o["reason"] not in ("NEW", "PARTIALLY_FILLED", "PARTIAL")
+            )
+        )
+        for o in s["orders"]
+    )
+
+
+def awaiting_cover(a):
+    return a["state"] == "RECOVERING" and a["reason"] == AWAITING_COVER and not a["hard"]
+
+
+def check_cover_timeout(c, a):
+    if awaiting_cover(a) and (now() - a["since"]).total_seconds() >= CONFIRM_SECONDS:
+        pause(c, a, "Schutzdeckung nicht rechtzeitig bestätigt", True)
+
+
 def monitor(c, a, changed_order=None):
-    missing = [p for p in positions_with_coverage(snapshot(c, a)) if p["missing"]]
+    s = snapshot(c, a)
+    missing = [p for p in positions_with_coverage(s) if p["missing"]]
+    expected = True
     for position in missing:
         bot, symbol = position["bot"], position["symbol"]
         pending = one(
@@ -41,12 +122,30 @@ def monitor(c, a, changed_order=None):
             bot=bot,
             symbol=symbol,
         )
+        related = (
+            changed_order and changed_order["symbol"] == symbol and bot in changed_order["plan"]["parts"]
+        )
+        if related:
+            if changed_order["side"] != "BUY" and not changed_order["plan"].get("release"):
+                expected = False
+        elif not (pending and awaiting_cover(a)):
+            expected = False
         if not pending:
             # Keep the observed gap even if the worker covers it before the page opens.
-            if changed_order and changed_order["symbol"] == symbol and bot in changed_order["plan"]["parts"]:
+            if related:
                 position.update(order=changed_order["id"], side=changed_order["side"])
             job(c, a, "protect", position)
-    if missing:
+    check_cover_timeout(c, a)
+    if awaiting_cover(a):
+        from app.modules.operations.release import checks
+
+        if not expected:
+            pause(c, a, "Schutzdeckung fehlt", True)
+        elif a["enabled"] and confirmed(s) and not checks(a, now()):
+            state(c, a, "READY", "Schutzdeckung bestätigt")
+    elif missing and expected and a["enabled"] and a["state"] == "READY" and not a["hard"]:
+        state(c, a, "RECOVERING", AWAITING_COVER)
+    elif missing and not a["hard"]:
         pause(c, a, "Schutzdeckung fehlt", True)
 
 
@@ -100,4 +199,7 @@ def protect(c, a, data):
         origin=uid(),
         until=now().timestamp() + 30,
     )
-    return reserve(c, intent)
+    order = reserve(c, intent)
+    if not order:
+        pause(c, a, "Schutzauftrag abgelehnt", True)
+    return order

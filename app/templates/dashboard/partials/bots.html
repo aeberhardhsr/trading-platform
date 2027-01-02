@@ -1,0 +1,52 @@
+<section {% if d.bots %}data-grid="local" data-column="1"{% endif %}>
+    <div class="row">
+        <h2>Bot-Aktivität</h2>
+        <small>{{ u.timezone }}</small>
+    </div>
+    {% if d.bots %}
+        {% with local=true, filter_label="Botstatus" %}
+            {% include "partials/list_controls.html" %}
+            <div class="scroll">
+                <table class="bot-activity" data-stack>
+                    <thead>
+                        <tr>
+                            <th>Bot</th>
+                            <th>Status</th>
+                            <th>Letztes Signal</th>
+                            <th>Letzter Trade</th>
+                            <th>Aktueller Hinweis</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in d.bots %}
+                            <tr>
+                                <td class="wrap-cell">
+                                    <a class="text-link" href="/bots/{{ b.id }}">{{ b.body.name }}</a>
+                                    <small class="cell-note">{{ b.body.symbol }} · {{ b.body.frame }}</small>
+                                </td>
+                                <td><span class="tag {{ 'bad' if b.state=='ERROR' else 'warn' if b.blocker else 'good' }}">{{ b.state }}</span></td>
+                                <td class="wrap-cell">
+                                    {% if b.signal_at %}
+                                        <strong>{{ b.signal }}</strong> · {{ b.signal_at|local_time(u.timezone) }}
+                                        {% if b.outcome %}<small class="cell-note">{{ b.outcome }}</small>{% endif %}
+                                    {% else %}–{% endif %}
+                                </td>
+                                <td class="wrap-cell">
+                                    {% if b.trade_at %}
+                                        <a class="text-link"
+                                           href="/orders/{{ b.oid }}">{{ b.side }} · {{ b.trade_at|local_time(u.timezone) }}</a>
+                                        <small class="cell-note">{{ b.price|quantity }} USDT</small>
+                                    {% else %}Noch kein Trade{% endif %}
+                                </td>
+                                <td class="wrap-cell {{ 'caution' if b.blocker else 'gain' }}">{{ b.blocker or 'Keine Sperre erkannt' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "partials/pagination.html" %}
+        {% endwith %}
+    {% else %}
+        <p>Noch keine Bots eingerichtet.</p>
+    {% endif %}
+</section>

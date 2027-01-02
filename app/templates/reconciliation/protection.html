@@ -73,7 +73,9 @@
     {% else %}
         <p>Kein abzusichernder Bestand vorhanden.</p>
     {% endif %}
-    {% if a.hard and a.reason == "Schutzdeckung fehlt" %}
+    {% if a.state == "RECOVERING" %}
+        <p>Die Einstiegssperre bleibt bis zur Bestätigung der Schutzdeckung durch die Börse bestehen.</p>
+    {% elif a.hard and a.reason.startswith("Schutz") %}
         <p>Die Einstiegssperre bleibt auch nach Schliessung der Lücke bestehen. Vor dem Wiederanlauf Schutzaufträge an der Börse prüfen und das Konto erneut abgleichen.</p>
     {% endif %}
 </section>

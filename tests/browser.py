@@ -340,6 +340,10 @@ with sync_playwright() as pw:
         page.set_viewport_size(dict(width=width, height=960))
         goto("dashboard")
         page.screenshot(path=out / f"desk-{width}.png")
+        activity = page.locator(".bot-activity")
+        assert "Kontodifferenz" in activity.inner_text() and "BUY" in activity.inner_text()
+        assert activity.locator("a[href^='/orders/']").count() == 1
+        activity.screenshot(path=out / f"activity-{width}.png")
         assert page.evaluate("document.documentElement.scrollWidth") <= width
         if width == 360:
             click("Menü")

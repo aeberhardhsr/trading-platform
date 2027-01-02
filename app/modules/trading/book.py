@@ -20,7 +20,8 @@ from app.core.db import (
 )
 from app.core.domain import Bot, Group, allocate, capacity, floor, group_limit, size
 
-ACTIVE = "state not in ('FINAL','VOID')"
+# Staged exits have no reservation. Their stops still own the quantity.
+ACTIVE = "state not in ('FINAL','VOID','WAITING_STOP','RELEASING')"
 
 
 def alert(c, a, msg, key="risk", level="CRITICAL"):
@@ -32,16 +33,16 @@ def alert(c, a, msg, key="risk", level="CRITICAL"):
 
 
 def state(c, a, status, reason, hard=False):
-    sql(
+    since = sql(
         c,
-        "update accounts set state=:s,reason=:r,since=now(),hard=:h where id=:i",
+        "update accounts set state=:s,reason=:r,since=clock_timestamp(),hard=:h where id=:i returning since",
         s=status,
         r=reason,
         h=hard,
         i=a["id"],
-    )
+    ).scalar_one()
     event(c, a, "account.state", dict(before=a["state"], after=status, reason=reason, hard=hard))
-    a.update(state=status, hard=hard, reason=reason)
+    a.update(state=status, hard=hard, reason=reason, since=since)
 
 
 def invalidate(c, a, reason, bot=None):
@@ -52,6 +53,8 @@ def invalidate(c, a, reason, bot=None):
 
 def pause(c, a, reason, hard=False):
     invalidate(c, a, reason)
+    for o in allrows(c, "select id from orders where aid=:a and state='WAITING_STOP'", a=a["id"]):
+        void(c, a, o, reason)
     if not a["hard"]:
         state(c, a, "BLOCKED" if hard else "PAUSED", reason, hard)
     if hard:
@@ -65,7 +68,8 @@ def pending(c, a):
 def void(c, a, o, reason):
     sql(
         c,
-        "update orders set state='VOID',reason=:r,reserved=0,closed=now() where id=:i and state='RESERVED'",
+        """update orders set state='VOID',reason=:r,reserved=0,closed=now()
+           where id=:i and state in ('RESERVED','WAITING_STOP','RELEASING')""",
         r=reason,
         i=o["id"],
     )
@@ -258,7 +262,7 @@ def permit(a, at):
     require(not errors, ", ".join(errors), 409)
 
 
-def order_plan(c, a, intent, at, ignore=None):
+def order_plan(c, a, intent, at, ignore=None, *, release=()):
     if intent.get("review"):
         from app.modules.research.review import recheck
 
@@ -299,11 +303,15 @@ def order_plan(c, a, intent, at, ignore=None):
     if buy:
         limits(c, a, s)
         permit(a, at)
-        from app.modules.trading.protection import gaps
+        from app.modules.trading.protection import confirmed
 
-        require(not gaps(s), "Fehlende Schutzdeckung")
+        require(confirmed(s), "Schutzdeckung oder Auftragsstatus unbestätigt")
         require(not s["missing"], "Bewertung fehlt")
-    others = [o for o in s["orders"] if o["id"] != ignore]
+    if release:
+        from app.modules.trading.protection import validate_exit
+
+        validate_exit(c, a, s, intent, release, ref, at)
+    others = [o for o in s["orders"] if o["id"] != ignore and o["id"] not in release]
     fee = dec(p["fee"])
     unit = price * (1 + fee)
     bots = {x["id"]: x for x in docs(c, a, "bots")}
@@ -358,6 +366,9 @@ def order_plan(c, a, intent, at, ignore=None):
         requests.setdefault(bot.group, []).append((i, bot.priority, max(D(0), q)))
     require(len(terms) == 1, "Unvereinbare Gültigkeiten")
     validity = terms.pop()
+    if release and validity == "GTC":
+        # An unfilled exit must return to protection instead of resting indefinitely.
+        validity = "IOC"
     require(intent.get("timeInForce", validity) == validity, "Nicht zugelassene Gültigkeit")
     combined: list[tuple] = []
     for group, rows in requests.items():
@@ -407,7 +418,11 @@ def order_plan(c, a, intent, at, ignore=None):
     qty = sum(parts.values(), D(0))
     require(
         qty > 0 and qty >= dec(d["minQty"]) and qty * price >= dec(d["minimum"]),
-        "Budget, Bestand oder Mindestwert unterschritten",
+        f"Mindestwert unterschritten · {qty * price:f} von {d['minimum']} USDT"
+        if qty * price < dec(d["minimum"]) and qty > 0
+        else "Budget oder Mindestwert unterschritten"
+        if buy
+        else "Bestand gebunden oder Mindestwert unterschritten",
     )
     require(qty * price <= dec(d.get("maximum", "1e18")), "Maximalwert überschritten")
     return dict(
@@ -452,14 +467,29 @@ def decision_context(c, a, intent):
     )
 
 
-def reserve(c, intent, clock=now):
+def reserve(c, intent, clock=now, *, release=()):
     a = account(c)
     origin = intent["origin"]
     old = one(c, "select * from orders where aid=:a and origin=:r", a=a["id"], r=origin)
     if old:
         return old
     try:
-        plan = order_plan(c, a, intent, clock())
+        plan = order_plan(c, a, intent, clock(), release=release)
+        if release:
+            require(
+                not one(
+                    c,
+                    """select 1 from orders where aid=:a and state in ('WAITING_STOP','RELEASING')
+                         and plan->'parts' ? :bot""",
+                    a=a["id"],
+                    bot=next(iter(intent["parts"])),
+                ),
+                "Schutzstorno bereits geplant",
+            )
+            require(
+                plan["parts"] == {i: dec(q) for i, q in intent["parts"].items()}, "Ausstiegsmenge geändert"
+            )
+            plan.update(release=release, sender=a["sender"])
     except Problem as e:
         event(
             c,
@@ -476,7 +506,7 @@ def reserve(c, intent, clock=now):
     return one(
         c,
         """insert into orders(id,aid,origin,side,symbol,qty,price,reserved,state,plan,seal,version,expires)
- values(:i,:a,:r,:side,:s,:q,:p,:v,'RESERVED',:plan,:seal,:ver,to_timestamp(:until)) returning *""",
+ values(:i,:a,:r,:side,:s,:q,:p,:v,:state,:plan,:seal,:ver,to_timestamp(:until)) returning *""",
         i=oid,
         a=a["id"],
         r=origin,
@@ -484,11 +514,52 @@ def reserve(c, intent, clock=now):
         s=intent["symbol"],
         q=plan["qty"],
         p=plan["price"],
-        v=plan["reserved"],
+        state="WAITING_STOP" if release else "RESERVED",
+        v=0 if release else plan["reserved"],
         plan=enc(plan),
         seal=digest(plan),
         ver=a["version"],
         until=intent["until"],
+    )
+
+
+def verify_plan(c, a, o, at, *, staging=False):
+    plan = o["plan"]
+    intent = plan["intent"]
+    require(
+        digest(plan) == o["seal"] and o["side"] == intent["side"] and o["symbol"] == intent["symbol"],
+        "Parameter verändert",
+    )
+    release = plan.get("release", ())
+    if staging:
+        require(release and not o["reserved"] and plan["sender"] == a["sender"], "Ausstieg veraltet")
+    if release and not staging:
+        permit(a, at)
+        require(
+            plan["sender"] == a["sender"]
+            and all(
+                one(
+                    c,
+                    """select 1 from orders where aid=:a and id=:i and state='FINAL'
+                 and reason='CANCELED' and filled=0""",
+                    a=a["id"],
+                    i=i,
+                )
+                for i in release
+            ),
+            "Schutzstorno nicht bestätigt",
+        )
+    check = order_plan(c, a, intent, at, o["id"], release=release if staging else ())
+    if release and check["time_in_force"] == "GTC":
+        check["time_in_force"] = "IOC"
+    require(
+        all(
+            enc(check[k]) == enc(plan[k])
+            for k in ("parts", "price", "filters", "qty", "reserved", "time_in_force")
+        )
+        and all(o[k] == check[k] for k in ("price", "qty"))
+        and (staging or o["reserved"] == check["reserved"]),
+        "Filter, Risiko oder Menge geändert",
     )
 
 
@@ -501,26 +572,16 @@ def prepare(c, oid, epoch, clock=now):
     if not o:
         return
     try:
-        plan = o["plan"]
-        intent = plan["intent"]
-        require(
-            digest(plan) == o["seal"] and o["side"] == intent["side"] and o["symbol"] == intent["symbol"],
-            "Parameter verändert",
-        )
-        check = order_plan(c, a, intent, clock(), oid)
-        require(
-            all(
-                enc(check[k]) == enc(plan[k])
-                for k in ("parts", "price", "filters", "qty", "reserved", "time_in_force")
-            )
-            and all(o[k] == check[k] for k in ("price", "qty", "reserved")),
-            "Filter, Risiko oder Menge geändert",
-        )
+        verify_plan(c, a, o, clock())
     except Problem as e:
         void(c, a, o, str(e))
+        if o["side"] == "SELL":
+            from app.modules.trading.protection import monitor
+
+            monitor(c, a)
         return
     sql(c, "update orders set state='SENDING',sent=clock_timestamp() where id=:i", i=oid)
-    event(c, a, "order.attempt", dict(epoch=epoch, plan=plan), oid)
+    event(c, a, "order.attempt", dict(epoch=epoch, plan=o["plan"]), oid)
     return o
 
 
@@ -533,7 +594,7 @@ def distribute(value, parts):
         left -= share
 
 
-def update_order(c, oid, status, trades, cumulative, exchange_time=None):
+def update_order(c, oid, status, trades, cumulative, exchange_time=None, *, replacing=False):
     a = account(c)
     o = one(c, "select * from orders where aid=:a and id=:i for update", a=a["id"], i=oid)
     require(o, "Fremde Order")
@@ -613,7 +674,8 @@ def update_order(c, oid, status, trades, cumulative, exchange_time=None):
 
     bought = o["side"] == "BUY" and done > o["filled"]
     released = o["side"] == "SELL" and new == "FINAL" and done < o["qty"]
-    monitor(c, a, o if bought or released else None)
+    if not replacing:
+        monitor(c, a, o if bought or released else None)
     if new != o["state"] or done != o["filled"]:
         event(
             c,

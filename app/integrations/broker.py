@@ -11,10 +11,21 @@ from urllib.parse import urlencode
 import httpx
 from websockets.sync.client import connect
 
-from app.core.db import account, dec, event, now, one, require, sql
+from app.core.db import Problem, account, allrows, dec, event, now, one, require, sql
 from app.integrations.connections import read_connection
 from app.modules.operations.release import checks
-from app.modules.trading.book import book, limits, pause, pending, prepare, snapshot, update_order
+from app.modules.trading.book import (
+    book,
+    limits,
+    pause,
+    pending,
+    prepare,
+    snapshot,
+    update_order,
+    verify_plan,
+    void,
+)
+from app.modules.trading.protection import monitor
 
 
 class RateWindow:
@@ -158,8 +169,9 @@ class Binance:
             require(rows[-1]["id"] >= cursor, "Cursor ungültig")
             cursor = rows[-1]["id"] + 1
 
-    def cancel(self, o):
-        return self.call("DELETE", "order", symbol=o["symbol"], origClientOrderId=o["id"])
+    def cancel(self, o, *, only_new=False):
+        options = {"cancelRestrictions": "ONLY_NEW"} if only_new else {}
+        return self.call("DELETE", "order", symbol=o["symbol"], origClientOrderId=o["id"], **options)
 
     def send(self, o):
         require(
@@ -344,9 +356,63 @@ def verify_connection(c, a, broker):
     event(c, a, "access.verified", dict(mode=a["mode"]))
 
 
-def execute(c, oid, epoch, broker):
+def replace_stops(c, oid, epoch, broker):
+    a = account(c)
+    require(epoch == a["sender"] and broker.mode == a["mode"], "Sender oder Umgebung geändert")
+    o = one(
+        c, "select * from orders where aid=:a and id=:i and state='RELEASING' for update", a=a["id"], i=oid
+    )
+    if not o:
+        return False
+    try:
+        verify_plan(c, a, o, now(), staging=True)
+    except Problem as exc:
+        void(c, a, o, str(exc))
+        return False
+    for stop_id in o["plan"]["release"]:
+        stop = one(c, "select * from orders where aid=:a and id=:i for update", a=a["id"], i=stop_id)
+        if now() >= o["expires"]:
+            void(c, a, o, "Signal abgelaufen")
+            monitor(c, a)
+            return False
+        try:
+            response = broker.cancel(stop, only_new=True)
+            require(
+                response["symbol"] == o["symbol"]
+                and response["origClientOrderId"] == stop_id
+                and response["status"] == "CANCELED"
+                and dec(response["executedQty"]) == 0,
+                "Schutzstorno unbestätigt",
+            )
+        except Exception:
+            void(c, a, o, "Schutzstorno unbestätigt")
+            sql(c, "update accounts set sync=null where current_run")
+            update_order(c, stop_id, "UNKNOWN", [], 0)
+            return False
+        update_order(c, stop_id, "CANCELED", [], 0, replacing=True)
+    sql(c, "update orders set state='RESERVED',reserved=qty where id=:i", i=oid)
+    event(c, a, "order.stops.released", dict(stops=o["plan"]["release"]), oid)
+    return True
+
+
+def execute(c, oid, epoch, broker, *, staged=False):
     require(broker, "Broker fehlt")
+    if staged:
+        # Persist the attempt before sending any cancellation. Never replay it on restart.
+        with c.begin():
+            a = account(c)
+            require(epoch == a["sender"] and broker.mode == a["mode"], "Sender oder Umgebung geändert")
+            if not one(
+                c,
+                """update orders set state='RELEASING' where aid=:a and id=:i
+                       and state='WAITING_STOP' returning id""",
+                a=a["id"],
+                i=oid,
+            ):
+                return
     with c.begin():
+        if staged and not replace_stops(c, oid, epoch, broker):
+            return
         o = prepare(c, oid, epoch)
         if o and broker.mode == "LIVE":
             from app.modules.portfolio.analytics import shadow
@@ -390,6 +456,19 @@ def tick(c, epoch, broker=None):
         a = account(c)
         if not broker or epoch != a["sender"]:
             return
+        staged = []
+        for o in allrows(
+            c,
+            """select * from orders where aid=:a and state in ('RELEASING','WAITING_STOP')
+                            order by created""",
+            a=a["id"],
+        ):
+            if o["state"] == "RELEASING":
+                void(c, a, o, "Schutzstorno unterbrochen")
+                pause(c, a, "Schutzstorno unterbrochen", True)
+                sql(c, "update accounts set sync=null where current_run")
+                return
+            staged.append(o["id"])
         if not a["sync"] or now() - a["sync"] >= timedelta(seconds=60):
             if not reconcile(c, broker):
                 return
@@ -397,8 +476,6 @@ def tick(c, epoch, broker=None):
         s = snapshot(c, a)
         if s["equity"] or s["flows"]:
             limits(c, a, s)
-        from app.modules.trading.protection import monitor
-
         monitor(c, a)
         if a["enabled"] and a["state"] == "READY" and checks(a, now()):
             pause(c, a, "Kontoprüfung fehlgeschlagen", True)
@@ -408,5 +485,7 @@ def tick(c, epoch, broker=None):
                 update_order(c, o["id"], "UNKNOWN", [], 0)
             if o["state"] == "RESERVED":
                 ids.append(o["id"])
+    for oid in staged:
+        execute(c, oid, epoch, broker, staged=True)
     for oid in ids:
         execute(c, oid, epoch, broker)

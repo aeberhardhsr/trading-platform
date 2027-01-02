@@ -14,6 +14,7 @@ from app.core.db import (
 from app.integrations.broker import credentials, leader, reconcile, stream_event, tick
 from app.integrations.market import needs_second_cycles, public
 from app.modules.trading.book import pause
+from app.modules.trading.protection import check_cover_timeout
 from app.workers.scheduler import schedule
 from app.workers.tasks import TASKS, pulse, work
 
@@ -40,6 +41,7 @@ def user_stream(mode, broker, epoch):
 
 def check_sync(c):
     a = account(c)
+    check_cover_timeout(c, a)
     if a["enabled"] and (not a["sync"] or now() - a["sync"] >= timedelta(seconds=120)):
         pause(c, a, "Abgleich älter als 120 s", True)
 
@@ -57,15 +59,16 @@ def run(role, mode):
                         epoch = leader(c)
                         a = account(c)
                         if epoch is not None:
-                            from app.modules.operations.release import restart
+                            from app.modules.operations.release import after_reconciliation, restart
 
-                            restart(c, a)
+                            previously_ready = restart(c, a)
                         if epoch is not None and a["policy"].get("fingerprint"):
                             broker = credentials(a)
                             from app.integrations.broker import verify_connection
 
                             verify_connection(c, a, broker)
-                            reconcile(c, broker)
+                            if reconcile(c, broker) and previously_ready:
+                                after_reconciliation(c, previously_ready)
                             threading.Thread(
                                 target=user_stream, args=(mode, broker, epoch), daemon=True
                             ).start()

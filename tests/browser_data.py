@@ -4,7 +4,7 @@ import os
 
 from app.core.db import account, engine, event, put, sql
 from app.modules.operations.release import new_run
-from app.modules.trading.book import prepare, reserve, update_order
+from app.modules.trading.book import pause, prepare, reserve, update_order
 from tests.conftest import intent, setup
 
 
@@ -38,9 +38,12 @@ def seed():
             "reconciliation.failed",
             dict(gaps=[dict(asset="USDT", expected=100, actual=99, tolerance=0)]),
         )
+        event(c, a, "signal.created", dict(bot="b", reason="BUY"))
         oid = reserve(c, intent(a))["id"]
         prepare(c, oid, a["sender"])
         update_order(c, oid, "PARTIAL", [dict(id=1, qty=4, price=10, asset="USDT", fee=0)], 4)
+        # The simulated account discrepancy must persist through Not-Aus.
+        pause(c, account(c), "Kontodifferenz", True)
         sql(c, "update accounts set policy=policy-'fingerprint' where current_run")
         for i, value in enumerate([9876, 10200, 9970, 10140]):
             event(

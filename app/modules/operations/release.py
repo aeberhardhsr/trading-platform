@@ -3,8 +3,11 @@ from functools import cache
 from hashlib import sha256
 from pathlib import Path
 
-from app.core.db import MODES, StepUpRequired, account, dec, enc, engine, event, one, require, sql, uid
-from app.modules.trading.book import pause, pending, state
+from app.core.db import MODES, StepUpRequired, account, dec, enc, engine, event, now, one, require, sql, uid
+from app.modules.trading.book import limits, pause, pending, snapshot, state
+from app.modules.trading.protection import awaiting_cover, confirmed
+
+RESTART_PAUSE = "Nach Neustart abgleichen und freigeben"
 
 
 @cache
@@ -26,10 +29,36 @@ def restart(c, a):
     initial = a.copy()
     state(c, a, "STARTING", "Dienststart", initial["hard"])
     state(c, a, "SYNCING", "Bestände prüfen", initial["hard"])
-    if initial["hard"] or initial["state"] in ("PAUSED", "BLOCKED", "RECOVERING"):
+    if not initial["hard"] and one(c, "select 1 from orders where aid=:a and state='RELEASING'", a=a["id"]):
+        pause(c, a, "Schutzstorno unterbrochen", True)
+    elif awaiting_cover(initial):
+        pause(c, a, "Schutzbestätigung durch Neustart unterbrochen", True)
+    elif initial["hard"] or initial["state"] in ("PAUSED", "BLOCKED", "RECOVERING"):
         state(c, a, "BLOCKED" if initial["hard"] else initial["state"], initial["reason"], initial["hard"])
     elif initial["enabled"]:
-        state(c, a, "PAUSED", "Nach Neustart abgleichen und freigeben")
+        state(c, a, "PAUSED", RESTART_PAUSE)
+        if initial["state"] == "READY" and initial["mode"] == "TESTNET":
+            return initial["id"]
+
+
+def after_reconciliation(c, previously_ready):
+    """Only called after connection verification and reconciliation in the startup transaction."""
+    a = account(c)
+    if not (
+        previously_ready == a["id"]
+        and a["mode"] == "TESTNET"
+        and a["enabled"]
+        and a["state"] == "PAUSED"
+        and a["reason"] == RESTART_PAUSE
+        and not checks(a, now())
+    ):
+        return
+    s = snapshot(c, a)
+    if s["missing"] or not confirmed(s):
+        return
+    limits(c, a, s)
+    if not a["hard"]:
+        state(c, a, "READY", "Testnet nach Neustart abgeglichen")
 
 
 def new_run(c, a, reason):
@@ -85,7 +114,7 @@ def switch(target, generation, actor, fresh, command=None):
         old = ctl["mode"]
         with engine(old).begin() as c:
             a = account(c)
-            if a["state"] == "READY":
+            if a["state"] == "READY" or awaiting_cover(a):
                 pause(c, a, "Moduswechsel zu " + target)
             sql(c, "update accounts set enabled=false,version=version+1 where current_run")
             event(

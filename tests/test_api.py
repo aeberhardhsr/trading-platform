@@ -142,6 +142,29 @@ def test_model_failure_visible_in_list(api):
     assert "Test fehlgeschlagen" in page and "Quellen-ID stimmt nicht überein" in page
 
 
+def test_dashboard_bot_activity(api, db):
+    from conftest import intent
+
+    from app.core.db import event
+    from app.modules.trading.book import prepare, reserve, update_order
+
+    with engine().begin() as c:
+        event(c, db, "signal.created", dict(bot="b", reason="BUY", origin="cycle"))
+        assert not reserve(c, intent(db, "cycleBUY", "0.01"))
+        assert not reserve(c, intent(db, "differentBUY", "0.02"))
+    page = api.get("/dashboard").text.split('class="bot-activity"')[1].split("</table>")[0]
+    assert "Abgelehnt" in page and "0.10 von 1 USDT" in page
+    with engine().begin() as c:
+        order = reserve(c, intent(db))
+        prepare(c, order["id"], 0)
+        update_order(c, order["id"], "FILLED", [dict(id=1, qty=10, price=10, asset="USDT", fee=0)], 10)
+        event(c, db, "signal.created", dict(bot="b", reason="HOLD"))
+    page = api.get("/dashboard").text.split('class="bot-activity"')[1].split("</table>")[0]
+    assert "HOLD" in page and "Abgelehnt" not in page and "Kein Handel vorgesehen" in page
+    assert "Einstiege gesperrt" in page and "Schutzauftrag wird bestätigt" in page
+    assert f"/orders/{order['id']}" in page and "BUY" in page
+
+
 def test_reconciliation_discrepancies(api, db):
     from app.core.db import event
 

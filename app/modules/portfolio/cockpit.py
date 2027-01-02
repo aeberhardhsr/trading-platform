@@ -1,11 +1,14 @@
 """Account-scoped presentation data. No feed, model or trading calls."""
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal as D
 from zoneinfo import ZoneInfo
 
 from app.core.db import allrows, dec, now, one
+from app.core.intervals import FRAMES, close_time
+from app.modules.operations.release import checks
+from app.modules.trading.protection import confirmed
 
 SPANS = {
     "1h": ("1 Std.", 1),
@@ -144,6 +147,96 @@ def market_rows(c, aid, quotes, instant, max_age):
                 trend=chart(line) if fresh and complete else None,
             )
         )
+    return rows
+
+
+def bot_activity(c, a, s, cockpit):
+    rows = allrows(
+        c,
+        """
+        select b.id, b.state, b.body, g.state as group_state,
+               sig.created as signal_at, sig.body->>'reason' as signal,
+               sig.body->'input'->>'stamp' as candle, sig.body->'input'->>'frame' as frame,
+               risk.body->>'reason' as rejection, o.state as order_state, o.reason as result,
+               trade.created as trade_at, trade.oid, trade.side, trade.price,
+               err.body->>'error' as error
+        from docs b
+        left join docs g on g.aid=b.aid and g.kind='risk-groups' and g.id=b.body->>'group'
+        left join lateral (
+            select seq,created,body from events where aid=b.aid and kind='signal.created'
+                and body->>'bot'=b.id order by seq desc limit 1
+        ) sig on true
+        left join lateral (
+            select ref,body from events where aid=b.aid and kind='risk.decision.recorded'
+                and seq>sig.seq and body->'intent'->'parts' ? b.id
+                and body->'intent'->>'side'=sig.body->>'reason'
+                and coalesce(body->'intent'->>'type','LIMIT')='LIMIT'
+                and (sig.body->>'origin' is null or body->'intent'->>'origin' in
+                    (concat(sig.body->>'origin',sig.body->>'reason'),concat(sig.body->>'origin','SELL-',b.id)))
+                order by seq desc limit 1
+        ) risk on true
+        left join orders o on o.aid=b.aid and o.id=risk.ref
+        left join lateral (
+            select f.created,f.oid,f.price,t.side from fills f join orders t on t.id=f.oid and t.aid=f.aid
+                where f.aid=b.aid and t.plan->'parts' ? b.id order by f.created desc,f.trade desc limit 1
+        ) trade on true
+        left join lateral (
+            select body from events where b.state='ERROR' and aid=b.aid and kind='bot.error'
+                and ref=b.id order by seq desc limit 1
+        ) err on true
+        where b.aid=:aid and b.kind='bots' order by b.body->>'name', b.id
+    """,
+        aid=a["id"],
+    )
+    instant = cockpit["instant"]
+    markets = {m["symbol"]: m["status"] for m in cockpit["markets"]}
+    entry = None
+    if not a["enabled"] or a["state"] != "READY" or a["hard"]:
+        entry = a["reason"] or "Konto nicht freigegeben"
+    elif errors := checks(a, instant):
+        entry = ", ".join(errors)
+    elif not confirmed(s):
+        entry = "Schutzdeckung oder Auftragsstatus unbestätigt"
+    for row in rows:
+        bot = row["body"]
+        market = markets.get(bot["symbol"], "Kurs fehlt")
+        if row["state"] != "RUNNING":
+            reason = row["error"] or {
+                "WARMING_UP": "Sammelt Kursdaten",
+                "PAUSED": "Bot pausiert",
+                "DRAFT": "Bot noch nicht gestartet",
+            }.get(row["state"], "Bot inaktiv")
+        elif entry:
+            reason = "Einstiege gesperrt · " + entry
+        elif row["group_state"] != "ACTIVE":
+            reason = "Risikogruppe nicht aktiv"
+        elif market != "TRADING":
+            reason = "Marktdaten · " + market
+        elif bot.get("profile") != "RULES":
+            reason = "Manuelle Freigabe" if bot.get("profile") == "REVIEW" else "Laborbetrieb"
+        elif not row["signal_at"]:
+            reason = "Noch kein Signal"
+        elif (
+            row["candle"]
+            and row["frame"] in FRAMES
+            and instant
+            > close_time(close_time(datetime.fromisoformat(row["candle"]), row["frame"]), row["frame"])
+            + timedelta(minutes=1)
+        ):
+            reason = "Signal überfällig · Kursdaten und Betrieb prüfen"
+        else:
+            reason = None
+        row["blocker"] = reason
+        if row["signal"] == "HOLD":
+            row["outcome"] = "Kein Handel vorgesehen"
+        elif row["rejection"]:
+            row["outcome"] = "Abgelehnt · " + row["rejection"]
+        elif row["order_state"]:
+            row["outcome"] = {
+                "WAITING_STOP": "Wartet auf Schutzstorno",
+                "RELEASING": "Schutzstorno läuft",
+                "VOID": "Verworfen · " + (row["result"] or "–"),
+            }.get(row["order_state"], row["result"] or row["order_state"])
     return rows
 
 

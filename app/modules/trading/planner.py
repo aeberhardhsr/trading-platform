@@ -6,7 +6,7 @@ from app.core.db import Problem, account, allrows, dec, digest, doc, event, job,
 from app.core.domain import Bot, regime, target
 from app.core.intervals import close_time
 from app.integrations.market import complete, history
-from app.modules.trading.book import book, market, order_plan, permit, reserve, snapshot
+from app.modules.trading.book import book, market, order_plan, pending, permit, reserve, snapshot
 from app.modules.trading.evaluator import bounded
 
 
@@ -73,6 +73,7 @@ def cycle(c, data):
                 row = put(c, a, "bots", i, row["body"], "RUNNING", row["version"])
             signal = dict(
                 bot=i,
+                origin=key,
                 rule=bot.revision,
                 goal=goal,
                 reason=code,
@@ -190,5 +191,18 @@ def net(c, data):
         monitor(c, a)
     for side, sign in [("SELL", -1), ("BUY", 1)]:
         parts = {i: q * sign for i, q in wants.items() if q * sign > 0}
+        if parts and side == "SELL" and not data.get("review") and "limit" not in data:
+            stops = [
+                o
+                for o in pending(c, a)
+                if o["symbol"] == symbol and o["plan"]["intent"].get("type") == "STOP_LOSS_LIMIT"
+            ]
+            for i in sorted(parts):
+                ids = [o["id"] for o in stops if i in o["plan"]["parts"]]
+                if ids:
+                    exit_intent = intent(side, {i: parts.pop(i)})
+                    exit_intent["target"] = data["origin"]
+                    exit_intent["origin"] += "-" + i
+                    reserve(c, exit_intent, release=ids)
         if parts:
             reserve(c, intent(side, parts))

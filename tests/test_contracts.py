@@ -38,7 +38,7 @@ def server():
                 pos = int(parse_qs(path.query)["fromId"][0])
                 result = [dict(id=i) for i in range(1000)] if pos == 0 else [dict(id=1000)]
             if self.command == "DELETE":
-                result = {"status": "CANCELED"}
+                result = {"status": "CANCELED", "restriction": parse_qs(path.query).get("cancelRestrictions")}
             if "model" in payload:
                 raw = json.dumps(dict(summary="Test", direction="UNKNOWN", confidence=0.2, sources=["ref"]))
                 if "messages" in payload:
@@ -87,7 +87,8 @@ def test_rest(mode, server):
     assert b.clock() == 10000 and b.balances()[0]["asset"] == "USDT" and b.opened() == []
     assert b.send(order)["status"] == "NEW"
     assert b.status(order)["orderId"] == 33 and len(list(b.trades("BTCUSDT", 33))) == 1001
-    assert b.cancel(order)["status"] == "CANCELED"
+    assert b.cancel(order) == {"status": "CANCELED", "restriction": None}
+    assert b.cancel(order, only_new=True)["restriction"] == ["ONLY_NEW"]
     with pytest.raises(Problem):
         b.send(dict(order, aid="other-01"))
     with pytest.raises(Problem):

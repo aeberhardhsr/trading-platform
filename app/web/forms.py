@@ -186,7 +186,7 @@ SECTIONS = {
 }
 
 HINTS = {
-    #"frame": "Der Bot prüft Signale bei Kerzenschluss. Kurze Intervalle erhöhen die Datenlast. Strategie und Risikolimits bestimmen, ob er handelt.",
+    # "frame": "Der Bot prüft Signale bei Kerzenschluss. Kurze Intervalle erhöhen die Datenlast. Strategie und Risikolimits bestimmen, ob er handelt.",
     "stop": "Als Dezimalzahl eingeben. 0.05 entspricht 5 %.",
     "auth": "Kennung des Feed-Zugangs aus den Verbindungen.",
     "model": "Exakten Modellnamen des Anbieters verwenden.",

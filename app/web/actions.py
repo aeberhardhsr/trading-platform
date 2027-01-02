@@ -137,11 +137,11 @@ def action(c, a, user, path, data, method):
             "Behebung oder Abgleich fehlt",
             409,
         )
-        from app.modules.trading.protection import gaps
+        from app.modules.trading.protection import confirmed
 
         errors = checks(dict(a, hard=False), now())
         require(not errors, ", ".join(errors), 409)
-        require(not gaps(snapshot(c, a)), "Schutzdeckung fehlt", 409)
+        require(confirmed(snapshot(c, a)), "Schutzdeckung oder Auftragsstatus unbestätigt", 409)
         state(c, a, "READY", data["reason"])
         sql(c, "update accounts set enabled=true where current_run")
     elif path == "safety/cancel-entries":

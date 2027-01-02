@@ -252,6 +252,13 @@ def work(c, role, broker=None, *, checks_only=False):
         print(role, j["task"], type(e).__name__, getattr(getattr(e, "orig", None), "sqlstate", ""))
         with c.begin():
             reason = str(e) if isinstance(e, Problem) else type(e).__name__
+            if j["task"] == "protect":
+                from app.modules.trading.book import pause, snapshot
+                from app.modules.trading.protection import gaps
+
+                a = account(c)
+                if a["id"] == j["aid"] and (j["body"]["bot"], j["body"]["symbol"]) in gaps(snapshot(c, a)):
+                    pause(c, a, "Schutzauftrag fehlgeschlagen · " + reason, True)
             if j["task"] == "feed":
                 a = account(c, False)
                 if a["id"] == j["aid"]:
